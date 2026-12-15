@@ -45,7 +45,8 @@ return [
     |
     */
 
-    'username' => 'email',
+    // Satu kolom login menerima email ATAU nomor HP (lihat FortifyServiceProvider).
+    'username' => 'login',
 
     'email' => 'email',
 
@@ -73,7 +74,8 @@ return [
     |
     */
 
-    'home' => '/dashboard',
+    // Default untuk peserta. Redirect per peran ditangani App\Http\Responses\*.
+    'home' => '/form',
 
     /*
     |--------------------------------------------------------------------------
@@ -163,15 +165,8 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
-        Features::emailVerification(),
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-            // 'window' => 0
-        ]),
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]),
+        // Dinonaktifkan (lihat docs/00-keputusan.md K-19):
+        // emailVerification, twoFactorAuthentication, passkeys.
     ],
 
 ];

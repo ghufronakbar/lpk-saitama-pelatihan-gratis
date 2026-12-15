@@ -4,13 +4,21 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\LoginResponse;
+use App\Http\Responses\RegisterResponse;
+use App\Models\User;
+use App\Support\PhoneNumber;
+use App\Support\Sanitizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
@@ -21,7 +29,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
     }
 
     /**
@@ -30,6 +39,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureActions();
+        $this->configureAuthentication();
         $this->configureViews();
         $this->configureRateLimiting();
     }
@@ -41,6 +51,55 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+    }
+
+    /**
+     * Login dengan email ATAU nomor HP di satu kolom (`login`).
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $user = self::findUserByIdentifier($request->input(Fortify::username()));
+            $password = (string) $request->input('password');
+
+            if ($user === null) {
+                // Tetap lakukan hashing (biaya setara Hash::check) agar waktu respons
+                // tidak membocorkan ada/tidaknya akun.
+                Hash::make($password);
+
+                return null;
+            }
+
+            return Hash::check($password, $user->password) ? $user : null;
+        });
+    }
+
+    /**
+     * Cari user dari input login: mengandung "@" → email, selain itu → nomor HP.
+     */
+    public static function findUserByIdentifier(mixed $identifier): ?User
+    {
+        $key = self::normalizeIdentifier($identifier);
+
+        if ($key === '') {
+            return null;
+        }
+
+        return str_contains($key, '@')
+            ? User::where('email', $key)->first()
+            : User::where('phone', $key)->first();
+    }
+
+    /**
+     * Identitas login yang sudah dinormalisasi (email lowercase / nomor 08…).
+     */
+    public static function normalizeIdentifier(mixed $identifier): string
+    {
+        $identifier = is_string($identifier) ? trim($identifier) : '';
+
+        return str_contains($identifier, '@')
+            ? Sanitizer::email($identifier)
+            : PhoneNumber::normalize($identifier);
     }
 
     /**
@@ -63,15 +122,9 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
-            'status' => $request->session()->get('status'),
-        ]));
-
         Fortify::registerView(fn () => Inertia::render('auth/register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
-
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
@@ -81,20 +134,12 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
-
+        // Kunci memakai identitas yang sudah dinormalisasi, sehingga "0812…" dan
+        // "+62812…" berbagi kuota percobaan yang sama.
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $identity = self::normalizeIdentifier($request->input(Fortify::username()));
 
-            return Limit::perMinute(5)->by($throttleKey);
-        });
-
-        RateLimiter::for('passkeys', function (Request $request) {
-            return Limit::perMinute(10)->by(
-                ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
-            );
+            return Limit::perMinute(5)->by(Str::transliterate($identity.'|'.$request->ip()));
         });
     }
 }

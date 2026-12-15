@@ -1,92 +1,76 @@
 <?php
 
-namespace Tests\Feature\Auth;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
-use Tests\TestCase;
 
-class AuthenticationTest extends TestCase
-{
-    use RefreshDatabase;
+test('halaman login bisa dibuka', function () {
+    $this->get(route('login'))->assertOk();
+});
 
-    public function test_login_screen_can_be_rendered()
-    {
-        $response = $this->get(route('login'));
+test('peserta bisa login dengan email (huruf apa pun)', function () {
+    $user = User::factory()->create(['email' => 'budi@example.com']);
 
-        $response->assertOk();
+    $this->post(route('login.store'), ['login' => 'BUDI@Example.com', 'password' => 'password'])
+        ->assertRedirect(route('form', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('peserta bisa login dengan nomor HP format apa pun', function (string $login) {
+    $user = User::factory()->create(['phone' => '081234567890']);
+
+    $this->post(route('login.store'), ['login' => $login, 'password' => 'password'])
+        ->assertRedirect(route('form', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+})->with(['081234567890', '+62 812-3456-7890', '6281234567890', '81234567890']);
+
+test('admin diarahkan ke dashboard setelah login', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->post(route('login.store'), ['login' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('kata sandi salah ditolak dengan pesan umum', function () {
+    $user = User::factory()->create();
+
+    $this->post(route('login.store'), ['login' => $user->email, 'password' => 'salah-sekali'])
+        ->assertSessionHasErrors(['login' => 'Email/nomor WhatsApp atau kata sandi salah.']);
+
+    $this->assertGuest();
+});
+
+test('akun yang tidak ada mendapat pesan yang sama', function () {
+    $this->post(route('login.store'), ['login' => '089999999999', 'password' => 'password'])
+        ->assertSessionHasErrors(['login' => 'Email/nomor WhatsApp atau kata sandi salah.']);
+});
+
+test('user bisa logout', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('logout'))->assertRedirect(route('home'));
+
+    $this->assertGuest();
+});
+
+test('percobaan login ke-6 dalam semenit kena throttle, lintas format nomor', function () {
+    $user = User::factory()->create(['phone' => '081234567890']);
+    $formats = ['081234567890', '+6281234567890', '6281234567890', '81234567890', '0812-3456-7890'];
+
+    foreach ($formats as $login) {
+        $this->post(route('login.store'), ['login' => $login, 'password' => 'salah-sekali']);
     }
 
-    public function test_users_can_authenticate_using_the_login_screen()
-    {
-        $user = User::factory()->create();
+    $this->post(route('login.store'), ['login' => '081234567890', 'password' => 'password'])
+        ->assertTooManyRequests();
 
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+    $this->assertGuest();
+});
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-    }
+test('user yang sudah login diarahkan dari halaman login ke halaman perannya', function () {
+    $this->actingAs(User::factory()->create())->get(route('login'))
+        ->assertRedirect('/form');
 
-    public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
-    {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
-        $user = User::factory()->withTwoFactor()->create();
-
-        $response = $this->post(route('login'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
-
-        $response->assertRedirect(route('two-factor.login'));
-        $response->assertSessionHas('login.id', $user->id);
-        $this->assertGuest();
-    }
-
-    public function test_users_can_not_authenticate_with_invalid_password()
-    {
-        $user = User::factory()->create();
-
-        $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
-        $this->assertGuest();
-    }
-
-    public function test_users_can_logout()
-    {
-        $user = User::factory()->create();
-
-        $response = $this->actingAs($user)->post(route('logout'));
-
-        $response->assertRedirect(route('home'));
-
-        $this->assertGuest();
-    }
-
-    public function test_users_are_rate_limited()
-    {
-        $user = User::factory()->create();
-
-        RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
-
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
-        $response->assertTooManyRequests();
-    }
-}
+    $this->actingAs(User::factory()->admin()->create())->get(route('register'))
+        ->assertRedirect('/dashboard');
+});

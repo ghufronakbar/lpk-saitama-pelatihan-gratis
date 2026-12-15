@@ -56,16 +56,16 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 
 ## Fase 1: Autentikasi & akun → [modul/02-auth](../teknis/modul/02-auth.md)
 
-- [ ] Migrasi: `users.phone` (unique), `users.role`
-- [ ] `App\Support\PhoneNumber` + unit test semua contoh di riset/04
-- [ ] Register kustom (nama, email, HP, password) + sanitasi + membuat `applications` draft
-- [ ] Login email **atau** HP (`Fortify::authenticateUsing`) + rate limit
-- [ ] `LoginResponse`/`RegisterResponse`: admin ke `/dashboard`, peserta ke `/form`
-- [ ] Middleware `role`, grup route peserta/admin
-- [ ] Batasi settings starter kit: peserta hanya bisa ganti password. Matikan hapus akun dan 2FA untuk peserta
-- [ ] Lupa password (Fortify) + template email Indonesia
-- [ ] `AdminSeeder` (dari `.env`) + `php artisan app:create-admin`
-- [ ] Terjemahan halaman auth ke bahasa Indonesia, dengan tampilan memakai identitas LPK
+- [x] Migrasi: `users.phone` (unique), `users.role`
+- [x] `App\Support\PhoneNumber` + unit test semua contoh di riset/04
+- [x] Register kustom (nama, email, HP, password) + sanitasi + rate limit. Baris `applications` draft dibuat di Fase 3 saat `/form` dibuka
+- [x] Login email **atau** HP (`Fortify::authenticateUsing`) + rate limit dengan identitas yang dinormalisasi
+- [x] `LoginResponse`/`RegisterResponse`: admin ke `/dashboard`, peserta ke `/form`
+- [x] Middleware `role`, grup route peserta/admin
+- [x] Settings: peserta hanya melihat data akun dan ganti kata sandi. Hapus akun dihapus. Verifikasi email, 2FA, dan passkey dimatikan (K-19)
+- [x] Lupa kata sandi (Fortify) + teks email bahasa Indonesia (`lang/id.json`)
+- [x] `AdminSeeder` (via `config('lpk.admin')`) + `app:create-admin` + `app:reset-password`
+- [x] Halaman auth dan settings dalam bahasa Indonesia, dengan logo LPK
 
 **Selesai jika:** semua tes di modul auth hijau.
 

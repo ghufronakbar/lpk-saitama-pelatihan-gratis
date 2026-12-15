@@ -26,6 +26,9 @@ Status: **Disepakati** = sudah dikonfirmasi pemilik project. **Usulan** = defaul
 | K-16 | 2026-12-15 | Lupa password lewat **email reset** (SMTP cPanel) | Usulan | Tanpa fitur ini, peserta yang lupa password tidak bisa melanjutkan formulir |
 | K-17 | 2026-12-15 | Peserta **tidak bisa mengubah** nama, email, dan nomor di akunnya. Halaman profil dari starter kit dibatasi hanya untuk ganti password | Usulan | Ketiga data itu ikut terkirim di formulir. Jika perlu koreksi, peserta menghubungi admin |
 | K-18 | 2026-12-15 | Pemeriksaan kecocokan **NIK dengan tanggal lahir dan jenis kelamin** hanya berupa peringatan, tidak memblokir | Usulan | Kesalahan ketik NIK sering terjadi, tetapi data KTP lama kadang memang tidak konsisten |
+| K-19 | 2026-12-15 | Fitur Fortify **verifikasi email, 2FA, dan passkey dinonaktifkan** untuk semua akun. Fitur **hapus akun** dihapus | Usulan | Sesuai Overview (register cukup nama/email/nomor/password). 2FA untuk admin masuk backlog. Hapus akun dihapus agar data pendaftaran tidak hilang sepihak |
+| K-20 | 2026-12-15 | Aturan kata sandi: **minimal 8 karakter** untuk semua lingkungan. Akun admin (seeder/command) minimal 12 karakter | Usulan | Aturan default starter kit di production (12 karakter, huruf besar-kecil, simbol, dan cek kebocoran ke layanan eksternal) terlalu berat untuk pendaftar dari HP |
+| K-21 | 2026-12-15 | UI memakai sapaan **"kamu"** dan istilah **"kata sandi"** (bukan "password") | Usulan | Ramah untuk calon peserta muda dan konsisten dengan pesan validasi bahasa Indonesia dari `laravel-lang` |
 
 ## Pertanyaan terbuka
 

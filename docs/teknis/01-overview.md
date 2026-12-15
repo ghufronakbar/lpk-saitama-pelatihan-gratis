@@ -107,7 +107,7 @@ Nama path final mengikuti konvensi starter kit. Tabel ini adalah kontrak yang di
 ```
 app/
   Actions/Fortify/            CreateNewUser (+ sanitasi), AuthenticateUser (email|HP)
-  Console/Commands/           CreateAdmin, PruneOrphanDocuments
+  Console/Commands/           CreateAdmin, ResetUserPassword, PruneOrphanDocuments
   Enums/                      UserRole, ApplicationStatus, Education, Gender, DocumentType
   Exports/                    ApplicationsExport
   Http/
@@ -121,7 +121,8 @@ app/
     Requests/                 Form/{PersonalStep,PhysicalStep,DraftUpdate}Request, Admin/UpdateStatusRequest
   Models/                     User, Application, ApplicationDocument, ApplicationStatusLog
   Policies/                   ApplicationPolicy, ApplicationDocumentPolicy
-  Support/                    PhoneNumber, NameSanitizer, NikInspector
+  Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
+  Support/                    PhoneNumber, Sanitizer, NikInspector
   Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan)
 database/
   migrations/  seeders/AdminSeeder.php  factories/

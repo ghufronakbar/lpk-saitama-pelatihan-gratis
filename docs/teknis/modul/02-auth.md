@@ -19,20 +19,21 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 - Sanitasi dijalankan **sebelum validasi** (di `CreateNewUser` / `prepareForValidation`). Dengan begitu `628123…` dan `08123…` dianggap nomor yang sama oleh aturan `unique`.
 - Field nomor di frontend menampilkan hasil normalisasi saat kolom ditinggalkan (blur), misalnya peserta mengetik `+62 812-3456-7890` dan kolom berubah menjadi `081234567890`. Ini hanya kenyamanan, karena server tetap menormalisasi ulang.
 - Teks bantu di bawah field nomor: "Pastikan nomor aktif di WhatsApp. Admin akan menghubungi lewat nomor ini."
-- Setelah berhasil: login otomatis, baris `applications` (status `draft`) dibuat, lalu redirect ke `/form`.
+- Setelah berhasil: login otomatis, lalu redirect ke `/form`. Baris `applications` (status `draft`) dibuat saat `/form` pertama kali dibuka (Fase 3, `firstOrCreate`).
+- Field `role` dari request diabaikan, karena `role` tidak termasuk `$fillable`.
 - Verifikasi email **tidak diwajibkan** (sesuai Overview: cukup nama, email, nomor, password).
-- Rate limit: 5 register per menit per IP.
+- Rate limit: 5 register per menit per IP (dicek di `CreateNewUser`, karena route register milik Fortify tidak punya limiter bawaan).
 
 ## Login (`/login`)
 
-- Satu field **"Email atau Nomor WhatsApp"** + password + "Ingat saya".
+- Satu field **"Email atau nomor WhatsApp"** bernama `login` (`config/fortify.php` → `'username' => 'login'`), ditambah kata sandi dan "Ingat saya".
 - Logika di `Fortify::authenticateUsing()`:
   1. Input mengandung `@`: diperlakukan sebagai email (trim, lowercase), cari berdasarkan `email`.
   2. Selain itu: dinormalisasi sebagai nomor HP, cari berdasarkan `phone`.
   3. Cocokkan password dengan `Hash::check`.
-- Pesan gagal bersifat umum: "Email/nomor atau password salah". Pesan ini tidak membocorkan apakah akun ada.
+- Pesan gagal bersifat umum: "Email/nomor WhatsApp atau kata sandi salah." (`lang/id/auth.php`). Pesan ini tidak membocorkan apakah akun ada. Jika akun tidak ditemukan, server tetap melakukan hashing supaya waktu responsnya setara.
 - Rate limit: 5 percobaan per menit per kombinasi (identitas + IP). Ini bawaan Fortify, dengan kunci yang memakai identitas yang sudah dinormalisasi.
-- Redirect setelah login: admin ke `/dashboard`, peserta ke `/form`. Logika ini ada di `LoginResponse` kustom.
+- Redirect setelah login: admin ke `/dashboard`, peserta ke `/form` (`App\Http\Responses\LoginResponse`/`RegisterResponse`, `UserRole::homePath()`). User yang sudah login lalu membuka `/login` juga diarahkan ke halaman perannya (`redirectUsersTo` di `bootstrap/app.php`).
 
 ## Lupa password
 
@@ -61,8 +62,9 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 
 ## Akun admin
 
-- Seeder: `php artisan db:seed --class=AdminSeeder` membaca `ADMIN_*` dari `.env`.
-- Perintah tambahan: `php artisan app:create-admin` (interaktif) untuk membuat admin baru tanpa UI.
+- Seeder: `php artisan db:seed --class=AdminSeeder` membaca `config('lpk.admin')` (dari `ADMIN_*` di `.env`). Seeder bisa dijalankan ulang tanpa membuat duplikat.
+- **Production:** pakai `php artisan app:create-admin` (interaktif), lalu kosongkan `ADMIN_PASSWORD` di `.env`. Seeder membaca lewat config, sehingga tetap berfungsi saat config di-cache.
+- Reset kata sandi oleh admin teknis: `php artisan app:reset-password {email|nomor}` (opsi `--generate` membuat kata sandi acak).
 
 ## Tes yang wajib ada
 

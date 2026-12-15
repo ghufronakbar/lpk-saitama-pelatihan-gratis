@@ -39,7 +39,12 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                // Hanya kolom yang dibutuhkan UI (jangan kirim seluruh model ke browser).
+                'user' => $request->user()?->only(['id', 'name', 'email', 'phone', 'role']),
+            ],
+            'lpk' => [
+                'name' => config('lpk.name'),
+                'whatsapp' => config('lpk.whatsapp'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

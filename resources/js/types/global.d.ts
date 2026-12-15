@@ -11,6 +11,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            lpk: { name: string; whatsapp: string };
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

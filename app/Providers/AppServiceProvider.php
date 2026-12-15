@@ -37,14 +37,8 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // Peserta mendaftar dari HP: cukup minimal 8 karakter (docs/teknis/modul/02-auth.md).
+        // Akun admin memakai aturan lebih ketat di AdminSeeder / app:create-admin.
+        Password::defaults(fn (): Password => Password::min(8));
     }
 }

@@ -29,4 +29,16 @@ return [
         'lpk' => 'https://www.lpksaitama.com',
     ],
 
+    /*
+    | Akun admin awal untuk Database\Seeders\AdminSeeder (dipakai di lokal).
+    | Di production lebih aman memakai `php artisan app:create-admin` (interaktif),
+    | lalu kosongkan ADMIN_PASSWORD di .env.
+    */
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'Admin LPK Saitama'),
+        'email' => env('ADMIN_EMAIL'),
+        'phone' => env('ADMIN_PHONE'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
 ];
