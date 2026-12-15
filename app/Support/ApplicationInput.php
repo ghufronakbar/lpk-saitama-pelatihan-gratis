@@ -10,15 +10,19 @@ use Illuminate\Support\Str;
  */
 final class ApplicationInput
 {
-    private const ADDRESS_FIELDS = ['ktp_address', 'domicile_address'];
-
     private const SINGLE_LINE_FIELDS = [
-        'birth_place',
+        'birth_place', 'school_name', 'ktp_address', 'domicile_address',
         'scar_tattoo_piercing_note', 'keloid_note', 'scoliosis_xo_legs_note',
         'fracture_history_note', 'serious_disease_note', 'asthma_tb_note',
     ];
 
     private const DECIMAL_FIELDS = ['weight_kg', 'eye_minus', 'eye_cylinder', 'eye_plus'];
+
+    /** Nomor yang sering ditempel dengan spasi/titik/strip: "3308 0112 …", "0001-2345-…". */
+    private const DIGIT_FIELDS = ['nik', 'bpjs_number'];
+
+    /** RT/RW ditulis 3 digit seperti di KTP: "1" → "001". */
+    private const RT_RW_FIELDS = ['ktp_rt', 'ktp_rw', 'domicile_rt', 'domicile_rw'];
 
     /**
      * Hanya kunci yang ada di $input yang diproses; kunci lain tidak ditambahkan.
@@ -34,10 +38,9 @@ final class ApplicationInput
             }
 
             $input[$field] = match (true) {
-                // NIK yang ditempel sering berisi spasi/titik/strip: "3308 0112 …"
-                $field === 'nik' => preg_replace('/[\s.\-]+/u', '', $value),
+                in_array($field, self::DIGIT_FIELDS, true) => preg_replace('/[\s.\-]+/u', '', $value),
+                in_array($field, self::RT_RW_FIELDS, true) => self::rtRw($value),
                 in_array($field, self::SINGLE_LINE_FIELDS, true) => Str::squish($value),
-                in_array($field, self::ADDRESS_FIELDS, true) => self::address($value),
                 // Desimal boleh pakai koma: "1,25" → "1.25"
                 in_array($field, self::DECIMAL_FIELDS, true) => str_replace(',', '.', trim($value)),
                 default => trim($value),
@@ -56,12 +59,12 @@ final class ApplicationInput
     }
 
     /**
-     * Alamat boleh multi-baris: tiap baris dirapikan, baris kosong beruntun dipangkas.
+     * "1" → "001", "01" → "001". Selain 1–3 digit dibiarkan supaya validasi menolaknya.
      */
-    private static function address(string $value): string
+    private static function rtRw(string $value): string
     {
-        $lines = array_map(Str::squish(...), preg_split('/\R/u', $value) ?: []);
+        $value = trim($value);
 
-        return trim((string) preg_replace("/\n{3,}/", "\n\n", implode("\n", $lines)));
+        return preg_match('/^\d{1,3}$/', $value) === 1 ? str_pad($value, 3, '0', STR_PAD_LEFT) : $value;
     }
 }

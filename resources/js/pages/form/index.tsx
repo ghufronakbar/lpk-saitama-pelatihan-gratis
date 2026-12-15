@@ -105,6 +105,8 @@ function FormWizard({ application, documents, options }: Props) {
         ...restored,
     }));
     const [docs, setDocs] = useState<DocumentSlot[]>(documents);
+    // Nama wilayah: dari server, ditambah pilihan baru di langkah 1.
+    const [regionNames, setRegionNames] = useState(options.regionNames);
     const [errors, setErrors] = useState<FormErrors>({});
     const [step, setStep] = useState(application.current_step);
     const [processing, setProcessing] = useState(false);
@@ -148,6 +150,15 @@ function FormWizard({ application, documents, options }: Props) {
     useEffect(() => {
         setDocs(documents);
     }, [documents]);
+
+    useEffect(() => {
+        setRegionNames((previous) => ({
+            ...previous,
+            ...options.regionNames,
+        }));
+    }, [options.regionNames]);
+
+    const formOptions = { ...options, regionNames };
 
     // Kembali ke tab ini: simpan dulu, lalu ambil data terbaru dari server.
     useEffect(() => {
@@ -292,7 +303,14 @@ function FormWizard({ application, documents, options }: Props) {
                         data={data}
                         setField={setField}
                         errors={errors}
-                        options={options}
+                        options={formOptions}
+                        onRegionName={(code, name) =>
+                            setRegionNames((previous) =>
+                                previous[code] === name
+                                    ? previous
+                                    : { ...previous, [code]: name },
+                            )
+                        }
                     />
                 )}
                 {step === 2 && (
@@ -300,7 +318,7 @@ function FormWizard({ application, documents, options }: Props) {
                         data={data}
                         setField={setField}
                         errors={errors}
-                        options={options}
+                        options={formOptions}
                     />
                 )}
                 {step === 3 && (
@@ -309,13 +327,18 @@ function FormWizard({ application, documents, options }: Props) {
                         onChange={updateDocument}
                         onLocked={() => router.reload()}
                         error={errors.documents}
+                        bpjsNumber={data.bpjs_number}
+                        onBpjsNumberChange={(value) =>
+                            setField('bpjs_number', value)
+                        }
+                        bpjsError={errors.bpjs_number}
                     />
                 )}
                 {step === LAST_STEP && (
                     <StepReview
                         data={data}
                         documents={docs}
-                        options={options}
+                        options={formOptions}
                         user={auth.user}
                         errors={errors}
                         agreement={agreement}

@@ -21,6 +21,14 @@ test('detail menampilkan data, berkas versi admin, transisi, dan riwayat', funct
             ->where('application.id', $application->ulid)
             ->where('application.reference', $application->referenceNumber())
             ->where('application.data.nik', $application->nik)
+            ->where('application.data.bpjs_number', $application->bpjs_number)
+            ->where('application.data.school_name', $application->school_name)
+            ->where('options.regionNames', [
+                '33' => 'Jawa Tengah',
+                '3308' => 'Kabupaten Magelang',
+                '330810' => 'Mertoyudan',
+                '3308101009' => 'Sumberrejo',
+            ])
             ->where('applicant.name', $application->user->name)
             ->where('applicant.whatsapp_url', fn (string $url) => str_starts_with($url, 'https://wa.me/62'))
             ->has('documents', 5)

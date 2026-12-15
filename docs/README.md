@@ -25,6 +25,7 @@ Sumber kebutuhan awal: [`../Overview.md`](../Overview.md).
 | | [riset/03-keamanan-berkas-dan-pdp.md](riset/03-keamanan-berkas-dan-pdp.md) | Developer / manajemen |
 | | [riset/04-normalisasi-validasi-data.md](riset/04-normalisasi-validasi-data.md) | Developer |
 | | [riset/05-profil-lpk-saitama.md](riset/05-profil-lpk-saitama.md): bahan konten landing page | Developer / tim konten |
+| | [riset/06-data-wilayah.md](riset/06-data-wilayah.md): data wilayah Laravolt untuk dropdown alamat | Developer |
 
 ## Ringkasan satu paragraf
 

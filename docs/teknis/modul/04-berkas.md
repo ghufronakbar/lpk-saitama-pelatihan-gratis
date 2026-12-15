@@ -14,6 +14,10 @@
 
 Format: **JPG, JPEG, PNG, PDF** (K-05). Ukuran maks. **5 MB** per file di server (K-06).
 
+### Nomor kartu BPJS Kesehatan (Revisi 1, K-31)
+
+Kartu BPJS punya isian tambahan di dalam kartunya: **Nomor kartu BPJS Kesehatan** (`applications.bpjs_number`). Isian ini adalah bagian dari data formulir, bukan berkas, jadi ikut autosave (`PATCH /form/draft`) dan divalidasi saat "Lanjut" di langkah 3 dan saat "Kirim" (wajib, tepat 13 digit). Komponen `DocumentUploader` menerima `children` untuk menaruh isian seperti ini di dalam kartu upload.
+
 ## Alur upload
 
 ```mermaid

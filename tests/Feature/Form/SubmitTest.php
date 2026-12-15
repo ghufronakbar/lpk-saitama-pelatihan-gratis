@@ -11,7 +11,7 @@ test('kirim tanpa kelima berkas ditolak', function () use ($consent) {
     $application = Application::factory()->filled()->create(['current_step' => 4]);
 
     $this->actingAs($application->user)->post('/form/kirim', $consent)
-        ->assertSessionHasErrors('documents');
+        ->assertSessionHasErrors(['documents', 'bpjs_number']);
 
     expect($application->fresh()->status)->toBe(ApplicationStatus::Draft);
 });
@@ -41,13 +41,38 @@ test('kirim lengkap: status menunggu verifikasi dan tercatat di log', function (
     expect($application->status)->toBe(ApplicationStatus::Submitted)
         ->and($application->submitted_at)->not->toBeNull()
         ->and($application->consent_at)->not->toBeNull()
-        ->and($application->status_changed_at)->not->toBeNull()
-        ->and($application->domicile_address)->toBe($application->ktp_address);
+        ->and($application->status_changed_at)->not->toBeNull();
+
+    // Domisili "sama dengan KTP" disalin utuh supaya data terkirim berdiri sendiri.
+    foreach (Application::ADDRESS_PARTS as $part) {
+        expect($application->getAttribute("domicile_{$part}"))
+            ->not->toBeNull()
+            ->toBe($application->getAttribute("ktp_{$part}"));
+    }
 
     $log = ApplicationStatusLog::sole();
     expect($log->from_status)->toBe(ApplicationStatus::Draft)
         ->and($log->to_status)->toBe(ApplicationStatus::Submitted)
         ->and($log->changed_by)->toBe($application->user_id);
+});
+
+test('kirim tanpa nomor BPJS ditolak dan diarahkan ke langkah berkas', function () use ($consent) {
+    $application = Application::factory()->ready()->create(['bpjs_number' => null]);
+
+    $this->actingAs($application->user)->post('/form/kirim', $consent)
+        ->assertSessionHasErrors('bpjs_number');
+
+    expect($application->fresh()->status)->toBe(ApplicationStatus::Draft);
+});
+
+test('kirim dengan domisili berbeda menyimpan alamat domisili sendiri', function () use ($consent) {
+    $application = Application::factory()->ready()->livingElsewhere()->create();
+
+    $this->actingAs($application->user)->post('/form/kirim', $consent)->assertSessionHasNoErrors();
+
+    $application->refresh();
+    expect($application->domicile_city_code)->toBe('3471')
+        ->and($application->ktp_city_code)->toBe('3308');
 });
 
 test('kirim dua kali hanya menghasilkan satu log', function () use ($consent) {

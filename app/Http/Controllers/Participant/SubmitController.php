@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Presenters\ApplicationPresenter;
 use App\Support\ApplicationRules;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,25 +44,31 @@ class SubmitController extends Controller
 
             Validator::make(
                 $data,
-                [...ApplicationRules::personal($application), ...ApplicationRules::physical($data)],
+                [
+                    ...ApplicationRules::personal($application, $data),
+                    ...ApplicationRules::physical($data),
+                    ...ApplicationRules::documents(),
+                ],
                 ApplicationRules::messages(),
                 ApplicationRules::attributes(),
-            )->validate();
-
-            if (! $application->hasAllDocuments()) {
-                throw ValidationException::withMessages([
-                    'documents' => 'Upload kelima berkas terlebih dahulu.',
-                ]);
-            }
+            )->after(function (ValidatorContract $validator) use ($application) {
+                if (! $application->hasAllDocuments()) {
+                    $validator->errors()->add('documents', 'Upload kelima berkas terlebih dahulu.');
+                }
+            })->validate();
 
             $now = now();
+
+            // Domisili "sama dengan KTP" disimpan utuh, supaya data terkirim berdiri sendiri.
+            if ($application->domicile_same_as_ktp) {
+                foreach (Application::ADDRESS_PARTS as $part) {
+                    $application->setAttribute("domicile_{$part}", $application->getAttribute("ktp_{$part}"));
+                }
+            }
 
             $application->forceFill([
                 'status' => ApplicationStatus::Submitted,
                 'current_step' => Application::LAST_STEP,
-                'domicile_address' => $application->domicile_same_as_ktp
-                    ? $application->ktp_address
-                    : $application->domicile_address,
                 'consent_at' => $now,
                 'submitted_at' => $now,
                 'status_changed_at' => $now,

@@ -32,7 +32,7 @@ test('ringkasan menghitung akun, status, grafik harian, dan komposisi', function
             ->where('daily.0.total', 0)
             ->where('education', fn ($items) => collect($items)->firstWhere('value', 'smk')['total'] === 2
                 && collect($items)->firstWhere('value', 's1')['total'] === 1
-                && collect($items)->firstWhere('value', 'sd')['total'] === 0)
+                && collect($items)->firstWhere('value', 'd4')['total'] === 0)
             ->where('gender', fn ($items) => collect($items)->pluck('total', 'value')->all() === ['L' => 1, 'P' => 2])
             ->has('recent', 3)
             ->where('recent.0.status', 'submitted'));

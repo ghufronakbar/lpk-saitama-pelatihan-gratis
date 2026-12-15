@@ -10,6 +10,7 @@ use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Database\Seeders\RegionSampleSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -32,6 +33,7 @@ class ApplicationFactory extends Factory
     /**
      * Langkah 1 & 2 terisi lengkap dan valid. NIK dibuat cocok dengan
      * tanggal lahir & jenis kelamin (lihat App\Support\NikInspector).
+     * Alamat memakai kode wilayah RegionSampleSeeder (diisi otomatis di tes).
      */
     public function filled(): static
     {
@@ -44,11 +46,11 @@ class ApplicationFactory extends Factory
                 'nik' => self::nikFor($birthDate, $gender),
                 'birth_place' => fake()->city(),
                 'birth_date' => $birthDate->toDateString(),
-                'ktp_address' => fake()->streetAddress().', '.fake()->city(),
+                ...self::address('ktp', RegionSampleSeeder::MAGELANG),
                 'domicile_same_as_ktp' => true,
-                'domicile_address' => null,
                 'gender' => $gender,
                 'education' => fake()->randomElement([Education::Sma, Education::Smk, Education::D3, Education::S1]),
+                'school_name' => 'SMK Negeri '.fake()->numberBetween(1, 3).' Magelang',
                 'height_cm' => fake()->numberBetween(150, 185),
                 'weight_kg' => fake()->numberBetween(45, 80).'.0',
                 'has_scar_tattoo_piercing' => false,
@@ -62,11 +64,23 @@ class ApplicationFactory extends Factory
         });
     }
 
-    /** Terisi lengkap + kelima berkas sudah ada, siap dikirim. */
+    /** Domisili berbeda dari KTP (Kota Yogyakarta). */
+    public function livingElsewhere(): static
+    {
+        return $this->state(fn () => [
+            'domicile_same_as_ktp' => false,
+            ...self::address('domicile', RegionSampleSeeder::YOGYAKARTA),
+        ]);
+    }
+
+    /** Terisi lengkap + nomor BPJS + kelima berkas sudah ada, siap dikirim. */
     public function ready(): static
     {
         return $this->filled()
-            ->state(['current_step' => Application::LAST_STEP])
+            ->state(fn () => [
+                'current_step' => Application::LAST_STEP,
+                'bpjs_number' => fake()->numerify('0001#########'),
+            ])
             ->afterCreating(function (Application $application) {
                 foreach (DocumentType::cases() as $type) {
                     ApplicationDocument::factory()->for($application)->create(['type' => $type]);
@@ -82,6 +96,26 @@ class ApplicationFactory extends Factory
             'consent_at' => now(),
             'status_changed_at' => now(),
         ]);
+    }
+
+    /**
+     * @param  array<string, string>  $regions  Kode wilayah, mis. RegionSampleSeeder::MAGELANG.
+     * @return array<string, string>
+     */
+    public static function address(string $prefix, array $regions): array
+    {
+        $address = [];
+
+        foreach ($regions as $part => $code) {
+            $address["{$prefix}_{$part}"] = $code;
+        }
+
+        return [
+            ...$address,
+            "{$prefix}_rt" => sprintf('%03d', fake()->numberBetween(1, 12)),
+            "{$prefix}_rw" => sprintf('%03d', fake()->numberBetween(1, 8)),
+            "{$prefix}_address" => fake()->randomElement(['Jl. Melati', 'Jl. Pahlawan', 'Dusun Krajan', 'Jl. Kenanga']).' No. '.fake()->numberBetween(1, 99),
+        ];
     }
 
     public static function nikFor(CarbonImmutable $birthDate, Gender $gender): string

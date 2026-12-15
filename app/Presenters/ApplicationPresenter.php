@@ -7,7 +7,9 @@ use App\Enums\Education;
 use App\Enums\Gender;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
+use App\Support\Region;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Mengubah Application menjadi props Inertia untuk halaman /form.
@@ -20,7 +22,7 @@ final class ApplicationPresenter
      */
     public static function page(Application $application): array
     {
-        $application->loadMissing('documents');
+        $application->loadMissing(['documents', ...Application::REGION_RELATIONS]);
 
         return [
             'application' => [
@@ -33,11 +35,43 @@ final class ApplicationPresenter
                 'data' => self::formData($application),
             ],
             'documents' => self::documents($application),
-            'options' => [
-                'education' => Education::options(),
-                'gender' => Gender::options(),
-            ],
+            'options' => self::options($application),
         ];
+    }
+
+    /**
+     * Pilihan dropdown + nama wilayah yang sudah dipilih (kode → nama), supaya
+     * dropdown alamat dan ringkasan langsung tampil tanpa menunggu daftar wilayah.
+     *
+     * @return array{education: list<array{value: string, label: string}>, gender: list<array{value: string, label: string}>, regionNames: object}
+     */
+    public static function options(Application $application): array
+    {
+        return [
+            'education' => Education::options(),
+            'gender' => Gender::options(),
+            // Objek, bukan array: kosong tetap {} di JSON.
+            'regionNames' => (object) self::regionNames($application),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function regionNames(Application $application): array
+    {
+        $application->loadMissing(Application::REGION_RELATIONS);
+        $names = [];
+
+        foreach (Application::REGION_RELATIONS as $relation) {
+            $region = $application->getRelationValue($relation);
+
+            if ($region instanceof Model) {
+                $names[(string) $region->getAttribute('code')] = Region::format((string) $region->getAttribute('name'));
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -71,7 +105,7 @@ final class ApplicationPresenter
     {
         $data = [];
 
-        foreach ([...Application::PERSONAL_FIELDS, ...Application::PHYSICAL_FIELDS] as $field) {
+        foreach ([...Application::PERSONAL_FIELDS, ...Application::PHYSICAL_FIELDS, ...Application::DOCUMENT_FIELDS] as $field) {
             $data[$field] = match ($field) {
                 'birth_date' => $application->birth_date?->toDateString(),
                 'gender' => $application->gender?->value,

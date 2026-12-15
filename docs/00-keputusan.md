@@ -14,7 +14,7 @@ Status: **Disepakati** = sudah dikonfirmasi pemilik project. **Usulan** = defaul
 | K-04 | 2026-12-15 | **Semua 5 berkas wajib**: KTP, KK, Akta Kelahiran, BPJS, Ijazah Pendidikan Terakhir | Disepakati | — |
 | K-05 | 2026-12-15 | Format semua berkas: **JPG, JPEG, PNG, PDF** | Disepakati | — |
 | K-06 | 2026-12-15 | Batas ukuran **5 MB per berkas** di server. Foto dikompres di browser sebelum upload (sisi terpanjang maks. 2000 px) | Usulan | Foto dari HP biasanya 3–6 MB. Kompresi di browser mempercepat upload di sinyal lemah dan menghemat kuota disk hosting |
-| K-07 | 2026-12-15 | Pilihan **Pendidikan terakhir**: SD/MI, SMP/MTs, SMA/MA, SMK, D1, D2, D3, D4, S1, S2 | Usulan | Usul pengguna (tambah D2/D4) diterima, ditambah D1 dan S2 agar lengkap. **SMA/MA dan SMK sengaja dipisah** karena latar kejuruan berguna untuk penempatan kerja di Jepang. Disimpan sebagai enum, jadi mudah diubah |
+| K-07 | 2026-12-15 | Pilihan **Pendidikan terakhir**: SD/MI, SMP/MTs, SMA/MA, SMK, D1, D2, D3, D4, S1, S2 | Diganti oleh K-30 | Usul pengguna (tambah D2/D4) diterima, ditambah D1 dan S2 agar lengkap. **SMA/MA dan SMK sengaja dipisah** karena latar kejuruan berguna untuk penempatan kerja di Jepang. Disimpan sebagai enum, jadi mudah diubah |
 | K-08 | 2026-12-15 | Admin **hanya mengubah status** pendaftar. Admin tidak mengedit data peserta | Disepakati | Fitur lain (catatan untuk peserta, kembalikan ke draft) masuk backlog |
 | K-09 | 2026-12-15 | Setelah dikirim, **data peserta terkunci** (tidak bisa diedit). Sebelum kirim ada langkah ke-4 **"Periksa & Kirim"** | Disepakati | Formulir menjadi 4 langkah: Data Pribadi, Fisik, Berkas, Periksa & Kirim |
 | K-10 | 2026-12-15 | Status pendaftaran: `draft`, `submitted` (Menunggu Verifikasi), `in_review` (Sedang Diproses), `accepted` (Diterima), `rejected` (Tidak Lolos). **Status terlihat oleh peserta** di ruang tunggu | Usulan | Label bisa diganti tanpa mengubah kode logika |
@@ -36,6 +36,11 @@ Status: **Disepakati** = sudah dikonfirmasi pemilik project. **Usulan** = defaul
 | K-26 | 2026-12-15 | Admin **tidak bisa mengirim draft** atas nama peserta. Draft hanya bisa dilihat dan peserta diingatkan lewat WA | Usulan | Tombol Kirim peserta memuat persetujuan data dan cek kelengkapan berkas. Jika admin bisa melompatinya, pendaftaran bisa masuk tanpa persetujuan peserta |
 | K-27 | 2026-12-15 | Export Excel mencegah formula injection dengan **tipe teks + *quote prefix* sel**, bukan menambahkan tanda `'` ke isi | Usulan | Isi sel tetap sama persis dengan yang diketik peserta (bisa dicari dan dibandingkan), tetapi tidak dijalankan sebagai rumus di Excel, LibreOffice, atau Google Sheets |
 | K-28 | 2026-12-15 | Grafik dashboard dibuat dengan **HTML/CSS sendiri**, tanpa library chart | Usulan | Hanya ada 1 grafik batang dan 2 bar horizontal. Library chart menambah puluhan KB (gzip) ke bundle admin tanpa manfaat berarti, dan tooltip, mode gelap, serta tabel data tetap bisa dibuat dengan komponen yang sudah ada |
+| K-29 | 2026-12-15 | Alamat KTP dan domisili diisi lewat **dropdown bertingkat Provinsi → Kabupaten/Kota → Kecamatan → Desa/Kelurahan** dari data [Laravolt Indonesia](https://github.com/laravolt/indonesia), ditambah **RT, RW, dan detail alamat** (jalan, dusun, nomor rumah). Yang disimpan adalah **kode wilayah**, bukan nama | Disepakati | Revisi 1 dari pemilik project. Kode wilayah membuat data sebaran pendaftar bisa dihitung dan tidak ada salah ketik nama daerah. Data Kepmendagri 2025, lisensi MIT. Lihat [riset/06](riset/06-data-wilayah.md) |
+| K-30 | 2026-12-15 | Pilihan **Pendidikan terakhir** minimal SMA/sederajat: SMA/MA, SMK, D1, D2, D3, D4, S1, S2. **SD dan SMP dihapus** | Disepakati | Revisi 1. Menggantikan K-07. Draft lama yang sempat memilih SD/SMP dikosongkan oleh migrasi, jadi peserta diminta memilih ulang |
+| K-31 | 2026-12-15 | Selain foto kartu, peserta wajib mengisi **nomor kartu BPJS Kesehatan (13 digit)** di kartu upload BPJS (langkah 3) | Disepakati | Revisi 1. Nomor kartu JKN selalu 13 digit angka. Dicek panjangnya saja, tidak dicek ke BPJS |
+| K-32 | 2026-12-15 | Kolom **Asal sekolah/kampus** wajib, berupa **teks bebas** (bukan pilihan dari daftar sekolah) dan diletakkan setelah Pendidikan terakhir | Disepakati | Revisi 1. Daftar sekolah resmi (Dapodik/PDDikti) terlalu besar dan tidak lengkap untuk madrasah/kampus swasta. Teks bebas cukup untuk dibaca admin |
+| K-33 | 2026-12-15 | Dropdown wilayah memakai **combobox dengan kolom cari** (Popover + `cmdk`, pola shadcn), bukan `<select>` biasa | Usulan | Satu kecamatan bisa punya 75 desa dan ada 514 kabupaten/kota. Mengetik "magel" jauh lebih cepat daripada menggulir. Di HP keyboard tidak langsung muncul saat dropdown dibuka |
 
 ## Pertanyaan terbuka
 
@@ -43,7 +48,7 @@ Selama belum dijawab, yang berlaku adalah default di kolom kanan.
 
 | No | Pertanyaan | Default sementara |
 |---|---|---|
-| Q-01 | Apakah ada **batas usia** atau syarat lain (misalnya minimal SMA/SMK) yang perlu divalidasi saat mendaftar? | Tidak ada batas. Usia hanya ditampilkan ke admin |
+| Q-01 | Apakah ada **batas usia** yang perlu divalidasi saat mendaftar? | Tidak ada batas. Usia hanya ditampilkan ke admin. Syarat pendidikan sudah dijawab di K-30 (minimal SMA/sederajat) |
 | Q-02 | Data mata (minus/silinder/plus): satu nilai, atau **per mata (kanan/kiri)**? | Satu nilai untuk masing-masing minus, silinder, plus, sesuai Overview |
 | Q-03 | Berapa **kuota disk** hosting cPanel? (perkiraan 2–5 MB per pendaftar, lihat [infra](teknis/03-infra-cpanel.md#kapasitas-disk)) | Diasumsikan ≥ 10 GB |
 | Q-04 | Alamat **email pengirim** untuk reset password (misalnya `no-reply@ptsaitama.com`)? | Dibuat di cPanel Email Accounts |

@@ -1,6 +1,6 @@
 # Keamanan & Perlindungan Data
 
-Website ini menyimpan **data pribadi**: NIK, alamat, tanggal lahir, data kesehatan, dan scan KTP/KK/Akta/BPJS/Ijazah. Data kesehatan termasuk **data pribadi spesifik** menurut UU No. 27/2022 tentang Pelindungan Data Pribadi (UU PDP). Latar belakang ada di [riset/03](../riset/03-keamanan-berkas-dan-pdp.md).
+Website ini menyimpan **data pribadi**: NIK, nomor BPJS Kesehatan, alamat, tanggal lahir, data kesehatan, dan scan KTP/KK/Akta/BPJS/Ijazah. Data kesehatan termasuk **data pribadi spesifik** menurut UU No. 27/2022 tentang Pelindungan Data Pribadi (UU PDP). Latar belakang ada di [riset/03](../riset/03-keamanan-berkas-dan-pdp.md).
 
 ## Checklist aplikasi
 

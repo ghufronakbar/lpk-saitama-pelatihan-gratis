@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravolt\Indonesia\Models\City;
+use Laravolt\Indonesia\Models\District;
+use Laravolt\Indonesia\Models\Province;
+use Laravolt\Indonesia\Models\Village;
 
 /**
  * Pendaftaran satu peserta (1 akun = 1 pendaftaran).
@@ -26,11 +30,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $nik
  * @property string|null $birth_place
  * @property CarbonImmutable|null $birth_date
- * @property string|null $ktp_address
+ * @property string|null $ktp_province_code
+ * @property string|null $ktp_city_code
+ * @property string|null $ktp_district_code
+ * @property string|null $ktp_village_code
+ * @property string|null $ktp_rt
+ * @property string|null $ktp_rw
+ * @property string|null $ktp_address Detail alamat KTP: jalan, dusun, nomor rumah.
  * @property bool $domicile_same_as_ktp
- * @property string|null $domicile_address
+ * @property string|null $domicile_province_code
+ * @property string|null $domicile_city_code
+ * @property string|null $domicile_district_code
+ * @property string|null $domicile_village_code
+ * @property string|null $domicile_rt
+ * @property string|null $domicile_rw
+ * @property string|null $domicile_address Detail alamat domisili.
  * @property Gender|null $gender
  * @property Education|null $education
+ * @property string|null $school_name
  * @property int|null $height_cm
  * @property string|null $weight_kg
  * @property bool|null $has_scar_tattoo_piercing
@@ -49,17 +66,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $serious_disease_note
  * @property bool|null $has_asthma_tb
  * @property string|null $asthma_tb_note
+ * @property string|null $bpjs_number
  * @property CarbonImmutable|null $consent_at
  * @property CarbonImmutable|null $submitted_at
  * @property CarbonImmutable|null $status_changed_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User $user
+ * @property-read Province|null $ktpProvince
+ * @property-read City|null $ktpCity
+ * @property-read District|null $ktpDistrict
+ * @property-read Village|null $ktpVillage
+ * @property-read Province|null $domicileProvince
+ * @property-read City|null $domicileCity
+ * @property-read District|null $domicileDistrict
+ * @property-read Village|null $domicileVillage
  */
 // Hanya kolom isian peserta yang fillable. Status, langkah, dan waktu kirim
 // diubah lewat forceFill di controller supaya tidak bisa disusupkan dari request.
 #[Fillable([
-    'nik', 'birth_place', 'birth_date', 'ktp_address', 'domicile_same_as_ktp', 'domicile_address', 'gender', 'education',
+    'nik', 'birth_place', 'birth_date', 'gender', 'education', 'school_name',
+    'ktp_province_code', 'ktp_city_code', 'ktp_district_code', 'ktp_village_code', 'ktp_rt', 'ktp_rw', 'ktp_address',
+    'domicile_same_as_ktp',
+    'domicile_province_code', 'domicile_city_code', 'domicile_district_code', 'domicile_village_code', 'domicile_rt', 'domicile_rw', 'domicile_address',
     'height_cm', 'weight_kg',
     'has_scar_tattoo_piercing', 'scar_tattoo_piercing_note',
     'has_keloid', 'keloid_note',
@@ -68,6 +97,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'has_eye_condition', 'eye_minus', 'eye_cylinder', 'eye_plus',
     'has_serious_disease', 'serious_disease_note',
     'has_asthma_tb', 'asthma_tb_note',
+    'bpjs_number',
 ])]
 class Application extends Model
 {
@@ -75,7 +105,22 @@ class Application extends Model
     use HasFactory, HasUlids;
 
     public const PERSONAL_FIELDS = [
-        'nik', 'birth_place', 'birth_date', 'ktp_address', 'domicile_same_as_ktp', 'domicile_address', 'gender', 'education',
+        'nik', 'birth_place', 'birth_date', 'gender', 'education', 'school_name',
+        'ktp_province_code', 'ktp_city_code', 'ktp_district_code', 'ktp_village_code', 'ktp_rt', 'ktp_rw', 'ktp_address',
+        'domicile_same_as_ktp',
+        'domicile_province_code', 'domicile_city_code', 'domicile_district_code', 'domicile_village_code', 'domicile_rt', 'domicile_rw', 'domicile_address',
+    ];
+
+    /** Kolom alamat domisili (tanpa awalan), disalin dari KTP jika "Sama dengan alamat KTP". */
+    public const ADDRESS_PARTS = ['province_code', 'city_code', 'district_code', 'village_code', 'rt', 'rw', 'address'];
+
+    /** Isian di langkah Berkas selain file (K-31). */
+    public const DOCUMENT_FIELDS = ['bpjs_number'];
+
+    /** Relasi nama wilayah; muat sekaligus (eager load) untuk daftar & export. */
+    public const REGION_RELATIONS = [
+        'ktpProvince', 'ktpCity', 'ktpDistrict', 'ktpVillage',
+        'domicileProvince', 'domicileCity', 'domicileDistrict', 'domicileVillage',
     ];
 
     public const PHYSICAL_FIELDS = [
@@ -169,6 +214,70 @@ class Application extends Model
     public function statusLogs(): HasMany
     {
         return $this->hasMany(ApplicationStatusLog::class);
+    }
+
+    /**
+     * @return BelongsTo<Province, $this>
+     */
+    public function ktpProvince(): BelongsTo
+    {
+        return $this->belongsTo(Province::class, 'ktp_province_code', 'code');
+    }
+
+    /**
+     * @return BelongsTo<City, $this>
+     */
+    public function ktpCity(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'ktp_city_code', 'code');
+    }
+
+    /**
+     * @return BelongsTo<District, $this>
+     */
+    public function ktpDistrict(): BelongsTo
+    {
+        return $this->belongsTo(District::class, 'ktp_district_code', 'code');
+    }
+
+    /**
+     * @return BelongsTo<Village, $this>
+     */
+    public function ktpVillage(): BelongsTo
+    {
+        return $this->belongsTo(Village::class, 'ktp_village_code', 'code');
+    }
+
+    /**
+     * @return BelongsTo<Province, $this>
+     */
+    public function domicileProvince(): BelongsTo
+    {
+        return $this->belongsTo(Province::class, 'domicile_province_code', 'code');
+    }
+
+    /**
+     * @return BelongsTo<City, $this>
+     */
+    public function domicileCity(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'domicile_city_code', 'code');
+    }
+
+    /**
+     * @return BelongsTo<District, $this>
+     */
+    public function domicileDistrict(): BelongsTo
+    {
+        return $this->belongsTo(District::class, 'domicile_district_code', 'code');
+    }
+
+    /**
+     * @return BelongsTo<Village, $this>
+     */
+    public function domicileVillage(): BelongsTo
+    {
+        return $this->belongsTo(Village::class, 'domicile_village_code', 'code');
     }
 
     public function isEditable(): bool

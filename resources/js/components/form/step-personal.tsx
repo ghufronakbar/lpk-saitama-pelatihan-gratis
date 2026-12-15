@@ -5,22 +5,23 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { nikWarnings } from '@/lib/nik';
 import { formatPhone } from '@/lib/phone';
+import AddressFields from './address-fields';
 import BirthDateField from './birth-date-field';
-import {
-    describedBy,
-    Field,
-    NativeSelect,
-    Segmented,
-    Textarea,
-} from './fields';
+import { describedBy, Field, NativeSelect, Segmented } from './fields';
 import type { StepProps } from './step-props';
+
+type Props = StepProps & {
+    /** Nama wilayah yang baru dipilih, untuk ringkasan di langkah 4. */
+    onRegionName: (code: string, name: string) => void;
+};
 
 export default function StepPersonal({
     data,
     setField,
     errors,
     options,
-}: StepProps) {
+    onRegionName,
+}: Props) {
     const { auth } = usePage().props;
     const warnings = nikWarnings(data.nik, data.birth_date, data.gender);
 
@@ -168,28 +169,44 @@ export default function StepPersonal({
             </Field>
 
             <Field
-                id="ktp_address"
-                label="Alamat sesuai KTP"
-                error={errors.ktp_address}
-                hint="Tulis lengkap: jalan, RT/RW, desa/kelurahan, kecamatan, kabupaten/kota."
+                id="school_name"
+                label="Asal sekolah/kampus"
+                error={errors.school_name}
+                hint="Nama sekolah atau kampus pendidikan terakhirmu."
             >
-                <Textarea
-                    id="ktp_address"
-                    name="ktp_address"
-                    maxLength={500}
+                <Input
+                    id="school_name"
+                    name="school_name"
+                    className="h-11"
+                    maxLength={150}
                     autoComplete="off"
-                    value={data.ktp_address}
+                    placeholder="Contoh: SMK Negeri 1 Magelang"
+                    value={data.school_name}
                     onChange={(event) =>
-                        setField('ktp_address', event.target.value)
+                        setField('school_name', event.target.value)
                     }
-                    {...describedBy('ktp_address', errors.ktp_address, true)}
+                    {...describedBy('school_name', errors.school_name, true)}
                 />
             </Field>
 
-            <div className="grid gap-3">
-                <span className="text-sm leading-none font-medium">
+            <fieldset className="grid gap-4 border-t pt-6">
+                <legend className="float-left mb-1 w-full font-semibold">
+                    Alamat sesuai KTP
+                </legend>
+                <AddressFields
+                    prefix="ktp"
+                    data={data}
+                    setField={setField}
+                    errors={errors}
+                    regionNames={options.regionNames}
+                    onRegionName={onRegionName}
+                />
+            </fieldset>
+
+            <fieldset className="grid gap-4 border-t pt-6">
+                <legend className="float-left mb-1 w-full font-semibold">
                     Alamat domisili (tempat tinggal sekarang)
-                </span>
+                </legend>
                 <div className="flex items-center gap-3">
                     <Checkbox
                         id="domicile_same_as_ktp"
@@ -207,29 +224,16 @@ export default function StepPersonal({
                     </Label>
                 </div>
                 {!data.domicile_same_as_ktp && (
-                    <Field
-                        id="domicile_address"
-                        label={<span className="sr-only">Alamat domisili</span>}
-                        error={errors.domicile_address}
-                    >
-                        <Textarea
-                            id="domicile_address"
-                            name="domicile_address"
-                            maxLength={500}
-                            autoComplete="off"
-                            placeholder="Alamat tempat tinggalmu sekarang"
-                            value={data.domicile_address}
-                            onChange={(event) =>
-                                setField('domicile_address', event.target.value)
-                            }
-                            {...describedBy(
-                                'domicile_address',
-                                errors.domicile_address,
-                            )}
-                        />
-                    </Field>
+                    <AddressFields
+                        prefix="domicile"
+                        data={data}
+                        setField={setField}
+                        errors={errors}
+                        regionNames={options.regionNames}
+                        onRegionName={onRegionName}
+                    />
                 )}
-            </div>
+            </fieldset>
         </div>
     );
 }

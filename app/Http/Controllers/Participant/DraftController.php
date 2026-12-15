@@ -22,7 +22,7 @@ class DraftController extends Controller
         $application = $request->user()->ensureApplication();
         Gate::authorize('update', $application);
 
-        $fields = [...Application::PERSONAL_FIELDS, ...Application::PHYSICAL_FIELDS];
+        $fields = [...Application::PERSONAL_FIELDS, ...Application::PHYSICAL_FIELDS, ...Application::DOCUMENT_FIELDS];
         $input = ApplicationInput::normalize($request->only($fields));
         $rules = ApplicationRules::draft($application);
 

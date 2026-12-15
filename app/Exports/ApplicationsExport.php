@@ -5,9 +5,12 @@ namespace App\Exports;
 use App\Enums\DocumentType;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
+use App\Support\AddressFormatter;
 use App\Support\ApplicationFilters;
+use App\Support\Region;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -33,7 +36,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 /**
  * Export pendaftar ke .xlsx, sesuai filter tabel (docs/teknis/modul/05-dashboard-admin.md#export-excel).
  *
- * - NIK & nomor WA ditulis sebagai teks, supaya 16 digit dan angka 0 di depan tidak hilang.
+ * - NIK, nomor BPJS & nomor WA ditulis sebagai teks, supaya digit dan angka 0 di depan tidak hilang.
+ * - Alamat dipecah: detail + RT/RW, lalu desa, kecamatan, kab/kota, provinsi (bisa difilter di Excel).
  * - Semua teks ditulis eksplisit sebagai teks (bukan rumus). Teks yang diawali = + - @
  *   juga diberi quote prefix, sama seperti mengetik ' di Excel (anti formula injection).
  * - Tanggal ditulis sebagai tanggal Excel, angka sebagai angka.
@@ -45,22 +49,96 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
     /** Batas wajar export sinkron (riset/02). Di atasnya admin diminta mempersempit filter. */
     public const MAX_ROWS = 5000;
 
-    /** Kolom tautan berkas (urut sesuai DocumentType), dimulai setelah 33 kolom data. */
-    private const FIRST_LINK_COLUMN = 34;
+    private const DATETIME = 'dd/mm/yyyy hh:mm';
 
-    /** Kolom teks panjang: lebar tetap + wrap, tidak di-autosize. */
-    private const WIDE_COLUMNS = ['O' => 40, 'P' => 40, 'T' => 28, 'V' => 28, 'X' => 28, 'Z' => 28, 'AE' => 28, 'AG' => 28];
+    private const TEXT = '@';
+
+    /** Lebar kolom teks panjang (di-wrap, tidak di-autosize). */
+    private const WIDE = 28;
+
+    private const ADDRESS_WIDE = 36;
 
     private int $rowNumber = 0;
 
     public function __construct(private readonly ApplicationFilters $filters) {}
 
     /**
+     * Kolom data, urut sama dengan map(): [judul, format angka|null, lebar|null].
+     * Lebar diisi = kolom teks panjang yang di-wrap. Kolom berkas menyusul di akhir.
+     *
+     * @return list<array{0: string, 1: string|null, 2: int|null}>
+     */
+    public static function dataColumns(): array
+    {
+        $address = fn (string $label) => [
+            ["Alamat {$label}", null, self::ADDRESS_WIDE],
+            ["Desa/Kelurahan {$label}", null, null],
+            ["Kecamatan {$label}", null, null],
+            ["Kabupaten/Kota {$label}", null, null],
+            ["Provinsi {$label}", null, null],
+        ];
+
+        return [
+            ['No', null, null],
+            ['No. Pendaftaran', null, null],
+            ['Status', null, null],
+            ['Tanggal Daftar Akun', self::DATETIME, null],
+            ['Tanggal Kirim', self::DATETIME, null],
+            ['Nama Lengkap', null, null],
+            ['Email', null, null],
+            ['No. WhatsApp', self::TEXT, null],
+            ['NIK', self::TEXT, null],
+            ['No. BPJS Kesehatan', self::TEXT, null],
+            ['Tempat Lahir', null, null],
+            ['Tanggal Lahir', 'dd/mm/yyyy', null],
+            ['Usia', '0', null],
+            ['Jenis Kelamin', null, null],
+            ['Pendidikan Terakhir', null, null],
+            ['Asal Sekolah', null, self::WIDE],
+            ...$address('KTP'),
+            ...$address('Domisili'),
+            ['TB (cm)', '0', null],
+            ['BB (kg)', '0.0', null],
+            ['Luka/Tato/Tindik', null, null],
+            ['Keterangan Luka/Tato/Tindik', null, self::WIDE],
+            ['Keloid', null, null],
+            ['Keterangan Keloid', null, self::WIDE],
+            ['Skoliosis/Kaki X-O', null, null],
+            ['Keterangan Skoliosis/Kaki X-O', null, self::WIDE],
+            ['Riwayat Patah Tulang', null, null],
+            ['Keterangan Patah Tulang', null, self::WIDE],
+            ['Mata Minus', '0.00', null],
+            ['Mata Silinder', '0.00', null],
+            ['Mata Plus', '0.00', null],
+            ['Penyakit Berat/Menular', null, null],
+            ['Keterangan Penyakit', null, self::WIDE],
+            ['Asma/TBC', null, null],
+            ['Keterangan Asma/TBC', null, self::WIDE],
+        ];
+    }
+
+    /** Huruf kolom Excel berdasarkan judul, mis. column('NIK') = 'I'. */
+    public static function column(string $heading): string
+    {
+        $index = array_search($heading, array_column(self::dataColumns(), 0), true);
+
+        if ($index === false) {
+            $index = count(self::dataColumns()) + (int) array_search(
+                $heading,
+                array_map(fn (DocumentType $type) => 'Berkas '.$type->label(), DocumentType::cases()),
+                true,
+            );
+        }
+
+        return Coordinate::stringFromColumnIndex($index + 1);
+    }
+
+    /**
      * @return Builder<Application>
      */
     public function query(): Builder
     {
-        return $this->filters->apply(Application::query()->with(['user', 'documents']));
+        return $this->filters->apply(Application::query()->with(['user', 'documents', ...Application::REGION_RELATIONS]));
     }
 
     public function chunkSize(): int
@@ -79,18 +157,7 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
     public function headings(): array
     {
         return [
-            'No', 'No. Pendaftaran', 'Status', 'Tanggal Daftar Akun', 'Tanggal Kirim',
-            'Nama Lengkap', 'Email', 'No. WhatsApp', 'NIK',
-            'Tempat Lahir', 'Tanggal Lahir', 'Usia', 'Jenis Kelamin', 'Pendidikan Terakhir',
-            'Alamat KTP', 'Alamat Domisili',
-            'TB (cm)', 'BB (kg)',
-            'Luka/Tato/Tindik', 'Keterangan Luka/Tato/Tindik',
-            'Keloid', 'Keterangan Keloid',
-            'Skoliosis/Kaki X-O', 'Keterangan Skoliosis/Kaki X-O',
-            'Riwayat Patah Tulang', 'Keterangan Patah Tulang',
-            'Mata Minus', 'Mata Silinder', 'Mata Plus',
-            'Penyakit Berat/Menular', 'Keterangan Penyakit',
-            'Asma/TBC', 'Keterangan Asma/TBC',
+            ...array_column(self::dataColumns(), 0),
             ...array_map(fn (DocumentType $type) => 'Berkas '.$type->label(), DocumentType::cases()),
         ];
     }
@@ -114,13 +181,16 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
             $user->email,
             $user->phone,
             $application->nik,
+            $application->bpjs_number,
             $application->birth_place,
             self::excelDate($application->birth_date),
             $application->birth_date?->age,
             $application->gender?->label(),
             $application->education?->label(),
-            $application->ktp_address,
-            $application->domicile_same_as_ktp ? $application->ktp_address : $application->domicile_address,
+            $application->school_name,
+            ...self::address($application, 'ktp'),
+            // Draft dengan "Sama dengan alamat KTP" belum menyalin kolom domisili (disalin saat kirim).
+            ...self::address($application, $application->domicile_same_as_ktp ? 'ktp' : 'domicile'),
             $application->height_cm,
             self::number($application->weight_kg),
             self::yesNo($application->has_scar_tattoo_piercing),
@@ -154,19 +224,15 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
      */
     public function columnFormats(): array
     {
-        return [
-            'D' => 'dd/mm/yyyy hh:mm',
-            'E' => 'dd/mm/yyyy hh:mm',
-            'H' => '@',
-            'I' => '@',
-            'K' => 'dd/mm/yyyy',
-            'L' => '0',
-            'Q' => '0',
-            'R' => '0.0',
-            'AA' => '0.00',
-            'AB' => '0.00',
-            'AC' => '0.00',
-        ];
+        $formats = [];
+
+        foreach (self::dataColumns() as $index => [, $format]) {
+            if ($format !== null) {
+                $formats[Coordinate::stringFromColumnIndex($index + 1)] = $format;
+            }
+        }
+
+        return $formats;
     }
 
     /**
@@ -174,7 +240,15 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
      */
     public function columnWidths(): array
     {
-        return self::WIDE_COLUMNS;
+        $widths = [];
+
+        foreach (self::dataColumns() as $index => [, , $width]) {
+            if ($width !== null) {
+                $widths[Coordinate::stringFromColumnIndex($index + 1)] = $width;
+            }
+        }
+
+        return $widths;
     }
 
     /**
@@ -190,7 +264,7 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
             ],
         ];
 
-        foreach (array_keys(self::WIDE_COLUMNS) as $column) {
+        foreach (array_keys($this->columnWidths()) as $column) {
             $styles["{$column}:{$column}"] = ['alignment' => ['wrapText' => true]];
         }
 
@@ -219,10 +293,11 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
 
                 // URL berkas → teks "Buka" yang bisa diklik (butuh login admin di browser).
                 // Gaya diterapkan sekali per rentang; gaya per sel membuat export ribuan baris lambat.
-                $firstLink = Coordinate::stringFromColumnIndex(self::FIRST_LINK_COLUMN);
+                $firstLinkIndex = count(self::dataColumns()) + 1;
+                $firstLink = Coordinate::stringFromColumnIndex($firstLinkIndex);
 
                 foreach (range(0, count(DocumentType::cases()) - 1) as $offset) {
-                    $column = Coordinate::stringFromColumnIndex(self::FIRST_LINK_COLUMN + $offset);
+                    $column = Coordinate::stringFromColumnIndex($firstLinkIndex + $offset);
 
                     for ($row = 2; $row <= $lastRow; $row++) {
                         $cell = $sheet->getCell("{$column}{$row}");
@@ -259,6 +334,33 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
         }
 
         return parent::bindValue($cell, $value);
+    }
+
+    /**
+     * [alamat (detail + RT/RW), desa, kecamatan, kab/kota, provinsi].
+     *
+     * @return list<string|null>
+     */
+    private static function address(Application $application, string $prefix): array
+    {
+        return [
+            AddressFormatter::street(
+                $application->getAttribute("{$prefix}_address"),
+                $application->getAttribute("{$prefix}_rt"),
+                $application->getAttribute("{$prefix}_rw"),
+            ),
+            ...array_map(
+                fn (string $level) => self::regionName($application, $prefix.$level),
+                ['Village', 'District', 'City', 'Province'],
+            ),
+        ];
+    }
+
+    private static function regionName(Application $application, string $relation): ?string
+    {
+        $region = $application->getRelationValue($relation);
+
+        return $region instanceof Model ? Region::format((string) $region->getAttribute('name')) : null;
     }
 
     private static function excelDate(?DateTimeInterface $date): ?float

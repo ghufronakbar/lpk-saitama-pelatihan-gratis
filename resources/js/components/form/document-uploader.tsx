@@ -10,6 +10,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     ACCEPT,
@@ -36,13 +37,20 @@ type Props = {
     onChange: (slot: DocumentSlot) => void;
     /** Pendaftaran sudah dikirim dari perangkat lain. */
     onLocked: () => void;
+    /** Isian tambahan di dalam kartu, mis. nomor kartu BPJS (K-31). */
+    children?: ReactNode;
 };
 
 /**
  * Satu kartu berkas: pilih/foto → kompres → upload langsung (dengan progress).
  * Berkas tersimpan begitu dipilih, jadi refresh tidak menghilangkannya.
  */
-export default function DocumentUploader({ slot, onChange, onLocked }: Props) {
+export default function DocumentUploader({
+    slot,
+    onChange,
+    onLocked,
+    children,
+}: Props) {
     const inputId = useId();
     const [phase, setPhase] = useState<Phase>('idle');
     const [progress, setProgress] = useState(0);
@@ -360,6 +368,8 @@ export default function DocumentUploader({ slot, onChange, onLocked }: Props) {
                     )}
                 </div>
             )}
+
+            {children}
         </li>
     );
 }

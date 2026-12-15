@@ -4,8 +4,12 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
+use App\Presenters\ApplicationPresenter;
+use App\Support\ApplicationRules;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 test('DemoSeeder membuat 50 pendaftar beserta berkas, dan bisa dijalankan ulang', function () {
     Storage::fake('local');
@@ -18,16 +22,34 @@ test('DemoSeeder membuat 50 pendaftar beserta berkas, dan bisa dijalankan ulang'
         ->and(Application::query()->where('status', ApplicationStatus::Draft)->count())->toBe(12)
         ->and(Application::query()->where('status', '!=', ApplicationStatus::Draft)->count())->toBe(38);
 
-    // Yang sudah kirim punya kelima berkas, dan semua file benar-benar ada di disk.
-    Application::query()->where('status', '!=', ApplicationStatus::Draft)->each(
-        fn (Application $application) => expect($application->hasAllDocuments())->toBeTrue(),
-    );
+    // Yang sudah kirim lolos validasi yang sama dengan tombol "Kirim" (termasuk
+    // wilayah berjenjang dan nomor BPJS), punya kelima berkas, dan file-nya ada di disk.
+    Application::query()->where('status', '!=', ApplicationStatus::Draft)->each(function (Application $application) {
+        $data = ApplicationPresenter::validationData($application);
+        $validator = Validator::make($data, [
+            ...ApplicationRules::personal($application, $data),
+            ...ApplicationRules::physical($data),
+            ...ApplicationRules::documents(),
+        ]);
+
+        expect($validator->errors()->all())->toBe([])
+            ->and($application->hasAllDocuments())->toBeTrue();
+    });
     ApplicationDocument::query()->each(
         fn (ApplicationDocument $document) => Storage::disk('local')->assertExists($document->path),
     );
 
     // Hanya file milik demo terbaru yang tersisa.
     expect(count(Storage::disk('local')->allFiles('berkas')))->toBe(ApplicationDocument::query()->count());
+});
+
+test('DemoSeeder meminta data wilayah diisi dulu', function () {
+    foreach (['villages', 'districts', 'cities', 'provinces'] as $table) {
+        DB::table('indonesia_'.$table)->delete();
+    }
+
+    expect(fn () => app(DemoSeeder::class)->run())
+        ->toThrow(RuntimeException::class, 'php artisan laravolt:indonesia:seed');
 });
 
 test('DemoSeeder menolak berjalan di production', function () {

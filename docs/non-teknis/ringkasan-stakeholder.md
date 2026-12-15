@@ -23,9 +23,9 @@ Sebuah website tempat calon peserta **mendaftar program Pelatihan Bahasa Jepang 
 1. **Buka website** → klik **"Daftar Gratis Sekarang"**.
 2. **Buat akun** cukup dengan nama, email, nomor WhatsApp, dan password.
 3. **Isi formulir 4 langkah:**
-   - **Data Pribadi:** NIK, tempat & tanggal lahir, alamat, jenis kelamin, pendidikan terakhir
+   - **Data Pribadi:** NIK, tempat & tanggal lahir, jenis kelamin, pendidikan terakhir (minimal SMA/sederajat), asal sekolah/kampus, serta alamat KTP dan domisili. Alamat dipilih dari daftar resmi (provinsi → kabupaten/kota → kecamatan → desa/kelurahan), lalu diisi RT, RW, dan nama jalan/dusun
    - **Fisik:** tinggi, berat, dan beberapa pertanyaan kesehatan (tato/tindik, skoliosis, mata, riwayat penyakit, dll.)
-   - **Berkas:** foto/scan KTP, KK, Akta Kelahiran, BPJS, Ijazah (JPG/PNG/PDF)
+   - **Berkas:** foto/scan KTP, KK, Akta Kelahiran, BPJS, Ijazah (JPG/PNG/PDF), ditambah nomor kartu BPJS Kesehatan (13 digit)
    - **Periksa & Kirim:** cek ulang semua data, centang pernyataan, lalu kirim
 4. **Ruang tunggu:** setelah dikirim, data **terkunci** dan peserta melihat status pendaftarannya (Menunggu Verifikasi, Sedang Diproses, Diterima, atau Tidak Lolos).
 
@@ -38,7 +38,7 @@ Kalau sinyal putus, HP mati, atau peserta pindah ke HP lain, **isian tidak hilan
 - Membuka **detail** pendaftar beserta semua berkasnya.
 - **Mengubah status** pendaftar. Setiap perubahan tercatat (siapa dan kapan).
 - **Menghubungi** pendaftar lewat tombol WhatsApp.
-- **Mengunduh Excel** sesuai filter. NIK tetap utuh 16 digit, nomor WhatsApp tetap diawali 0, dan setiap baris punya link "Buka" ke berkas peserta.
+- **Mengunduh Excel** sesuai filter. NIK tetap utuh 16 digit, nomor WhatsApp dan BPJS tetap diawali 0, dan setiap baris punya link "Buka" ke berkas peserta. Desa, kecamatan, kabupaten/kota, dan provinsi ada di kolom terpisah, jadi tim bisa langsung menghitung jumlah pendaftar per daerah dengan filter atau pivot Excel.
 - Melihat **peringatan otomatis** di halaman detail, misalnya NIK yang tidak cocok dengan tanggal lahir, untuk dicek ulang dengan KTP.
 
 Untuk tahap ini admin **tidak mengubah isi data peserta**. Admin hanya mengubah status. Pendaftar yang belum menekan "Kirim" tidak bisa dikirimkan oleh admin; mereka diingatkan lewat WhatsApp.

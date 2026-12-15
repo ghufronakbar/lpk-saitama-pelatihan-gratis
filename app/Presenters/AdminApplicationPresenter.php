@@ -3,8 +3,6 @@
 namespace App\Presenters;
 
 use App\Enums\ApplicationStatus;
-use App\Enums\Education;
-use App\Enums\Gender;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationStatusLog;
@@ -53,7 +51,7 @@ final class AdminApplicationPresenter
      */
     public static function detail(Application $application): array
     {
-        $application->loadMissing(['user', 'documents', 'statusLogs.changedBy']);
+        $application->loadMissing(['user', 'documents', 'statusLogs.changedBy', ...Application::REGION_RELATIONS]);
         $user = $application->user;
 
         return [
@@ -85,10 +83,7 @@ final class AdminApplicationPresenter
                     'v' => $document->updated_at?->getTimestamp(),
                 ], false),
             ),
-            'options' => [
-                'education' => Education::options(),
-                'gender' => Gender::options(),
-            ],
+            'options' => ApplicationPresenter::options($application),
             'warnings' => self::warnings($application),
             'transitions' => array_map(
                 fn (ApplicationStatus $status) => ['value' => $status->value, 'label' => $status->label()],

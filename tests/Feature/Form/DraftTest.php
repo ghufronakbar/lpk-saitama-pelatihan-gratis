@@ -26,14 +26,16 @@ test('autosave menyimpan sebagian field dan tetap ada setelah refresh', function
 test('draft yang sama terlihat dari sesi/perangkat lain', function () {
     $user = User::factory()->create();
 
-    saveDraft($user, ['ktp_address' => "Jl. Pahlawan No. 9\nMertoyudan"])->assertOk();
+    saveDraft($user, ['ktp_address' => 'Jl. Pahlawan No. 9', 'ktp_province_code' => '33'])->assertOk();
 
     // Sesi baru: logout lalu login ulang sebagai user yang sama.
     $this->post(route('logout'));
     $this->post(route('login.store'), ['login' => $user->email, 'password' => 'password']);
 
     $this->get('/form')->assertInertia(fn ($page) => $page
-        ->where('application.data.ktp_address', "Jl. Pahlawan No. 9\nMertoyudan"));
+        ->where('application.data.ktp_address', 'Jl. Pahlawan No. 9')
+        ->where('application.data.ktp_province_code', '33')
+        ->where('options.regionNames', ['33' => 'Jawa Tengah']));
 });
 
 test('nilai yang salah tipe ditolak per field, field lain tetap tersimpan', function () {
@@ -48,6 +50,28 @@ test('nilai yang salah tipe ditolak per field, field lain tetap tersimpan', func
     expect($application->birth_place)->toBe('Magelang')
         ->and($application->nik)->toBeNull()
         ->and($application->height_cm)->toBeNull();
+});
+
+test('autosave alamat, asal sekolah, dan nomor BPJS dirapikan', function () {
+    $user = User::factory()->create();
+
+    saveDraft($user, [
+        'ktp_province_code' => '33', 'ktp_city_code' => '3308', 'ktp_rt' => '7',
+        'school_name' => '  SMK   Negeri 1 ', 'bpjs_number' => '0001 2345-6789',
+    ])->assertOk()->assertJsonPath('rejected', []);
+
+    expect($user->fresh()->application->only(['ktp_province_code', 'ktp_city_code', 'ktp_rt', 'school_name', 'bpjs_number']))
+        ->toBe(['ktp_province_code' => '33', 'ktp_city_code' => '3308', 'ktp_rt' => '007', 'school_name' => 'SMK Negeri 1', 'bpjs_number' => '000123456789']);
+});
+
+test('autosave menolak kode wilayah, RT, dan nomor BPJS yang salah format', function () {
+    $user = User::factory()->create();
+
+    saveDraft($user, ['ktp_city_code' => '33', 'domicile_rw' => '12a', 'bpjs_number' => '00012345678901'])
+        ->assertOk()
+        ->assertJsonPath('rejected.ktp_city_code', 'Pilihan wilayah tidak valid. Pilih ulang.')
+        ->assertJsonPath('rejected.domicile_rw', 'RW berupa angka, maksimal 3 digit.')
+        ->assertJsonPath('rejected.bpjs_number', 'Nomor BPJS Kesehatan hanya angka, maksimal 13 digit.');
 });
 
 test('desimal dengan koma diterima', function () {

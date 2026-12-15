@@ -2,11 +2,9 @@
 
 namespace App\Enums;
 
-/** Pendidikan terakhir (K-07). Urutan case = urutan di dropdown. */
+/** Pendidikan terakhir (K-07, K-30: minimal SMA/sederajat). Urutan case = urutan di dropdown. */
 enum Education: string
 {
-    case Sd = 'sd';
-    case Smp = 'smp';
     case Sma = 'sma';
     case Smk = 'smk';
     case D1 = 'd1';
@@ -19,8 +17,6 @@ enum Education: string
     public function label(): string
     {
         return match ($this) {
-            self::Sd => 'SD/MI',
-            self::Smp => 'SMP/MTs',
             self::Sma => 'SMA/MA',
             self::Smk => 'SMK',
             default => strtoupper($this->value),

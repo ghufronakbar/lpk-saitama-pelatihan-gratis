@@ -3,6 +3,27 @@
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
+use Database\Seeders\RegionSampleSeeder;
+
+/**
+ * @param  array<string, string>  $regions
+ * @return array<string, string>
+ */
+function addressData(string $prefix, array $regions = RegionSampleSeeder::MAGELANG): array
+{
+    $address = [];
+
+    foreach ($regions as $part => $code) {
+        $address["{$prefix}_{$part}"] = $code;
+    }
+
+    return [
+        ...$address,
+        "{$prefix}_rt" => '3',
+        "{$prefix}_rw" => '012',
+        "{$prefix}_address" => ' Jl.  Pahlawan No. 9 ',
+    ];
+}
 
 function personalData(array $overrides = []): array
 {
@@ -10,11 +31,11 @@ function personalData(array $overrides = []): array
         'nik' => '3308011205030001',
         'birth_place' => 'Magelang',
         'birth_date' => '2003-05-12',
-        'ktp_address' => 'Jl. Pahlawan No. 9, Mertoyudan',
-        'domicile_same_as_ktp' => true,
-        'domicile_address' => '',
         'gender' => 'L',
         'education' => 'smk',
+        'school_name' => 'SMK Negeri 1 Magelang',
+        ...addressData('ktp'),
+        'domicile_same_as_ktp' => true,
         ...$overrides,
     ];
 }
@@ -59,16 +80,86 @@ test('langkah 1 valid tersimpan dan membuka langkah 2', function () {
     $application = $user->fresh()->application;
     expect($application->current_step)->toBe(2)
         ->and($application->nik)->toBe('3308011205030001')
-        ->and($application->domicile_address)->toBeNull()
-        ->and($application->education->value)->toBe('smk');
+        ->and($application->education->value)->toBe('smk')
+        ->and($application->school_name)->toBe('SMK Negeri 1 Magelang')
+        ->and($application->only(['ktp_province_code', 'ktp_city_code', 'ktp_district_code', 'ktp_village_code']))
+        ->toBe(['ktp_province_code' => '33', 'ktp_city_code' => '3308', 'ktp_district_code' => '330810', 'ktp_village_code' => '3308101009'])
+        // RT/RW ditulis 3 digit seperti di KTP; spasi berlebih dirapikan.
+        ->and($application->only(['ktp_rt', 'ktp_rw', 'ktp_address']))
+        ->toBe(['ktp_rt' => '003', 'ktp_rw' => '012', 'ktp_address' => 'Jl. Pahlawan No. 9'])
+        ->and($application->domicile_village_code)->toBeNull();
 });
 
-test('alamat domisili wajib jika tidak sama dengan KTP', function () {
+test('alamat domisili wajib lengkap jika tidak sama dengan KTP', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)->post('/form/langkah/1', personalData(['domicile_same_as_ktp' => false]))
-        ->assertSessionHasErrors('domicile_address');
+        ->assertSessionHasErrors([
+            'domicile_province_code' => 'Pilih provinsi.',
+            'domicile_city_code' => 'Pilih kabupaten/kota.',
+            'domicile_district_code' => 'Pilih kecamatan.',
+            'domicile_village_code' => 'Pilih desa/kelurahan.',
+            'domicile_rt' => 'Isi RT. Tulis 0 jika tidak ada.',
+            'domicile_rw' => 'Isi RW. Tulis 0 jika tidak ada.',
+            'domicile_address' => 'Isi nama jalan, dusun, atau nomor rumah.',
+        ]);
+
+    $this->actingAs($user)->post('/form/langkah/1', personalData([
+        'domicile_same_as_ktp' => false,
+        ...addressData('domicile', RegionSampleSeeder::YOGYAKARTA),
+    ]))->assertSessionHasNoErrors();
+
+    expect($user->fresh()->application->domicile_city_code)->toBe('3471');
 });
+
+test('domisili yang sama dengan KTP mengosongkan isian domisili lama', function () {
+    $application = Application::factory()->filled()->livingElsewhere()->create();
+
+    $this->actingAs($application->user)->post('/form/langkah/1', personalData())->assertSessionHasNoErrors();
+
+    $application->refresh();
+    expect($application->domicile_same_as_ktp)->toBeTrue()
+        ->and($application->domicile_province_code)->toBeNull()
+        ->and($application->domicile_village_code)->toBeNull()
+        ->and($application->domicile_address)->toBeNull();
+});
+
+test('wilayah yang tidak berjenjang benar atau tidak ada ditolak', function () {
+    $user = User::factory()->create();
+
+    // Kota Yogyakarta bukan bagian dari Jawa Tengah.
+    $this->actingAs($user)->post('/form/langkah/1', personalData(['ktp_city_code' => '3471']))
+        ->assertSessionHasErrors(['ktp_city_code' => 'Pilihan wilayah tidak valid. Pilih ulang.', 'ktp_district_code']);
+
+    $this->actingAs($user)->post('/form/langkah/1', personalData(['ktp_village_code' => '3308109999']))
+        ->assertSessionHasErrors('ktp_village_code');
+});
+
+test('RT/RW lebih dari 3 digit ditolak, 0 diterima', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/form/langkah/1', personalData(['ktp_rt' => '1234']))
+        ->assertSessionHasErrors(['ktp_rt' => 'RT berupa angka, maksimal 3 digit.']);
+
+    $this->actingAs($user)->post('/form/langkah/1', personalData(['ktp_rt' => '0', 'ktp_rw' => '0']))
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->application->only(['ktp_rt', 'ktp_rw']))->toBe(['ktp_rt' => '000', 'ktp_rw' => '000']);
+});
+
+test('asal sekolah wajib diisi', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/form/langkah/1', personalData(['school_name' => '  ']))
+        ->assertSessionHasErrors(['school_name' => 'Isi nama sekolah atau kampus asalmu.']);
+});
+
+test('SD dan SMP bukan pilihan pendidikan terakhir', function (string $education) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/form/langkah/1', personalData(['education' => $education]))
+        ->assertSessionHasErrors('education');
+})->with(['sd', 'smp']);
 
 test('tanggal lahir di masa depan dan tempat lahir berisi angka ditolak', function () {
     $user = User::factory()->create();
@@ -140,18 +231,26 @@ test('tidak menjawab kondisi mata "Ya" mengosongkan nilai mata', function () {
     expect($user->fresh()->application->eye_minus)->toBeNull();
 });
 
-test('langkah 3 butuh kelima berkas', function () {
+test('langkah 3 butuh kelima berkas dan nomor BPJS 13 digit', function () {
     $application = Application::factory()->filled()->create();
 
     $this->actingAs($application->user)->post('/form/langkah/3')
-        ->assertSessionHasErrors('documents');
+        ->assertSessionHasErrors(['documents', 'bpjs_number' => 'Isi nomor kartu BPJS Kesehatan.']);
 
     foreach (['ktp', 'kk', 'akta', 'bpjs', 'ijazah'] as $type) {
         ApplicationDocument::factory()->for($application)->create(['type' => $type]);
     }
 
-    $this->actingAs($application->user)->post('/form/langkah/3')->assertSessionHasNoErrors();
-    expect($application->fresh()->current_step)->toBe(4);
+    $this->actingAs($application->user)->post('/form/langkah/3', ['bpjs_number' => '0001234'])
+        ->assertSessionHasErrors(['bpjs_number' => 'Nomor BPJS Kesehatan harus 13 digit angka.'])
+        ->assertSessionDoesntHaveErrors('documents');
+
+    $this->actingAs($application->user)->post('/form/langkah/3', ['bpjs_number' => '0001 2345 6789 0'])
+        ->assertSessionHasNoErrors();
+
+    $application->refresh();
+    expect($application->current_step)->toBe(4)
+        ->and($application->bpjs_number)->toBe('0001234567890');
 });
 
 test('kembali ke langkah sebelumnya tidak menurunkan langkah terjauh', function () {

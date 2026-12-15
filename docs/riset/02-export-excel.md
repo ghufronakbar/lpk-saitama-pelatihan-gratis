@@ -17,7 +17,7 @@
 ## Pertimbangan skala
 
 - Perkiraan jumlah pendaftar: ratusan hingga beberapa ribu.
-- PhpSpreadsheet memakai memori kira-kira 1 KB per sel. 5.000 baris × 40 kolom = 200.000 sel, atau sekitar 200 MB di kasus terburuk. Angka ini masih dalam `memory_limit=256M`, tetapi mepet.
+- PhpSpreadsheet memakai memori kira-kira 1 KB per sel. 5.000 baris × 48 kolom = 240.000 sel, atau sekitar 240 MB di kasus terburuk. Angka ini masih dalam `memory_limit=256M`, tetapi mepet.
 - Pada ≤ 3.000 baris (sekitar 120 MB) export sinkron aman dalam `max_execution_time=60`.
 
 ### Hasil ukur (Fase 5)
@@ -30,8 +30,9 @@ Diukur dengan `ApplicationsExport` versi final (38 kolom, 5 tautan berkas per ba
 | Gaya per rentang + gaya default workbook (versi yang dipakai) | **4,6 detik** | **139 MB** | ±0,9 MB |
 
 - Penyebab lambat bukan auto-size kolom (tanpa auto-size hanya turun ke 15,0 detik), melainkan pengaturan gaya sel satu per satu di PhpSpreadsheet. Pelajaran: atur gaya per rentang atau lewat gaya default, jangan di dalam loop per sel.
+- **Diukur ulang setelah Revisi 1** (48 kolom: + nomor BPJS, asal sekolah, dan 4 kolom wilayah per alamat yang dibaca lewat relasi eager load), 5.000 pendaftar, PHP 8.4, Apple M2, SQLite in-memory: **6,1 detik**, tambahan memori puncak **183 MB**, file ±1,1 MB.
 - Hosting bersama bisa 2–4× lebih lambat dari laptop pengembang, jadi perkiraan export 5.000 baris di cPanel sekitar 10–20 detik. Masih jauh di bawah `max_execution_time=60`.
-- Memori ±140 MB ditambah Laravel (±30 MB) masih di bawah `memory_limit=256M`. Karena itu batas `ApplicationsExport::MAX_ROWS` tetap 5.000. Di atasnya admin diminta mempersempit rentang tanggal.
+- Memori ±183 MB (setelah Revisi 1) ditambah Laravel (±30 MB) masih di bawah `memory_limit=256M`, tetapi sisa ruangnya tinggal ±40 MB. Batas `ApplicationsExport::MAX_ROWS` tetap 5.000. Di atasnya admin diminta mempersempit rentang tanggal. **Jika kolom bertambah lagi**, ukur ulang dan turunkan `MAX_ROWS` (misalnya ke 4.000), atau naikkan `memory_limit` ke 384M/512M di MultiPHP INI Editor.
 
 ## Keputusan
 

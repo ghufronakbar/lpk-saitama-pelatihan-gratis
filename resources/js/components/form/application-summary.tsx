@@ -7,6 +7,7 @@ import { isPdf } from '@/lib/documents';
 import { formatPhone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 import type {
+    AddressPrefix,
     ApplicationFormData,
     DocumentSlot,
     FormOptions,
@@ -39,6 +40,36 @@ const yesNo = (value: boolean | null, note: string) => {
 
 /** Nilai desimal ditampilkan dengan koma (55,5). */
 const decimal = (value: string) => value.replace('.', ',');
+
+/**
+ * Alamat tiga baris: "Jl. Melati No. 12, RT 001/RW 002",
+ * "Sukamaju, Kec. Mertoyudan", "Kabupaten Magelang, Jawa Tengah".
+ */
+const addressText = (
+    data: ApplicationFormData,
+    prefix: AddressPrefix,
+    names: Record<string, string>,
+) => {
+    const name = (code: string) => (code ? (names[code] ?? '') : '');
+    const rt = data[`${prefix}_rt`];
+    const rw = data[`${prefix}_rw`];
+    const district = name(data[`${prefix}_district_code`]);
+
+    return [
+        [
+            data[`${prefix}_address`],
+            [rt && `RT ${rt}`, rw && `RW ${rw}`].filter(Boolean).join('/'),
+        ],
+        [name(data[`${prefix}_village_code`]), district && `Kec. ${district}`],
+        [
+            name(data[`${prefix}_city_code`]),
+            name(data[`${prefix}_province_code`]),
+        ],
+    ]
+        .map((line) => line.filter(Boolean).join(', '))
+        .filter(Boolean)
+        .join('\n');
+};
 
 /** Ringkasan read-only seluruh isian, dipakai di langkah 4, ruang tunggu, dan dashboard admin. */
 export default function ApplicationSummary({
@@ -83,13 +114,17 @@ export default function ApplicationSummary({
                     label="Pendidikan terakhir"
                     value={labelOf(options.education, data.education)}
                 />
-                <Row label="Alamat sesuai KTP" value={data.ktp_address} />
+                <Row label="Asal sekolah/kampus" value={data.school_name} />
+                <Row
+                    label="Alamat sesuai KTP"
+                    value={addressText(data, 'ktp', options.regionNames)}
+                />
                 <Row
                     label="Alamat domisili"
                     value={
                         data.domicile_same_as_ktp
                             ? 'Sama dengan alamat KTP'
-                            : data.domicile_address
+                            : addressText(data, 'domicile', options.regionNames)
                     }
                 />
             </Section>
@@ -129,9 +164,14 @@ export default function ApplicationSummary({
                 />
             </Section>
 
-            {showDocuments && (
-                <Section title="Berkas" step={3} onEdit={onEdit}>
-                    {documents.map((document) => (
+            <Section title="Berkas" step={3} onEdit={onEdit}>
+                <Row
+                    label="Nomor BPJS Kesehatan"
+                    value={data.bpjs_number}
+                    mono
+                />
+                {showDocuments &&
+                    documents.map((document) => (
                         <div
                             key={document.type}
                             className="flex items-center gap-3 py-2 text-sm"
@@ -178,8 +218,7 @@ export default function ApplicationSummary({
                             </div>
                         </div>
                     ))}
-                </Section>
-            )}
+            </Section>
         </div>
     );
 }

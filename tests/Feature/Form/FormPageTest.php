@@ -16,8 +16,9 @@ test('membuka /form pertama kali membuat draft kosong di langkah 1', function ()
             ->where('application.data.nik', '')
             ->where('application.data.has_keloid', null)
             ->has('documents', 5)
-            ->has('options.education', 10)
-            ->has('options.gender', 2));
+            ->has('options.education', 8)
+            ->has('options.gender', 2)
+            ->where('options.regionNames', []));
 
     expect($user->application)->not->toBeNull()
         ->and($user->application->status)->toBe(ApplicationStatus::Draft);

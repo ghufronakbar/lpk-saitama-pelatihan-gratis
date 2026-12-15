@@ -1,4 +1,9 @@
-import type { ApplicationFormData, FieldName, FormErrors } from '@/types';
+import type {
+    AddressPrefix,
+    ApplicationFormData,
+    FieldName,
+    FormErrors,
+} from '@/types';
 
 export const STEPS = [
     { number: 1, title: 'Data Pribadi', short: 'Pribadi' },
@@ -9,16 +14,57 @@ export const STEPS = [
 
 export const LAST_STEP = 4;
 
+/** Tingkat wilayah alamat, dari atas ke bawah (K-29). */
+export const REGION_LEVELS = [
+    {
+        part: 'province_code',
+        label: 'Provinsi',
+        placeholder: 'Pilih provinsi',
+        search: 'Cari provinsi…',
+    },
+    {
+        part: 'city_code',
+        label: 'Kabupaten/Kota',
+        placeholder: 'Pilih kabupaten/kota',
+        search: 'Cari kabupaten/kota…',
+    },
+    {
+        part: 'district_code',
+        label: 'Kecamatan',
+        placeholder: 'Pilih kecamatan',
+        search: 'Cari kecamatan…',
+    },
+    {
+        part: 'village_code',
+        label: 'Desa/Kelurahan',
+        placeholder: 'Pilih desa/kelurahan',
+        search: 'Cari desa/kelurahan…',
+    },
+] as const;
+
+/** Field alamat satu awalan, sama dengan Application::ADDRESS_PARTS (PHP). */
+export function addressFields(prefix: AddressPrefix): FieldName[] {
+    return [
+        ...REGION_LEVELS.map(
+            (level) => `${prefix}_${level.part}` as const satisfies FieldName,
+        ),
+        `${prefix}_rt`,
+        `${prefix}_rw`,
+        `${prefix}_address`,
+    ];
+}
+
 /** Sama dengan Application::PERSONAL_FIELDS (PHP). */
 export const PERSONAL_FIELDS: FieldName[] = [
     'nik',
     'birth_place',
     'birth_date',
-    'ktp_address',
-    'domicile_same_as_ktp',
-    'domicile_address',
     'gender',
     'education',
+    'school_name',
+    ...addressFields('ktp'),
+    'domicile_same_as_ktp',
+    ...addressFields('domicile'),
 ];
 
 /** Sama dengan Application::PHYSICAL_FIELDS (PHP). */
@@ -43,12 +89,19 @@ export const PHYSICAL_FIELDS: FieldName[] = [
     'asthma_tb_note',
 ];
 
+/** Sama dengan Application::DOCUMENT_FIELDS (PHP). */
+export const DOCUMENT_FIELDS: FieldName[] = ['bpjs_number'];
+
 export function fieldsForStep(step: number): FieldName[] {
     if (step === 1) {
         return PERSONAL_FIELDS;
     }
 
-    return step === 2 ? PHYSICAL_FIELDS : [];
+    if (step === 2) {
+        return PHYSICAL_FIELDS;
+    }
+
+    return step === 3 ? DOCUMENT_FIELDS : [];
 }
 
 export function pick(
@@ -70,7 +123,12 @@ export function firstStepWithError(errors: FormErrors): number {
         return 2;
     }
 
-    return keys.includes('documents') ? 3 : LAST_STEP;
+    return keys.some(
+        (key) =>
+            key === 'documents' || DOCUMENT_FIELDS.includes(key as FieldName),
+    )
+        ? 3
+        : LAST_STEP;
 }
 
 /** Pertanyaan Ya/Tidak di langkah Fisik, dipakai di form & ringkasan. */

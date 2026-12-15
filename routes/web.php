@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Participant\DocumentController;
 use App\Http\Controllers\Participant\DraftController;
 use App\Http\Controllers\Participant\FormController;
+use App\Http\Controllers\Participant\RegionController;
 use App\Http\Controllers\Participant\StepController;
 use App\Http\Controllers\Participant\SubmitController;
 use App\Http\Controllers\PublicPageController;
@@ -22,6 +23,12 @@ Route::middleware(['auth', 'role:participant'])->group(function () {
     Route::patch('form/draft', DraftController::class)->middleware('throttle:120,1')->name('form.draft');
     Route::post('form/langkah/{step}', StepController::class)->whereIn('step', ['1', '2', '3'])->name('form.step');
     Route::post('form/kirim', SubmitController::class)->middleware('throttle:10,1')->name('form.submit');
+
+    // Pilihan dropdown alamat berjenjang (K-29): /form/wilayah, /form/wilayah/{kode induk}.
+    Route::get('form/wilayah/{code?}', RegionController::class)
+        ->where('code', '\d{2}|\d{4}|\d{6,7}')
+        ->middleware('throttle:120,1')
+        ->name('form.regions');
 
     // Berkas (docs/teknis/modul/04-berkas.md). {type} = enum DocumentType, selain itu 404.
     Route::get('form/berkas/{type}', [DocumentController::class, 'show'])->name('form.documents.show');

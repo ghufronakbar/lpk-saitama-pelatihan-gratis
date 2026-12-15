@@ -2,7 +2,7 @@
 
 Asumsi: 1 developer (dibantu Claude Code), hari kerja penuh, konten dan akses dari tim LPK datang tepat waktu.
 
-**Total estimasi: 11–16 hari kerja (± 3 minggu).**
+**Total estimasi: 12–17 hari kerja (± 3–3,5 minggu)**, termasuk Revisi 1.
 
 ## Ringkasan fase
 
@@ -14,7 +14,8 @@ Asumsi: 1 developer (dibantu Claude Code), hari kerja penuh, konten dan akses da
 | 3 | Formulir multi-step + autosave + review + ruang tunggu | 2,5–3,5 hari | 1 |
 | 4 | Upload berkas | 1,5–2 hari | 3 |
 | 5 | Dashboard admin + export Excel | 2–3 hari | 3, 4 |
-| 6 | QA, keamanan, polish | 1–1,5 hari | 1–5 |
+| R1 | Revisi 1: alamat berjenjang, asal sekolah, nomor BPJS, pendidikan min. SMA | 1 hari | 3, 4, 5 |
+| 6 | QA, keamanan, polish | 1–1,5 hari | 1–5, R1 |
 | 7 | Deploy cPanel, UAT, go-live | 1–1,5 hari | 6 + akses cPanel |
 
 ```mermaid
@@ -32,8 +33,10 @@ gantt
     F4 Berkas               :f4, after f3, 2d
     section Admin
     F5 Dashboard & export   :f5, after f4, 3d
+    section Revisi
+    R1 Alamat, sekolah, BPJS :r1, after f5, 1d
     section Rilis
-    F6 QA & hardening       :f6, after f5, 1d
+    F6 QA & hardening       :f6, after r1, 1d
     F7 Deploy & UAT         :f7, after f6, 2d
 ```
 
@@ -125,6 +128,22 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 
 **Selesai jika:** tes modul admin hijau, dan file Excel dibuka di Excel/LibreOffice/Google Sheets dengan NIK utuh 16 digit dan nomor diawali 0.
 
+## Revisi 1: data alamat, sekolah, dan BPJS → [00-keputusan K-29–K-33](../00-keputusan.md)
+
+Permintaan pemilik project setelah Fase 5: nomor BPJS wajib, SD/SMP dihapus dari pendidikan, alamat KTP dan domisili memakai dropdown wilayah + RT/RW + detail, dan tambahan kolom Asal Sekolah.
+
+- [x] Pasang `laravolt/indonesia` 0.46, publish migrasi, seed data wilayah (38 / 514 / 7.285 / 83.762) → [riset/06](../riset/06-data-wilayah.md)
+- [x] Migrasi kolom baru: kode wilayah + RT/RW untuk KTP dan domisili, `school_name`, `bpjs_number`. Pendidikan SD/SMP lama dikosongkan
+- [x] Endpoint `GET /form/wilayah/{kode?}` dengan cache server 24 jam dan cache browser
+- [x] Validasi: kode wilayah harus ada dan cocok dengan induknya, RT/RW 3 digit, BPJS 13 digit, asal sekolah wajib
+- [x] UI: combobox dengan pencarian (Popover + `cmdk`), isian alamat KTP/domisili, nomor BPJS di kartu BPJS, ringkasan alamat 3 baris
+- [x] Admin: detail menampilkan asal sekolah, alamat lengkap, dan nomor BPJS. Export menjadi 48 kolom (nama wilayah per tingkat dipisah kolom)
+- [x] `DemoSeeder` dan factory memakai alamat dari data wilayah. Tes memakai `RegionSampleSeeder`
+- [x] Uji di browser (desktop mode gelap, 375 px mode terang): cari wilayah, ganti provinsi mengosongkan tingkat bawah, error per field, nomor BPJS, ringkasan, ruang tunggu, detail admin, unduh export
+- [x] Ukur ulang export 5.000 baris: 6,1 detik, +183 MB (sebelumnya 4,6 detik, +139 MB) → [riset/02](../riset/02-export-excel.md)
+
+**Selesai jika:** semua tes hijau, dan alur daftar → kirim → admin berjalan dengan data wilayah lengkap.
+
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 
 - [ ] Jalankan seluruh checklist keamanan
@@ -140,7 +159,7 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 
 - [ ] Setup cPanel: subdomain + document root, PHP 8.4 + ekstensi + INI, DB, email, AutoSSL, cron
 - [ ] `deploy.sh` (rsync/SSH) atau paket zip manual
-- [ ] Deploy pertama, `migrate --force`, `db:seed --class=AdminSeeder`
+- [ ] Deploy pertama, `migrate --force`, `db:seed --force` (data wilayah + admin)
 - [ ] Checklist pasca-deploy (termasuk `/.env` → 404)
 - [ ] Cek preview link di WhatsApp dan Facebook Sharing Debugger (judul, deskripsi, gambar OG)
 - [ ] Semua `TODO-KONTEN` sudah diganti dan kebijakan privasi sudah disetujui tim LPK
@@ -184,4 +203,4 @@ Target: semua route sensitif punya tes otorisasi (positif dan negatif).
 6. Verifikasi nomor WhatsApp (OTP)
 7. 2FA untuk akun admin
 8. Perintah purge data sesuai kebijakan retensi (Q-08)
-9. Alamat terstruktur (provinsi/kabupaten/kecamatan) untuk analisis sebaran pendaftar
+9. Grafik sebaran pendaftar per provinsi/kabupaten di dashboard (datanya sudah terstruktur sejak Revisi 1)

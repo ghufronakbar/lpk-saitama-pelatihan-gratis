@@ -13,10 +13,15 @@ use Carbon\CarbonImmutable;
 use Database\Factories\ApplicationFactory;
 use Faker\Factory;
 use Faker\Generator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravolt\Indonesia\Models\City;
+use Laravolt\Indonesia\Models\District;
+use Laravolt\Indonesia\Models\Province;
+use Laravolt\Indonesia\Models\Village;
 use RuntimeException;
 
 /**
@@ -25,6 +30,8 @@ use RuntimeException;
  *
  * Semua akun demo memakai email @demo.test. Menjalankan ulang seeder menghapus
  * akun demo lama (beserta berkasnya) lalu membuat yang baru.
+ *
+ * Butuh data wilayah: php artisan laravolt:indonesia:seed (K-29).
  */
 class DemoSeeder extends Seeder
 {
@@ -42,10 +49,19 @@ class DemoSeeder extends Seeder
 
     private ?int $adminId = null;
 
+    /** @var list<string> */
+    private array $provinceCodes = [];
+
     public function run(): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('DemoSeeder tidak boleh dijalankan di production.');
+        }
+
+        $this->provinceCodes = self::codes(Province::query());
+
+        if ($this->provinceCodes === []) {
+            throw new RuntimeException('Data wilayah kosong. Jalankan dulu: php artisan laravolt:indonesia:seed');
         }
 
         $this->faker = Factory::create('id_ID');
@@ -117,8 +133,16 @@ class DemoSeeder extends Seeder
         }
 
         if ($isDraft && $step === 1) {
-            // Baru mengisi sebagian data pribadi.
-            $application->forceFill(['ktp_address' => null, 'education' => null]);
+            // Baru mengisi sebagian data pribadi: alamat KTP berhenti di kecamatan.
+            $application->forceFill([
+                'ktp_village_code' => null, 'ktp_rt' => null, 'ktp_rw' => null, 'ktp_address' => null,
+                'education' => null, 'school_name' => null,
+            ]);
+        }
+
+        // Sebagian draft di langkah Berkas belum mengisi nomor BPJS.
+        if ($step >= 3 && (! $isDraft || $index % 4 !== 2)) {
+            $application->forceFill(['bpjs_number' => '000'.$this->faker->numerify('##########')]);
         }
 
         if (! $isDraft) {
@@ -126,8 +150,14 @@ class DemoSeeder extends Seeder
                 'consent_at' => $sentAt,
                 'submitted_at' => $sentAt,
                 'status_changed_at' => $sentAt,
-                'domicile_address' => $application->domicile_same_as_ktp ? $application->ktp_address : $application->domicile_address,
             ]);
+
+            // Sama seperti SubmitController: domisili "sama dengan KTP" disalin utuh.
+            if ($application->domicile_same_as_ktp) {
+                foreach (Application::ADDRESS_PARTS as $part) {
+                    $application->setAttribute("domicile_{$part}", $application->getAttribute("ktp_{$part}"));
+                }
+            }
         }
 
         $application->save();
@@ -157,21 +187,68 @@ class DemoSeeder extends Seeder
         }
 
         $sameDomicile = $index % 3 !== 0;
-        $address = $faker->streetAddress().', '.$faker->city();
+        $education = $faker->randomElement([
+            Education::Sma, Education::Sma, Education::Smk, Education::Smk, Education::Smk,
+            Education::Smk, Education::D3, Education::S1, Education::D1, Education::Sma,
+        ]);
 
         return [
             'nik' => $nik,
             'birth_place' => $faker->city(),
             'birth_date' => $birthDate->toDateString(),
-            'ktp_address' => $address,
+            ...$this->address('ktp'),
             'domicile_same_as_ktp' => $sameDomicile,
-            'domicile_address' => $sameDomicile ? null : $faker->streetAddress().', '.$faker->city(),
+            ...($sameDomicile ? [] : $this->address('domicile')),
             'gender' => $gender,
-            'education' => $faker->randomElement([
-                Education::Sma, Education::Sma, Education::Smk, Education::Smk, Education::Smk,
-                Education::Smp, Education::D3, Education::S1, Education::D1, Education::Sma,
+            'education' => $education,
+            'school_name' => match ($education) {
+                Education::Sma => 'SMA Negeri '.$faker->numberBetween(1, 5).' '.$faker->city(),
+                Education::Smk => 'SMK '.$faker->randomElement(['Negeri 1', 'Negeri 2', 'Muhammadiyah 1', 'Ma\'arif']).' '.$faker->city(),
+                default => $faker->randomElement(['Universitas Tidar', 'Politeknik Negeri Semarang', 'Universitas Negeri Yogyakarta', 'Universitas Muhammadiyah Magelang']),
+            },
+        ];
+    }
+
+    /**
+     * Alamat dengan wilayah asli dari data Laravolt. Sebagian besar dari Jawa
+     * Tengah (sekitar LPK), sisanya provinsi acak.
+     *
+     * @return array<string, string>
+     */
+    private function address(string $prefix): array
+    {
+        $faker = $this->faker;
+        $pick = fn (Builder $query): string => $faker->randomElement(self::codes($query));
+
+        $province = in_array('33', $this->provinceCodes, true) && $faker->boolean(70)
+            ? '33'
+            : $faker->randomElement($this->provinceCodes);
+        $city = $pick(City::query()->where('province_code', $province));
+        $district = $pick(District::query()->where('city_code', $city));
+
+        return [
+            "{$prefix}_province_code" => $province,
+            "{$prefix}_city_code" => $city,
+            "{$prefix}_district_code" => $district,
+            "{$prefix}_village_code" => $pick(Village::query()->where('district_code', $district)),
+            "{$prefix}_rt" => sprintf('%03d', $faker->numberBetween(1, 15)),
+            "{$prefix}_rw" => sprintf('%03d', $faker->numberBetween(1, 9)),
+            "{$prefix}_address" => $faker->randomElement([
+                $faker->streetName().' No. '.$faker->buildingNumber(),
+                'Dusun '.$faker->lastName(),
             ]),
         ];
+    }
+
+    /**
+     * Kode wilayah urut, supaya pilihan faker (ber-seed) selalu sama.
+     *
+     * @param  Builder<Province>|Builder<City>|Builder<District>|Builder<Village>  $query
+     * @return list<string>
+     */
+    private static function codes(Builder $query): array
+    {
+        return array_values(array_map(strval(...), $query->orderBy('code')->pluck('code')->all()));
     }
 
     /**

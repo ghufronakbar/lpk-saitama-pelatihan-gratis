@@ -74,7 +74,7 @@ Semua filter tersimpan di **query string** (`?status=accepted&pendidikan[]=smk&q
 - **Header**: nama, nomor pendaftaran, badge status, tanggal kirim, usia, email, nomor, tombol "Chat WhatsApp".
 - **Panel ubah status**: pilihan status tujuan berupa kartu radio (hanya transisi yang valid, lihat [database](../02-database.md#transisi-status)), catatan internal opsional (maks. 255 karakter, ada penghitung), tombol "Simpan status". Ada dialog konfirmasi untuk `accepted` dan `rejected` (tombol merah untuk Tidak Lolos).
 - **Draft**: bisa dilihat, tetapi panel status diganti pesan "belum dikirim peserta" dan tombol untuk mengingatkan lewat WA. Admin **tidak bisa** mengirim draft atas nama peserta (K-26).
-- **Data Pribadi**, **Fisik**: ditampilkan read-only memakai komponen ringkasan yang sama dengan langkah 4 formulir peserta (admin tidak mengedit data, K-08). Jawaban "Ya" pada pertanyaan kesehatan disorot.
+- **Data Pribadi**, **Fisik**, **Berkas**: ditampilkan read-only memakai komponen ringkasan yang sama dengan langkah 4 formulir peserta (admin tidak mengedit data, K-08). Jawaban "Ya" pada pertanyaan kesehatan disorot. Data Pribadi memuat asal sekolah/kampus dan alamat KTP + domisili dalam 3 baris (detail + RT/RW, desa + kecamatan, kab/kota + provinsi). Kelompok Berkas berisi nomor BPJS Kesehatan.
 - **Peringatan otomatis** (`AdminApplicationPresenter::warnings()`): NIK tidak cocok dengan tanggal lahir/jenis kelamin (K-18), IMT di luar rentang 17–30 (info saja, ditulis dengan koma desimal, misalnya "IMT 33,5").
 - **Berkas**: grid thumbnail (jumlah kolom mengikuti lebar panel). Gambar dibuka di lightbox (tombol/arah panah kiri-kanan untuk pindah berkas), PDF di tab baru. Tombol unduh per berkas memberi nama file rapi, misalnya `BUDI-SANTOSO-KTP.jpg`. Berkas yang belum diupload (draft) ditandai.
 - **Riwayat status**: dari `application_status_logs`, terbaru di atas (waktu, dari → ke, oleh siapa, catatan).
@@ -108,33 +108,39 @@ Notifikasi ke peserta (email/WA) **belum** termasuk scope. Peserta melihat statu
 
 | # | Kolom | Catatan format |
 |---|---|---|
-| 1 | No | — |
-| 2 | No. Pendaftaran | — |
-| 3 | Status | label Indonesia |
-| 4 | Tanggal Daftar Akun | `dd/mm/yyyy hh:mm` |
-| 5 | Tanggal Kirim | `dd/mm/yyyy hh:mm` |
-| 6 | Nama Lengkap | — |
-| 7 | Email | — |
-| 8 | No. WhatsApp | **teks**, supaya angka 0 di depan tidak hilang |
-| 9 | NIK | **teks**, supaya tidak berubah jadi `3,27E+15` |
-| 10–11 | Tempat Lahir, Tanggal Lahir | tanggal Excel |
-| 12 | Usia | angka |
-| 13 | Jenis Kelamin | — |
-| 14 | Pendidikan Terakhir | — |
-| 15–16 | Alamat KTP, Alamat Domisili | wrap text |
-| 17–18 | TB (cm), BB (kg) | angka |
-| 19–20 | Luka/Tato/Tindik, Keterangan | Ya/Tidak |
-| 21–22 | Keloid, Keterangan | — |
-| 23–24 | Skoliosis/Kaki X-O, Keterangan | — |
-| 25–26 | Riwayat Patah Tulang, Keterangan | — |
-| 27–29 | Mata Minus, Silinder, Plus | angka 2 desimal |
-| 30–31 | Penyakit Berat/Menular, Keterangan | — |
-| 32–33 | Asma/TBC, Keterangan | — |
-| 34–38 | Berkas KTP, KK, Akta, BPJS, Ijazah | sel bertuliskan "Buka" dengan hyperlink ke route admin (hanya bisa dibuka saat login sebagai admin). Kosong jika belum diupload |
+| 1 (A) | No | — |
+| 2 (B) | No. Pendaftaran | — |
+| 3 (C) | Status | label Indonesia |
+| 4 (D) | Tanggal Daftar Akun | `dd/mm/yyyy hh:mm` |
+| 5 (E) | Tanggal Kirim | `dd/mm/yyyy hh:mm` |
+| 6 (F) | Nama Lengkap | — |
+| 7 (G) | Email | — |
+| 8 (H) | No. WhatsApp | **teks**, supaya angka 0 di depan tidak hilang |
+| 9 (I) | NIK | **teks**, supaya tidak berubah jadi `3,27E+15` |
+| 10 (J) | No. BPJS Kesehatan | **teks** (13 digit, diawali 0) |
+| 11–12 (K–L) | Tempat Lahir, Tanggal Lahir | tanggal Excel |
+| 13 (M) | Usia | angka |
+| 14 (N) | Jenis Kelamin | — |
+| 15 (O) | Pendidikan Terakhir | — |
+| 16 (P) | Asal Sekolah | lebar tetap, wrap text |
+| 17–21 (Q–U) | Alamat KTP, Desa/Kelurahan KTP, Kecamatan KTP, Kabupaten/Kota KTP, Provinsi KTP | Alamat = detail + `RT 001/RW 002`, lebar tetap + wrap. Nama wilayah dipisah per kolom supaya bisa difilter/di-pivot |
+| 22–26 (V–Z) | Alamat Domisili, Desa/Kelurahan Domisili, Kecamatan Domisili, Kabupaten/Kota Domisili, Provinsi Domisili | sama dengan KTP |
+| 27–28 (AA–AB) | TB (cm), BB (kg) | angka |
+| 29–30 | Luka/Tato/Tindik, Keterangan | Ya/Tidak |
+| 31–32 | Keloid, Keterangan | — |
+| 33–34 | Skoliosis/Kaki X-O, Keterangan | — |
+| 35–36 | Riwayat Patah Tulang, Keterangan | — |
+| 37–39 (AK–AM) | Mata Minus, Silinder, Plus | angka 2 desimal |
+| 40–41 | Penyakit Berat/Menular, Keterangan | — |
+| 42–43 (AP–AQ) | Asma/TBC, Keterangan | — |
+| 44–48 (AR–AV) | Berkas KTP, KK, Akta, BPJS, Ijazah | sel bertuliskan "Buka" dengan hyperlink ke route admin (hanya bisa dibuka saat login sebagai admin). Kosong jika belum diupload |
+
+Daftar kolom, format, dan lebarnya didefinisikan di satu tempat, `ApplicationsExport::dataColumns()`. Format dan lebar kolom dihitung dari daftar itu, jadi menambah kolom cukup di satu tempat. Tes membaca huruf kolom lewat `ApplicationsExport::column('Nama Kolom')`.
 
 - Baris header tebal, putih di atas navy, di-freeze (`A2`), dan diberi autofilter untuk semua kolom.
-- Alamat dan kolom keterangan diberi lebar tetap dan wrap text, kolom lain auto-size.
-- Alamat domisili diisi alamat KTP jika peserta memilih "sama dengan KTP".
+- Alamat, asal sekolah, dan kolom keterangan diberi lebar tetap dan wrap text, kolom lain auto-size.
+- Kolom domisili diisi alamat KTP jika peserta memilih "sama dengan KTP" (termasuk draft yang belum dikirim).
+- Nama wilayah diambil lewat relasi yang di-*eager load* (`Application::REGION_RELATIONS`), jadi tidak ada query tambahan per baris.
 - **Anti formula injection**: semua string ditulis sebagai tipe teks eksplisit. String yang diawali `=`, `+`, `-`, `@`, tab, atau CR juga diberi *quote prefix* (gaya sel, bukan tanda `'` yang ikut tersimpan), sehingga isian seperti `=HYPERLINK(...)` tampil apa adanya dan tidak dijalankan.
 - Batas wajar export sinkron sekitar 5.000 baris (lihat [riset/02](../../riset/02-export-excel.md)). Di atas itu, gunakan filter rentang tanggal.
 
@@ -169,7 +175,7 @@ Semua tes di bawah sudah ada dan hijau (`tests/Feature/Admin/*`, `tests/Feature/
 - **Daftar**: default hanya yang sudah kirim (terbaru di atas), filter draft/semua, cari nama/email/NIK, cari `62…`/`+62…` menemukan `08…`, karakter wildcard tidak menampilkan semua data, filter pendidikan (multi)/JK/rentang tanggal, urut usia dengan tanggal lahir kosong di bawah, nilai tak dikenal diabaikan, paginasi 25 yang membawa filter.
 - **Detail**: data, berkas versi admin, transisi, riwayat, draft tanpa pilihan status, peringatan NIK dan IMT, berkas bisa dibuka dan diunduh dengan nama rapi.
 - **Ubah status**: transisi valid menulis log + catatan, koreksi diterima → diproses, transisi tidak valid ditolak tanpa log, admin tidak bisa mengirim draft, catatan maks. 255, field lain di body diabaikan.
-- **Export**: 38 header, data, freeze + autofilter, NIK 16 digit dan nomor `08…` tetap teks, teks berawalan `= + - @` tidak menjadi rumus, filter sama dengan tabel, draft yang belum lengkap tetap bisa diexport.
+- **Export**: 48 header (kolom terakhir AV), data termasuk alamat per tingkat wilayah, asal sekolah, dan nomor BPJS, lebar kolom alamat, domisili draft "sama dengan KTP" terisi dari KTP, freeze + autofilter, NIK 16 digit dan nomor `08…` tetap teks, teks berawalan `= + - @` tidak menjadi rumus, filter sama dengan tabel, draft yang belum lengkap tetap bisa diexport.
 - **DemoSeeder**: membuat 50 pendaftar beserta berkas, bisa dijalankan ulang, menolak di production.
 
 Uji manual di browser (1280 px, 375 px, mode gelap) sudah dilakukan dengan data demo: tooltip grafik, cari `+62 …`, filter multi-pendidikan, link export membawa filter, lightbox, PDF di tab baru, ubah status dengan dialog konfirmasi sampai toast dan riwayat.

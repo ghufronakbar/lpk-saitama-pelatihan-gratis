@@ -25,7 +25,8 @@ php artisan key:generate
 # Sesuaikan DB_* dengan container MySQL Docker (host 127.0.0.1, port yang di-publish)
 
 # 3. Database
-php artisan migrate --seed          # termasuk AdminSeeder (+ DemoSeeder di local)
+php artisan migrate --seed          # data wilayah Laravolt (±7 detik) + AdminSeeder
+php artisan db:seed --class=DemoSeeder   # opsional: 50 pendaftar palsu (butuh data wilayah)
 
 # 4. Jalankan (server + vite + log, dari script starter kit)
 composer run dev
@@ -177,6 +178,19 @@ ssh <cpuser>@<host> 'cd ~/pelatihangratis && \
 
 Nantinya script ini bisa dijalankan dari **GitHub Actions** saat push ke `main` (simpan SSH key di secrets).
 
+### Deploy pertama dan data wilayah
+
+Setelah migrasi pertama, isi data wilayah dan akun admin **sekali**:
+
+```bash
+/usr/local/bin/ea-php84 artisan db:seed --force   # wilayah Laravolt (upsert, ±84 ribu baris) + AdminSeeder
+```
+
+- Data wilayah (±20 MB di MySQL) wajib ada sebelum formulir dibuka: tanpa data ini dropdown alamat kosong dan langkah 1 tidak bisa dilanjutkan.
+- Seeder wilayah memakai upsert, jadi aman dijalankan ulang. Di laptop selesai ±7 detik. Di shared hosting perkirakan 15–30 detik.
+- Deploy berikutnya **tidak perlu** seeding ulang, kecuali saat memperbarui data wilayah (lihat [riset/06](../riset/06-data-wilayah.md#5-memperbarui-data-wilayah)). Setelah seeding ulang, jalankan `artisan cache:clear`.
+- **Tanpa SSH/Terminal**: ekspor 4 tabel `indonesia_*` dari database lokal (`mysqldump ... indonesia_provinces indonesia_cities indonesia_districts indonesia_villages | gzip`, ±3 MB setelah gzip), lalu impor lewat **phpMyAdmin → Import** di cPanel. Tabelnya sendiri dibuat oleh migrasi.
+
 ### Opsi B: Upload manual (jika tidak ada SSH)
 
 1. Di lokal: jalankan `composer install --no-dev -o` dan `npm run build`, lalu zip project **tanpa** `.env`, `storage/`, `node_modules/`, `.git/`.
@@ -185,6 +199,7 @@ Nantinya script ini bisa dijalankan dari **GitHub Actions** saat push ke `main` 
 
 ### Checklist setelah deploy
 - [ ] `https://pelatihangratis.ptsaitama.com` terbuka dengan SSL valid
+- [ ] Dropdown alamat menampilkan 38 provinsi (data wilayah sudah di-seed)
 - [ ] Register, autosave, upload, dan kirim berjalan
 - [ ] Admin bisa login, melihat detail, membuka berkas, dan export
 - [ ] `https://pelatihangratis.ptsaitama.com/.env` menghasilkan 404 (bukti document root sudah benar)

@@ -1,21 +1,32 @@
 import { Info } from 'lucide-react';
 import InputError from '@/components/input-error';
+import { Input } from '@/components/ui/input';
 import type { DocumentSlot } from '@/types';
 import DocumentUploader from './document-uploader';
+import { describedBy, Field } from './fields';
 
 type Props = {
     documents: DocumentSlot[];
     onChange: (slot: DocumentSlot) => void;
     onLocked: () => void;
     error?: string;
+    bpjsNumber: string;
+    onBpjsNumberChange: (value: string) => void;
+    bpjsError?: string;
 };
 
-/** Langkah 3: lima berkas wajib, masing-masing diupload langsung saat dipilih. */
+/**
+ * Langkah 3: lima berkas wajib, masing-masing diupload langsung saat dipilih.
+ * Kartu BPJS juga meminta nomor kartunya (K-31).
+ */
 export default function StepDocuments({
     documents,
     onChange,
     onLocked,
     error,
+    bpjsNumber,
+    onBpjsNumberChange,
+    bpjsError,
 }: Props) {
     const uploaded = documents.filter((document) => document.file).length;
 
@@ -38,7 +49,39 @@ export default function StepDocuments({
                         slot={document}
                         onChange={onChange}
                         onLocked={onLocked}
-                    />
+                    >
+                        {document.type === 'bpjs' && (
+                            <Field
+                                id="bpjs_number"
+                                label="Nomor kartu BPJS Kesehatan"
+                                error={bpjsError}
+                                hint={`13 digit, tertera di kartu atau aplikasi Mobile JKN. ${bpjsNumber.length}/13`}
+                                className="border-t pt-3"
+                            >
+                                <Input
+                                    id="bpjs_number"
+                                    name="bpjs_number"
+                                    className="h-11 font-mono tracking-wider"
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    placeholder="000xxxxxxxxxx"
+                                    value={bpjsNumber}
+                                    onChange={(event) =>
+                                        onBpjsNumberChange(
+                                            event.target.value
+                                                .replace(/\D/g, '')
+                                                .slice(0, 13),
+                                        )
+                                    }
+                                    {...describedBy(
+                                        'bpjs_number',
+                                        bpjsError,
+                                        true,
+                                    )}
+                                />
+                            </Field>
+                        )}
+                    </DocumentUploader>
                 ))}
             </ul>
 

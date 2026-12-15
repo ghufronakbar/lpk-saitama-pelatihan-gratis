@@ -54,7 +54,7 @@ export default function Privacy({ contact, legalName, updatedAt }: Props) {
                         <li>
                             <strong>Data diri:</strong> NIK, tempat dan tanggal
                             lahir, alamat sesuai KTP, alamat domisili, jenis
-                            kelamin, dan pendidikan terakhir.
+                            kelamin, pendidikan terakhir, dan asal sekolah.
                         </li>
                         <li>
                             <strong>Data fisik dan kesehatan:</strong> tinggi
@@ -67,8 +67,8 @@ export default function Privacy({ contact, legalName, updatedAt }: Props) {
                         </li>
                         <li>
                             <strong>Berkas:</strong> foto atau scan KTP, Kartu
-                            Keluarga, akta kelahiran, kartu BPJS, dan ijazah
-                            terakhir.
+                            Keluarga, akta kelahiran, kartu BPJS beserta
+                            nomornya, dan ijazah terakhir.
                         </li>
                         <li>
                             <strong>Data teknis:</strong> cookie sesi login dan

@@ -102,13 +102,14 @@ test('nilai filter yang tidak dikenal diabaikan', function () {
     applicant('Budi');
 
     $this->actingAs(User::factory()->admin()->create())
-        ->get('/dashboard/pendaftar?status=hapus&pendidikan[]=sd&pendidikan[]=x&jk=Z&dari=2026-13-45&urut=id;drop&q[]=a')
+        ->get('/dashboard/pendaftar?status=hapus&pendidikan[]=smk&pendidikan[]=sd&pendidikan[]=x&jk=Z&dari=2026-13-45&urut=id;drop&q[]=a')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('filters', [
                 'q' => '',
                 'status' => 'terkirim',
-                'pendidikan' => ['sd'],
+                // SD/SMP bukan pilihan lagi (K-30).
+                'pendidikan' => ['smk'],
                 'jk' => '',
                 'dari' => '',
                 'sampai' => '',

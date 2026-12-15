@@ -6,11 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Support\ApplicationInput;
 use App\Support\ApplicationRules;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class StepController extends Controller
 {
@@ -25,7 +25,7 @@ class StepController extends Controller
         match ($step) {
             1 => $this->savePersonal($request, $application),
             2 => $this->savePhysical($request, $application),
-            3 => $this->ensureDocumentsComplete($application),
+            3 => $this->saveDocuments($request, $application),
             // Rute membatasi {step} ke 1–3; ini hanya jaring pengaman.
             default => abort(404),
         };
@@ -41,12 +41,14 @@ class StepController extends Controller
     {
         $input = ApplicationInput::normalize($request->only(Application::PERSONAL_FIELDS));
 
-        $data = Validator::make($input, ApplicationRules::personal($application), ApplicationRules::messages(), ApplicationRules::attributes())
+        $data = Validator::make($input, ApplicationRules::personal($application, $input), ApplicationRules::messages(), ApplicationRules::attributes())
             ->validate();
 
         // Alamat domisili disalin dari alamat KTP saat dikirim (SubmitController).
         if ($data['domicile_same_as_ktp']) {
-            $data['domicile_address'] = null;
+            foreach (Application::ADDRESS_PARTS as $part) {
+                $data["domicile_{$part}"] = null;
+            }
         }
 
         $application->fill($data);
@@ -62,13 +64,20 @@ class StepController extends Controller
         $application->fill(self::cleanPhysical($data));
     }
 
-    private function ensureDocumentsComplete(Application $application): void
+    private function saveDocuments(Request $request, Application $application): void
     {
-        if (! $application->hasAllDocuments()) {
-            throw ValidationException::withMessages([
-                'documents' => 'Upload kelima berkas terlebih dahulu.',
-            ]);
-        }
+        $input = ApplicationInput::normalize($request->only(Application::DOCUMENT_FIELDS));
+
+        $validator = Validator::make($input, ApplicationRules::documents(), ApplicationRules::messages(), ApplicationRules::attributes());
+
+        // Nomor BPJS dan kelengkapan file dilaporkan sekaligus.
+        $validator->after(function (ValidatorContract $validator) use ($application) {
+            if (! $application->hasAllDocuments()) {
+                $validator->errors()->add('documents', 'Upload kelima berkas terlebih dahulu.');
+            }
+        });
+
+        $application->fill($validator->validate());
     }
 
     /**

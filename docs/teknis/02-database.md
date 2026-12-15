@@ -10,6 +10,7 @@ erDiagram
     applications ||--o{ application_documents : "berkas (maks. 1 per jenis)"
     applications ||--o{ application_status_logs : "riwayat status"
     users ||--o{ application_status_logs : "diubah oleh (admin)"
+    indonesia_villages ||--o{ applications : "desa KTP / domisili (kode)"
 
     users {
         bigint id PK
@@ -32,11 +33,19 @@ erDiagram
         string submitted_nik UK "generated: nik jika status bukan draft"
         string birth_place
         date birth_date
-        text ktp_address
+        string ktp_province_code "2, kode Laravolt"
+        string ktp_city_code "4"
+        string ktp_district_code "6-7"
+        string ktp_village_code "10"
+        string ktp_rt "3 digit"
+        string ktp_rw "3 digit"
+        text ktp_address "detail: jalan, dusun, no. rumah"
         bool domicile_same_as_ktp
+        string domicile_province_code "dst., sama dengan ktp_*"
         text domicile_address
         enum gender "L|P"
         enum education
+        string school_name "150"
         smallint height_cm
         decimal weight_kg "5,1"
         bool has_scar_tattoo_piercing
@@ -55,6 +64,7 @@ erDiagram
         string serious_disease_note
         bool has_asthma_tb
         string asthma_tb_note
+        string bpjs_number "13 digit"
         timestamp consent_at
         timestamp submitted_at
         timestamp status_changed_at
@@ -96,7 +106,9 @@ erDiagram
 - **NIK unik hanya di antara pendaftaran yang sudah dikirim** (K-23). Kolom `submitted_nik` adalah *stored generated column* (`case when status <> 'draft' then nik end`) dengan index unique. Draft boleh menyimpan NIK yang belum lengkap atau sama dengan draft lain, sehingga autosave tidak pernah gagal karena NIK. Saat "Lanjut" dan "Kirim", NIK yang sudah dipakai pendaftaran terkirim ditolak dengan pesan "NIK ini sudah terdaftar. Hubungi admin jika ini NIK milikmu."
 - `ulid` dipakai sebagai ID di URL dan nama folder berkas, supaya ID berurutan (jumlah pendaftar) tidak terlihat. **Nomor pendaftaran** yang ditampilkan ke peserta adalah `PG-` + 8 karakter terakhir ULID (bagian acak), misalnya `PG-7QX2M4KD`.
 - Data mata disimpan sebagai **besaran positif** per kolom (`eye_minus = 1.50` berarti minus 1,5). Jika `has_eye_condition = true`, kolom yang dikosongkan disimpan `0`. Jika `false`, ketiganya `null`. Data per mata kanan/kiri menunggu Q-02.
-- Saat "Lanjut" di langkah Fisik, keterangan (`*_note`) untuk jawaban "Tidak" dikosongkan. Saat dikirim, jika `domicile_same_as_ktp = true`, `domicile_address` diisi salinan alamat KTP supaya export Excel tidak perlu logika tambahan.
+- **Alamat** (K-29) terdiri dari 7 kolom per prefix `ktp_`/`domicile_`: 4 kode wilayah, `rt`, `rw`, dan `address` (detail jalan/dusun/nomor rumah, maks. 200 karakter). Yang disimpan adalah **kode** wilayah Laravolt. Nama dibaca lewat relasi `ktpProvince()`, `ktpCity()`, … `domicileVillage()` (`belongsTo` ke kolom `code`, daftar di `Application::REGION_RELATIONS`). Tidak ada foreign key ke tabel `indonesia_*` supaya seeding ulang data wilayah tidak terhalang. Kecocokan kode dicek oleh validasi.
+- RT/RW disimpan 3 digit (`001`). `bpjs_number` disimpan tanpa spasi/titik.
+- Saat "Lanjut" di langkah Fisik, keterangan (`*_note`) untuk jawaban "Tidak" dikosongkan. Saat "Lanjut" di langkah 1 dengan `domicile_same_as_ktp = true`, kolom domisili dikosongkan. Saat dikirim, ketujuh kolom alamat KTP disalin ke kolom domisili, supaya export Excel dan tampilan admin tidak perlu logika tambahan.
 - Kolom `*_note` wajib diisi jika boolean pasangannya `true`, untuk luka/tato/tindik dan skoliosis/kaki X-O (sesuai Overview). Untuk boolean lain, keterangan bersifat opsional.
 - `status_changed_at` mempercepat sort/filter di dashboard tanpa join ke log.
 
@@ -117,7 +129,7 @@ Index tambahan: `(status, submitted_at)`, `education`, `gender`, `nik`.
 | Enum | Nilai (disimpan) → Label |
 |---|---|
 | `ApplicationStatus` | `draft` → Belum Dikirim, `submitted` → Menunggu Verifikasi, `in_review` → Sedang Diproses, `accepted` → Diterima, `rejected` → Tidak Lolos |
-| `Education` | `sd` → SD/MI, `smp` → SMP/MTs, `sma` → SMA/MA, `smk` → SMK, `d1`, `d2`, `d3`, `d4`, `s1`, `s2` |
+| `Education` | `sma` → SMA/MA, `smk` → SMK, `d1`, `d2`, `d3`, `d4`, `s1`, `s2` (K-30; `sd` dan `smp` dihapus di Revisi 1, dan nilai lama dikosongkan oleh migrasi) |
 | `Gender` | `L` → Laki-laki, `P` → Perempuan |
 | `DocumentType` | `ktp` → KTP, `kk` → Kartu Keluarga, `akta` → Akta Kelahiran, `bpjs` → Kartu BPJS Kesehatan, `ijazah` → Ijazah Pendidikan Terakhir |
 
@@ -140,7 +152,20 @@ stateDiagram-v2
 
 Admin **tidak bisa** mengembalikan status ke `draft` (Q-07, backlog), dan **tidak bisa** melakukan `draft → submitted` atas nama peserta (K-26, `ApplicationStatus::adminTransitions()`). Semua transisi dicatat di `application_status_logs`.
 
+## Data wilayah (Laravolt)
+
+Tabel `indonesia_provinces`, `indonesia_cities`, `indonesia_districts`, dan `indonesia_villages` berasal dari paket `laravolt/indonesia`. Migrasinya sudah di-*publish* ke `database/migrations/2016_08_03_*`. Isinya diisi oleh seeder paket (±84 ribu baris, ±20 MB). Detail dan cara memperbarui ada di [riset/06](../riset/06-data-wilayah.md).
+
+| Tabel | Kunci | Induk |
+|---|---|---|
+| `indonesia_provinces` | `code` (2) | — |
+| `indonesia_cities` | `code` (4) | `province_code` |
+| `indonesia_districts` | `code` (6) | `city_code` |
+| `indonesia_villages` | `code` (10) | `district_code` |
+
 ## Seeder
 
+- `DatabaseSeeder` mengisi data wilayah Laravolt (`Laravolt\Indonesia\Seeds\DatabaseSeeder`, upsert, aman diulang), lalu `AdminSeeder`.
 - `AdminSeeder` membuat 1 admin dari `.env`: `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD`. Seeder menolak jalan di production jika `ADMIN_PASSWORD` kosong atau kurang dari 12 karakter.
-- `DemoSeeder` membuat 50 peserta palsu (`@demo.test`) dengan berbagai status, berkas contoh, dan riwayat status, untuk mencoba dashboard dan export. Dijalankan terpisah (`php artisan db:seed --class=DemoSeeder`), bisa diulang, dan menolak berjalan di production. Rincian di [modul/05](modul/05-dashboard-admin.md#data-demo-demoseeder).
+- `DemoSeeder` membuat 50 peserta palsu (`@demo.test`) dengan berbagai status, berkas contoh, dan riwayat status, untuk mencoba dashboard dan export. Alamatnya dipilih acak dari data wilayah (±70% Jawa Tengah), jadi **data wilayah harus sudah di-seed**. Jika belum, seeder berhenti dengan pesan yang menyebut `php artisan laravolt:indonesia:seed`. Dijalankan terpisah (`php artisan db:seed --class=DemoSeeder`), bisa diulang, dan menolak berjalan di production.
+- `RegionSampleSeeder` hanya untuk tes: 2 provinsi (Jawa Tengah, DIY), 2 kab/kota, 2 kecamatan, dan 3 desa. Dijalankan sebelum setiap tes Feature (`tests/Pest.php`), sehingga tes tidak perlu memuat 84 ribu baris. Rincian di [modul/05](modul/05-dashboard-admin.md#data-demo-demoseeder).

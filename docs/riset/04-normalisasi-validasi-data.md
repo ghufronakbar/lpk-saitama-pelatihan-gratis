@@ -76,7 +76,11 @@ Peringatan ditampilkan ke peserta di langkah "Periksa & Kirim" ("Sepertinya NIK 
 
 Input desimal menerima koma **atau** titik (`1,5` dan `1.5`), lalu dinormalisasi ke titik sebelum dikirim.
 
-## 6. Teks bebas (alamat, keterangan)
-- Trim + ubah spasi beruntun jadi satu (newline di alamat dipertahankan).
-- Batas panjang: alamat 500, keterangan 255.
+## 6. Teks bebas (detail alamat, asal sekolah, keterangan)
+- Trim + ubah spasi beruntun jadi satu. Sejak Revisi 1, detail alamat berupa satu baris (jalan, dusun, nomor rumah), karena desa sampai provinsi dipilih dari dropdown (K-29, [riset/06](06-data-wilayah.md)).
+- Batas panjang: detail alamat 200, asal sekolah 150, keterangan 255.
+
+## 7. Angka identitas lain (Revisi 1)
+- **Nomor BPJS Kesehatan**: spasi, titik, dan strip dibuang, lalu wajib tepat **13 digit** (`0001 2345-67890` → `0001234567890`). Disimpan sebagai teks supaya angka 0 di depan tidak hilang.
+- **RT/RW**: hanya angka, maks. 3 digit, lalu dibuat 3 digit (`3` → `003`, `0` → `000`), sesuai penulisan di KTP.
 - Tidak ada HTML yang dirender. React meng-escape output, dan di Excel diberi perlindungan formula injection (lihat riset/02).
