@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\PublicPageController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', [PublicPageController::class, 'home'])->name('home');
+Route::get('kebijakan-privasi', [PublicPageController::class, 'privacy'])->name('privacy');
 
 // Area peserta — formulir pendaftaran (Fase 3 mengganti placeholder ini).
 Route::middleware(['auth', 'role:participant'])->group(function () {

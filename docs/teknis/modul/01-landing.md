@@ -1,4 +1,4 @@
-# Modul 1: Landing Page (`/`)
+# Modul 1: Landing Page (`/`) dan Kebijakan Privasi (`/kebijakan-privasi`)
 
 ## Tujuan
 
@@ -6,63 +6,86 @@ Halaman ini meyakinkan calon peserta bahwa program ini nyata, gratis, dan dikelo
 
 ## Identitas visual (dari `banner.png`)
 
-| Elemen | Nilai awal (disesuaikan saat implementasi) |
+| Elemen | Nilai |
 |---|---|
-| Kuning utama | `#FFEB00` (aksen, latar CTA, garis samping) |
-| Navy utama | `#1B3F6B` (judul, teks tebal, tombol utama) |
-| Putih | latar dominan |
-| Merah/oranye aksen | dari pagoda dan daun momiji, dipakai hemat (badge "GRATIS") |
-| Font judul | **Plus Jakarta Sans** ExtraBold/Black (mirip huruf tebal di banner) |
-| Font isi | Plus Jakarta Sans Regular/Medium |
-| Aksen Jepang | Noto Sans JP untuk teks kana kecil dekoratif, misalnya 「日本語」 |
+| Navy utama | `#15406A` = `navy-700` (judul, tombol, teks tebal) |
+| Kuning utama | `#FAEF1B` = `sun-400` (strip samping, tombol CTA, badge "GRATIS") |
+| Merah aksen | `momiji-500` (eyebrow section, titik "Pendaftaran dibuka"), dipakai hemat |
+| Putih | Latar dominan. Mode gelap memakai `navy-950` |
+| Font | **Plus Jakarta Sans** 400–800, di-host sendiri lewat `bunny()` di `vite.config.ts` (diunduh saat build, tanpa request ke CDN) |
+| Teks Jepang dekoratif | 「日本語を学ぼう」 dan 「頑張って」 memakai font bawaan perangkat (tidak mengunduh Noto Sans JP) |
 
-Font di-host sendiri via `@fontsource`, bukan Google Fonts CDN (lebih cepat dan tanpa pelacakan pihak ketiga). Judul besar meniru gaya banner: huruf putih tebal dengan outline navy dan bayangan.
+Skala warna ada di `resources/css/app.css` (`navy-50…950`, `sun-50…600`, `momiji-500/600`).
+
+Judul hero meniru gaya banner. Huruf navy tebal diberi bayangan kuning lewat utility `text-banner`. Kata "GRATIS" tampil sebagai stiker kuning dengan outline navy. Huruf putih ber-outline seperti di banner sengaja **tidak** dipakai, karena teks putih di atas latar putih gagal cek kontras aksesibilitas.
 
 ## Struktur section
 
 | # | Section | Isi | CTA |
 |---|---|---|---|
-| 1 | Navbar sticky | Logo LPK Saitama, menu anchor (Program, Alur, Syarat, Tentang, FAQ) | **Daftar** (utama), Masuk |
-| 2 | Hero | Judul "Program Pelatihan Bahasa Jepang **GRATIS**", subjudul satu kalimat, ilustrasi kastil/pagoda dari banner, deret logo mitra (PT Saitama, Kemnaker, IM Japan) | **Daftar Gratis Sekarang**, "Sudah punya akun? Masuk" |
-| 3 | Kenapa ikut | 3–4 kartu benefit (gratis, pengajar berpengalaman, persiapan jalur magang IM Japan, dll.) `TODO-KONTEN` | — |
-| 4 | Alur pendaftaran | 4 langkah bergambar: Buat akun → Isi data diri & fisik → Upload berkas → Tunggu verifikasi | Daftar |
-| 5 | Siapkan berkas | Daftar 5 berkas (KTP, KK, Akta, BPJS, Ijazah). Format JPG/PNG/PDF, maks. 5 MB. Tips foto: terang, tidak terpotong, tidak buram | — |
-| 6 | Tentang LPK Saitama | Sejak 2013 di Magelang, mitra resmi IM Japan, penghargaan "LPK Mitra IM Japan Terbaik", angka (ribuan peserta dilatih). Lihat [riset/05](../../riset/05-profil-lpk-saitama.md) | Link ke ptsaitama.com |
-| 7 | FAQ | Accordion, misalnya: Apakah benar gratis? Siapa yang bisa daftar? Berapa lama prosesnya? Bagaimana jika lupa password? `TODO-KONTEN` | — |
-| 8 | CTA penutup | Banner kuning besar "Kursi terbatas, daftar sekarang" (hanya jika kuota memang terbatas, Q-06) | **Daftar Gratis Sekarang** |
-| 9 | Footer | Alamat, tombol WhatsApp, link ptsaitama.com dan lpksaitama.com, link kebijakan privasi, © PT Saitama Juara Mendunia | — |
+| 1 | Navbar sticky | Logo, menu anchor (Program, Alur, Berkas, Tentang, FAQ). Di HP: tombol menu → panel samping | **Daftar** dan Masuk (tamu), atau CTA sesuai peran |
+| 2 | Hero | Logo mitra (PT Saitama, Kemnaker, IM Japan), judul "Program Pelatihan Bahasa Jepang GRATIS", subjudul, 3 poin singkat, ilustrasi kastil & pagoda dari banner, strip kuning kiri | **Daftar Gratis Sekarang**, "Sudah punya akun? Masuk" |
+| 3 | Kenapa ikut (`#keunggulan`) | 4 kartu benefit `TODO-KONTEN` | — |
+| 4 | Alur (`#alur`) | 4 langkah: Buat akun → Isi data diri & fisik → Upload berkas → Periksa & kirim. Kotak info "progres tersimpan otomatis" | CTA navy |
+| 5 | Berkas (`#berkas`) | 5 berkas + aturan format (JPG/PNG/PDF, maks. 5 MB), kartu tips foto | — |
+| 6 | Tentang (`#tentang`) | 2 foto kegiatan, profil singkat, 4 angka `TODO-KONTEN` | Link ke ptsaitama.com |
+| 7 | FAQ (`#faq`) | 8 pertanyaan (`<details>`, tanpa JS) `TODO-KONTEN` | Link WhatsApp admin |
+| 8 | CTA penutup | Kotak kuning "Mulai langkah pertamamu ke Jepang". Kalimat "kursi terbatas" tidak dipakai sampai kuota dikonfirmasi (Q-06) | CTA navy |
+| 9 | Footer | Logo LPK + PT Saitama, alamat, link section, kebijakan privasi, WhatsApp, ptsaitama.com, lpksaitama.com, © PT Saitama Juara Mendunia | — |
 
-Tambahan: tombol **WhatsApp melayang** di pojok kanan bawah (wa.me ke nomor Q-05) di semua halaman publik.
+Tambahan: tombol **WhatsApp melayang** di pojok kanan bawah semua halaman publik, dengan pesan pembuka otomatis.
+
+Semua teks program dikumpulkan di `resources/js/content/landing.ts`, jadi bisa diganti tanpa menyentuh tata letak. Bagian bertanda `TODO-KONTEN` wajib disetujui tim LPK sebelum go-live.
 
 ## Perilaku CTA
 
-- Pengunjung belum login → `/register`.
-- Peserta sudah login → tombol berubah menjadi **"Lanjutkan Pendaftaran"** (ke `/form`).
-- Admin sudah login → "Buka Dashboard".
+Logika ada di `useCtaTarget()` (`resources/js/components/landing/primary-cta.tsx`):
+
+- Pengunjung belum login → `/register`, label "Daftar Gratis Sekarang".
+- Peserta sudah login → `/form`, label **"Lanjutkan Pendaftaran"**.
+- Admin sudah login → `/dashboard`, label "Buka Dashboard".
 
 ## Teknis
 
-- Controller `LandingController` merender `Inertia::render('landing/index', [...])` dengan props `auth.user` (sudah dibagikan global) dan `contact` (nomor WA, alamat) dari `config/lpk.php`, supaya konten kontak tidak di-hardcode di React.
-- **Meta tag dan Open Graph dirender di server** (`resources/views/app.blade.php` + `->withViewData(['meta' => ...])`). Alasannya: tanpa SSR, crawler WhatsApp/Facebook tidak menjalankan JavaScript, jadi tag `<Head>` dari React tidak terbaca saat link dibagikan. Gambar OG berukuran 1200×630 dibuat dari `banner.png`.
-- Gambar: `banner.png` (675 KB) dipecah dan dikonversi ke WebP/AVIF dengan `<picture>`, lebar responsif 640/1280/1920. Logo disimpan di `resources/images/` (di-bundle Vite).
-- Animasi ringan (fade/slide saat masuk viewport) dengan CSS + `IntersectionObserver`, dan menghormati `prefers-reduced-motion`.
-- Target performa (HP kelas menengah, 4G): LCP < 2,5 s, total JS halaman landing < 200 KB gzip. Halaman landing di-*code-split* dari bundle dashboard.
+- **Controller:** `PublicPageController@home` merender `landing/index` dengan props `contact` (WhatsApp, alamat, link) dan `since`. `PublicPageController@privacy` merender `landing/privacy`. Semua nilai diambil dari `config/lpk.php`, tidak di-hardcode di React.
+- **Layout:** `resources/js/layouts/public-layout.tsx` (navbar, footer, tombol WA). Halaman `landing/*` merender layout ini sendiri, sehingga `app.tsx` mengembalikan `null` untuk prefix `landing/`.
+- **Meta tag & Open Graph dirender di server** (`resources/views/app.blade.php`). Tanpa SSR, crawler WhatsApp/Facebook tidak menjalankan JavaScript, jadi tag `<Head>` dari React tidak terbaca saat link dibagikan.
+  - Default ada di `config('lpk.meta')`. Per halaman bisa ditimpa lewat `->withViewData(['meta' => [...]])` dengan kunci `title`, `og_title`, `description`, dan `robots`.
+  - Landing dan kebijakan privasi memakai `robots: index, follow`. Halaman lain default `noindex, nofollow`. `public/robots.txt` juga menutup `/form`, `/dashboard`, dan `/settings`.
+  - Gambar OG `public/og-image.jpg` (1200×630, ±100 KB) dipotong dari `banner.png`. Letaknya di `public/` agar URL-nya tetap (tidak ber-hash).
+- **Animasi:** komponen `Reveal` (IntersectionObserver + transisi CSS) hanya aktif dengan `motion-safe`, sehingga pengguna yang memilih "kurangi gerakan" melihat konten langsung. Hero tidak dianimasikan supaya LCP tidak tertunda.
+- **Code-split:** `AppLayout` (sidebar, dropdown, tooltip, toast) dan `SettingsLayout` dimuat lazy di `app.tsx`. Akibatnya halaman landing tidak ikut mengunduh kode dashboard.
+  - `app.blade.php` mem-*preload* chunk layout untuk halaman area login, jadi halaman tersebut tidak menunggu.
+  - `AuthLayout` mengunduh layout dashboard di belakang layar 1,5 detik setelah halaman login/daftar terbuka.
+
+### Ukuran (build 2026-12-15)
+
+| Item | Ukuran gzip |
+|---|---|
+| JS yang dimuat landing (vendor React/Inertia 111 KB + app 4 KB + utils 9 KB + layout publik 6 KB + halaman 7 KB + kecil-kecil) | ± 140 KB (target < 200 KB) |
+| CSS | 17 KB |
+| Font (5 ketebalan, woff2) | ± 12 KB per ketebalan |
+| Gambar hero (kastil 39 KB + pagoda 31 KB + logo mitra 12 KB, WebP) | ± 82 KB |
+| Foto "Tentang" (lazy, `srcset` 768/1280) | 25–55 KB per foto |
 
 ## Aset
 
-| Aset | Sumber |
-|---|---|
-| Banner, ilustrasi kastil & pagoda, logo mitra | `banner.png` di root repo |
-| Logo LPK Saitama kecil | `https://ptsaitama.com/wp-content/uploads/2025/08/Logo-LPK-Saitama-kecil.png` |
-| Logo gabungan PT Saitama | `https://ptsaitama.com/wp-content/uploads/2025/07/pt-saitama-lpk-saitama-ayaka-josei-center-scaled.png` |
-| Foto kegiatan (opsional) | Halaman company profile ptsaitama.com (lihat riset/05) |
+| Aset | Sumber | File |
+|---|---|---|
+| Ilustrasi kastil & pagoda (latar transparan) | Dipotong dari `banner.png`, latar putih dibuang | `resources/images/landing/castle.webp`, `pagoda.webp` |
+| Deret logo mitra | Dipotong dari `banner.png` | `resources/images/landing/partners.webp` |
+| Foto peserta & tim | ptsaitama.com (company profile), dikompres ke WebP 768/1280 px | `resources/images/landing/peserta-*.webp`, `tim-*.webp` |
+| Logo LPK & logo PT Saitama putih | ptsaitama.com | `resources/images/brand/` |
+| Gambar Open Graph | Dipotong dari `banner.png` | `public/og-image.jpg` |
 
-Logo diunduh sekali dan disimpan di repo (tidak di-*hotlink*). Versi resolusi tinggi diminta ke tim LPK (Q-09).
+Ilustrasi dari `banner.png` resolusinya terbatas (lebar kastil 476 px). Versi resolusi tinggi atau file desain asli diminta ke tim LPK (Q-09).
 
 ## Checklist selesai
 
-- [ ] Semua section tampil rapi di lebar 360 px, 768 px, dan 1280 px
-- [ ] CTA berubah sesuai status login
-- [ ] Preview link di WhatsApp menampilkan judul, deskripsi, dan gambar
-- [ ] Lighthouse mobile: Performance ≥ 85, Accessibility ≥ 95
-- [ ] Semua `TODO-KONTEN` sudah diganti konten yang disetujui tim LPK
+- [x] Semua section tampil rapi di lebar 375 px, 768 px, dan 1280 px (dicek di browser, tanpa scroll horizontal), mode terang dan gelap
+- [x] CTA berubah sesuai status login (tamu → daftar, peserta → lanjutkan pendaftaran)
+- [x] Meta tag dan Open Graph ada di HTML server (dites di `tests/Feature/PublicPagesTest.php`)
+- [ ] Preview link di WhatsApp menampilkan judul, deskripsi, dan gambar. **Baru bisa dicek setelah deploy** (butuh URL publik). Pakai juga Facebook Sharing Debugger
+- [ ] Lighthouse mobile: Performance ≥ 85, Accessibility ≥ 95. Dijalankan di Fase 6 terhadap build production
+- [ ] Semua `TODO-KONTEN` di `resources/js/content/landing.ts`, `pages/landing/index.tsx`, dan `pages/landing/privacy.tsx` sudah diganti konten yang disetujui tim LPK
+- [ ] Kebijakan privasi ditinjau manajemen/legal LPK, terutama masa retensi (Q-08) dan apakah data diteruskan ke mitra

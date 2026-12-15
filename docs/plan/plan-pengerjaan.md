@@ -71,12 +71,13 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 
 ## Fase 2: Landing page → [modul/01-landing](../teknis/modul/01-landing.md)
 
-- [ ] Layout publik (navbar sticky, footer, tombol WA melayang)
-- [ ] Section: Hero, Kenapa ikut, Alur pendaftaran, Siapkan berkas, Tentang LPK, FAQ, CTA penutup
-- [ ] CTA berubah sesuai status login
-- [ ] Meta tag + Open Graph dirender di Blade, gambar OG 1200×630
-- [ ] Halaman `/kebijakan-privasi` (draf, ditinjau tim LPK)
-- [ ] Optimasi gambar (WebP, `srcset`), code-split, cek Lighthouse
+- [x] Layout publik (navbar sticky + menu HP, footer, tombol WA melayang)
+- [x] Section: Hero, Kenapa ikut, Alur pendaftaran, Siapkan berkas, Tentang LPK, FAQ, CTA penutup (teks program masih `TODO-KONTEN`)
+- [x] CTA berubah sesuai status login
+- [x] Meta tag + Open Graph dirender di Blade, gambar OG 1200×630, `robots` noindex untuk halaman non-publik
+- [x] Halaman `/kebijakan-privasi` (draf, menunggu tinjauan tim LPK)
+- [x] Optimasi gambar (WebP, `srcset`), code-split layout dashboard (JS landing ± 140 KB gzip)
+- [ ] Cek Lighthouse → dipindah ke Fase 6 (diukur pada build production)
 
 **Selesai jika:** checklist di modul landing terpenuhi (kecuali konten yang menunggu Q-06).
 
@@ -125,6 +126,7 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 - [ ] Uji lintas perangkat: Android Chrome (HP kelas bawah), iPhone Safari, desktop Chrome/Firefox
 - [ ] Uji koneksi lambat (DevTools throttling "Slow 4G") untuk autosave dan upload
 - [ ] Aksesibilitas: label, fokus, kontras, navigasi keyboard
+- [ ] Lighthouse mobile untuk `/`: Performance ≥ 85, Accessibility ≥ 95
 - [ ] Review semua teks UI (bahasa Indonesia konsisten, ramah, jelas)
 
 ## Fase 7: Deploy & UAT → [teknis/03-infra-cpanel](../teknis/03-infra-cpanel.md)
@@ -133,6 +135,8 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 - [ ] `deploy.sh` (rsync/SSH) atau paket zip manual
 - [ ] Deploy pertama, `migrate --force`, `db:seed --class=AdminSeeder`
 - [ ] Checklist pasca-deploy (termasuk `/.env` → 404)
+- [ ] Cek preview link di WhatsApp dan Facebook Sharing Debugger (judul, deskripsi, gambar OG)
+- [ ] Semua `TODO-KONTEN` sudah diganti dan kebijakan privasi sudah disetujui tim LPK
 - [ ] Backup harian aktif + uji restore sekali
 - [ ] Monitoring uptime `/up`
 - [ ] **UAT** bersama 2–3 orang tim LPK: daftar dari HP masing-masing, admin memproses dan export

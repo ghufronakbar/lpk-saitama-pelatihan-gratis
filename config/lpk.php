@@ -30,6 +30,18 @@ return [
     ],
 
     /*
+    | Meta tag & Open Graph yang dirender di server (resources/views/app.blade.php).
+    | Tanpa SSR, crawler WhatsApp/Facebook tidak menjalankan JavaScript, jadi
+    | judul & deskripsi untuk preview link harus ada di HTML awal.
+    */
+    'meta' => [
+        'title' => 'Pelatihan Bahasa Jepang Gratis - LPK Saitama Magelang',
+        'description' => 'Daftar online Program Pelatihan Bahasa Jepang Gratis dari LPK Saitama Magelang, mitra IM Japan sejak 2013. Buat akun, isi formulir, upload berkas, semua dari HP.',
+        'image' => 'og-image.jpg',
+        'image_alt' => 'Program Pelatihan Bahasa Jepang Gratis - LPK Saitama Magelang',
+    ],
+
+    /*
     | Akun admin awal untuk Database\Seeders\AdminSeeder (dipakai di lokal).
     | Di production lebih aman memakai `php artisan app:create-admin` (interaktif),
     | lalu kosongkan ADMIN_PASSWORD di .env.

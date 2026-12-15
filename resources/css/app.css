@@ -171,3 +171,20 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Judul bergaya banner LPK: huruf tebal navy dengan bayangan kuning. */
+@utility text-banner {
+    color: var(--color-navy-700);
+    text-shadow: 0.045em 0.06em 0 var(--color-sun-400);
+
+    &:where(.dark *) {
+        color: white;
+        text-shadow: 0.045em 0.06em 0 var(--color-navy-600);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}

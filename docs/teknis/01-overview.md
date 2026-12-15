@@ -112,7 +112,7 @@ app/
   Exports/                    ApplicationsExport
   Http/
     Controllers/
-      LandingController.php
+      PublicPageController.php  (landing + kebijakan privasi)
       Participant/            FormController, DocumentController, SubmitController
       Admin/                  DashboardController, ApplicantController,
                               ApplicantStatusController, ApplicantDocumentController,
@@ -127,8 +127,11 @@ app/
 database/
   migrations/  seeders/AdminSeeder.php  factories/
 resources/js/
+  content/landing.ts          (semua teks landing; bagian TODO-KONTEN)
+  layouts/public-layout.tsx   (navbar, footer, tombol WA untuk halaman publik)
+  components/landing/         PrimaryCta, Reveal, WhatsAppFab
   pages/
-    landing/index.tsx
+    landing/index.tsx, privacy.tsx
     auth/login.tsx, register.tsx, ...
     form/index.tsx            (stepper + 4 langkah + ruang tunggu)
     dashboard/index.tsx, pendaftar/index.tsx, pendaftar/show.tsx

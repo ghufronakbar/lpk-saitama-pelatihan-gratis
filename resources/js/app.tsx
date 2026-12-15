@@ -1,18 +1,21 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
+import { lazy, Suspense } from 'react';
 import { initializeTheme } from '@/hooks/use-appearance';
-import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Pelatihan Gratis LPK Saitama';
+
+// Layout area login (sidebar, dropdown, tooltip, toast) dimuat terpisah supaya
+// landing page tidak ikut mengunduhnya. Chunk-nya di-preload oleh app.blade.php.
+const AppLayout = lazy(() => import('@/layouts/app-layout'));
+const SettingsLayout = lazy(() => import('@/layouts/settings/layout'));
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
+            // Halaman publik merender PublicLayout sendiri (butuh props `contact`).
+            case name.startsWith('landing/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
@@ -24,12 +27,7 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp(app) {
-        return (
-            <TooltipProvider delayDuration={0}>
-                {app}
-                <Toaster />
-            </TooltipProvider>
-        );
+        return <Suspense fallback={null}>{app}</Suspense>;
     },
     progress: {
         color: '#FAEF1B',
