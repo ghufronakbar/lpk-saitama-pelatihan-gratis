@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Presenters;
+
+use App\Enums\DocumentType;
+use App\Enums\Education;
+use App\Enums\Gender;
+use App\Models\Application;
+use App\Models\ApplicationDocument;
+use Illuminate\Support\Collection;
+
+/**
+ * Mengubah Application menjadi props Inertia untuk halaman /form.
+ */
+final class ApplicationPresenter
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public static function page(Application $application): array
+    {
+        $application->loadMissing('documents');
+
+        return [
+            'application' => [
+                'status' => $application->status->value,
+                'status_label' => $application->status->label(),
+                'current_step' => $application->current_step,
+                'reference' => $application->referenceNumber(),
+                'submitted_at' => $application->submitted_at?->toIso8601String(),
+                'updated_at' => $application->updated_at?->toIso8601String(),
+                'data' => self::formData($application),
+            ],
+            'documents' => self::documents($application),
+            'options' => [
+                'education' => Education::options(),
+                'gender' => Gender::options(),
+            ],
+        ];
+    }
+
+    /**
+     * Nilai isian untuk input terkontrol di React: teks kosong = '', Ya/Tidak = bool|null.
+     *
+     * @return array<string, string|bool|null>
+     */
+    public static function formData(Application $application): array
+    {
+        $data = [];
+
+        foreach (self::validationData($application) as $field => $value) {
+            $data[$field] = match (true) {
+                is_bool($value) => $value,
+                $value === null => str_starts_with($field, 'has_') ? null : '',
+                in_array($field, ['weight_kg', 'eye_minus', 'eye_cylinder', 'eye_plus'], true) => self::trimDecimal((string) $value),
+                default => (string) $value,
+            };
+        }
+
+        return $data;
+    }
+
+    /**
+     * Nilai tersimpan dalam format input (tanggal Y-m-d, enum → value),
+     * dipakai untuk validasi ulang saat "Kirim".
+     *
+     * @return array<string, mixed>
+     */
+    public static function validationData(Application $application): array
+    {
+        $data = [];
+
+        foreach ([...Application::PERSONAL_FIELDS, ...Application::PHYSICAL_FIELDS] as $field) {
+            $data[$field] = match ($field) {
+                'birth_date' => $application->birth_date?->toDateString(),
+                'gender' => $application->gender?->value,
+                'education' => $application->education?->value,
+                default => $application->getAttribute($field),
+            };
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return list<array{type: string, label: string, hint: string, file: array{name: string, mime: string, size: int}|null}>
+     */
+    public static function documents(Application $application): array
+    {
+        /** @var Collection<string, ApplicationDocument> $uploaded */
+        $uploaded = $application->documents->keyBy(fn (ApplicationDocument $document) => $document->type->value);
+
+        return array_map(function (DocumentType $type) use ($uploaded) {
+            $document = $uploaded->get($type->value);
+
+            return [
+                'type' => $type->value,
+                'label' => $type->label(),
+                'hint' => $type->hint(),
+                'file' => $document === null ? null : [
+                    'name' => $document->original_name,
+                    'mime' => $document->mime,
+                    'size' => $document->size_bytes,
+                ],
+            ];
+        }, DocumentType::cases());
+    }
+
+    /** Format tampilan Indonesia: "55.0" → "55", "1.50" → "1,5". */
+    private static function trimDecimal(string $value): string
+    {
+        $trimmed = str_contains($value, '.') ? rtrim(rtrim($value, '0'), '.') : $value;
+
+        return str_replace('.', ',', $trimmed);
+    }
+}

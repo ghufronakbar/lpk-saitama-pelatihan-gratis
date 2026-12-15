@@ -113,16 +113,19 @@ app/
   Http/
     Controllers/
       PublicPageController.php  (landing + kebijakan privasi)
-      Participant/            FormController, DocumentController, SubmitController
+      Participant/            FormController, DraftController, StepController, SubmitController
+                              (+ DocumentController di Fase 4)
       Admin/                  DashboardController, ApplicantController,
                               ApplicantStatusController, ApplicantDocumentController,
                               ApplicantExportController
     Middleware/               EnsureRole
-    Requests/                 Form/{PersonalStep,PhysicalStep,DraftUpdate}Request, Admin/UpdateStatusRequest
+    Requests/                 Admin/UpdateStatusRequest
   Models/                     User, Application, ApplicationDocument, ApplicationStatusLog
   Policies/                   ApplicationPolicy, ApplicationDocumentPolicy
   Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
-  Support/                    PhoneNumber, Sanitizer, NikInspector
+  Presenters/                 ApplicationPresenter (Application → props Inertia)
+  Support/                    PhoneNumber, Sanitizer, NikInspector,
+                              ApplicationInput (rapikan input), ApplicationRules (validasi longgar/ketat)
   Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan)
 database/
   migrations/  seeders/AdminSeeder.php  factories/
@@ -135,10 +138,12 @@ resources/js/
     auth/login.tsx, register.tsx, ...
     form/index.tsx            (stepper + 4 langkah + ruang tunggu)
     dashboard/index.tsx, pendaftar/index.tsx, pendaftar/show.tsx
-  components/form/            StepPersonal, StepPhysical, StepDocuments, StepReview, WaitingRoom,
-                              DocumentUploader, AutosaveIndicator
-  hooks/useAutosave.ts
-  lib/phone.ts                (normalisasi yang sama dengan server, untuk UX)
+  components/form/            Stepper, StepPersonal, StepPhysical, StepDocuments, StepReview,
+                              ApplicationSummary, WaitingRoom, YesNoField, EyeField, BirthDateField,
+                              AutosaveIndicator (+ DocumentUploader di Fase 4)
+  hooks/use-autosave.ts
+  lib/phone.ts, lib/nik.ts    (cermin aturan server, untuk UX)
+  lib/application-form.ts     (daftar field per langkah, pertanyaan kondisi fisik)
 tests/Feature/                Auth, Form, Documents, Admin, Export
 ```
 

@@ -28,7 +28,8 @@ erDiagram
         bigint user_id FK,UK
         enum status "draft|submitted|in_review|accepted|rejected"
         tinyint current_step "1..4"
-        char nik UK "16 digit, nullable saat draft"
+        string nik "16 digit, nullable, index"
+        string submitted_nik UK "generated: nik jika status bukan draft"
         string birth_place
         date birth_date
         text ktp_address
@@ -41,10 +42,12 @@ erDiagram
         bool has_scar_tattoo_piercing
         string scar_tattoo_piercing_note
         bool has_keloid
+        string keloid_note
         bool has_scoliosis_xo_legs
         string scoliosis_xo_legs_note
         bool has_fracture_history
         string fracture_history_note
+        bool has_eye_condition
         decimal eye_minus "4,2"
         decimal eye_cylinder "4,2"
         decimal eye_plus "4,2"
@@ -86,16 +89,20 @@ erDiagram
 - Tabel `sessions`, `password_reset_tokens`, `cache`, dan `jobs` bawaan Laravel tetap dipakai (session dan cache memakai driver `database`).
 
 ### `applications`
-- Satu baris per peserta. Dibuat otomatis saat register dengan `status = draft` dan `current_step = 1`.
+- Satu baris per peserta. Dibuat saat peserta **pertama kali membuka `/form`** (`User::ensureApplication()`, `firstOrCreate`) dengan `status = draft` dan `current_step = 1`. Admin tidak pernah punya baris ini.
 - Nama, email, dan nomor **tidak diduplikasi** ke tabel ini. Nilainya dibaca dari `users`, karena peserta tidak bisa mengubahnya (K-17).
 - Semua field isian bersifat `nullable`, karena draft boleh belum lengkap. Kelengkapan dicek oleh validasi ketat saat "Lanjut" dan "Kirim".
-- `nik` unique (nullable). Jika NIK sudah dipakai akun lain, peserta mendapat pesan "NIK sudah terdaftar, hubungi admin".
-- `ulid` dipakai sebagai ID di URL dan nama folder berkas, supaya ID berurutan (jumlah pendaftar) tidak terlihat.
-- Data mata disimpan sebagai **besaran positif** per kolom (`eye_minus = 1.50` berarti minus 1,5). Nilai `0` berarti tidak ada. Data per mata kanan/kiri menunggu Q-02.
+- Kolom Ya/Tidak (`has_*`) bernilai `null` selama belum dijawab, supaya "Tidak" berbeda dari "belum diisi".
+- **NIK unik hanya di antara pendaftaran yang sudah dikirim** (K-23). Kolom `submitted_nik` adalah *stored generated column* (`case when status <> 'draft' then nik end`) dengan index unique. Draft boleh menyimpan NIK yang belum lengkap atau sama dengan draft lain, sehingga autosave tidak pernah gagal karena NIK. Saat "Lanjut" dan "Kirim", NIK yang sudah dipakai pendaftaran terkirim ditolak dengan pesan "NIK ini sudah terdaftar. Hubungi admin jika ini NIK milikmu."
+- `ulid` dipakai sebagai ID di URL dan nama folder berkas, supaya ID berurutan (jumlah pendaftar) tidak terlihat. **Nomor pendaftaran** yang ditampilkan ke peserta adalah `PG-` + 8 karakter terakhir ULID (bagian acak), misalnya `PG-7QX2M4KD`.
+- Data mata disimpan sebagai **besaran positif** per kolom (`eye_minus = 1.50` berarti minus 1,5). Jika `has_eye_condition = true`, kolom yang dikosongkan disimpan `0`. Jika `false`, ketiganya `null`. Data per mata kanan/kiri menunggu Q-02.
+- Saat "Lanjut" di langkah Fisik, keterangan (`*_note`) untuk jawaban "Tidak" dikosongkan. Saat dikirim, jika `domicile_same_as_ktp = true`, `domicile_address` diisi salinan alamat KTP supaya export Excel tidak perlu logika tambahan.
 - Kolom `*_note` wajib diisi jika boolean pasangannya `true`, untuk luka/tato/tindik dan skoliosis/kaki X-O (sesuai Overview). Untuk boolean lain, keterangan bersifat opsional.
 - `status_changed_at` mempercepat sort/filter di dashboard tanpa join ke log.
 
-Index tambahan: `(status, submitted_at)`, `education`, `gender`.
+Index tambahan: `(status, submitted_at)`, `education`, `gender`, `nik`.
+
+> *Generated column* `submitted_nik` butuh MySQL ≥ 5.7 atau MariaDB ≥ 10.2. Cek versi database di cPanel sebelum deploy (Fase 7). Tes otomatis memakai SQLite, yang juga mendukungnya.
 
 ### `application_documents`
 - Unique `(application_id, type)`, sehingga satu jenis berkas hanya punya satu file. Upload ulang mengganti file lama, dan file lama dihapus dari disk setelah file baru tersimpan.
@@ -120,7 +127,7 @@ Kolom enum di MySQL dibuat sebagai `string` + validasi `Rule::enum()`, bukan tip
 
 ```mermaid
 stateDiagram-v2
-    [*] --> draft: register
+    [*] --> draft: /form pertama kali dibuka
     draft --> submitted: peserta klik Kirim
     submitted --> in_review: admin
     submitted --> accepted: admin

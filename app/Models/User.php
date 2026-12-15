@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -22,6 +23,7 @@ use Illuminate\Notifications\Notifiable;
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read Application|null $application
  */
 // `role` sengaja tidak fillable: hanya diubah lewat kode (seeder/command), bukan dari request.
 #[Fillable(['name', 'email', 'phone', 'password'])]
@@ -50,6 +52,30 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
         ];
+    }
+
+    /**
+     * Pendaftaran milik peserta. Dibuat saat /form pertama kali dibuka.
+     *
+     * @return HasOne<Application, $this>
+     */
+    public function application(): HasOne
+    {
+        return $this->hasOne(Application::class);
+    }
+
+    /**
+     * Ambil pendaftaran peserta, atau buat draft kosong jika belum ada.
+     * Aman dari request bersamaan karena `user_id` unik (createOrFirst).
+     */
+    public function ensureApplication(): Application
+    {
+        if ($this->application === null) {
+            $this->setRelation('application', $this->application()->firstOrCreate());
+        }
+
+        /** @var Application */
+        return $this->application;
     }
 
     public function isAdmin(): bool

@@ -83,21 +83,24 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 
 ## Fase 3: Formulir → [modul/03-formulir](../teknis/modul/03-formulir.md)
 
-- [ ] Migrasi `applications` lengkap + `application_status_logs`
-- [ ] Enum: `ApplicationStatus` (+ aturan transisi), `Education`, `Gender`
-- [ ] `ApplicationPolicy` (hanya pemilik, ubah hanya saat draft)
-- [ ] `PATCH /form/draft` (validasi longgar) + `POST /form/langkah/{step}` (validasi ketat)
-- [ ] `NikInspector` (peringatan lunak) + unit test
-- [ ] UI: Stepper, StepPersonal, StepPhysical (YesNoField, EyeField), StepReview
-- [ ] `useAutosave` (debounce, antrean localStorage, retry, `sendBeacon`, sinkron saat tab aktif) + `AutosaveIndicator`
-- [ ] `POST /form/kirim` (lock baris, validasi total, persetujuan, log status)
-- [ ] WaitingRoom (pesan per status, ringkasan read-only, tombol WA)
+- [x] Migrasi `applications` lengkap + `application_status_logs` (+ `application_documents` dan enum `DocumentType`, dimajukan dari Fase 4 karena dipakai syarat kirim)
+- [x] Enum: `ApplicationStatus` (+ aturan transisi), `Education`, `Gender`
+- [x] `ApplicationPolicy` (hanya pemilik, ubah hanya saat draft)
+- [x] `PATCH /form/draft` (validasi longgar per field) + `POST /form/langkah/{step}` (validasi ketat)
+- [x] `NikInspector` (peringatan lunak) + unit test, dicerminkan di `lib/nik.ts`
+- [x] UI: Stepper, StepPersonal, StepPhysical (YesNoField, EyeField), StepReview, BirthDateField
+- [x] `useAutosave` (debounce, antrean localStorage, retry, `fetch keepalive`, sinkron saat tab aktif) + `AutosaveIndicator`
+- [x] `POST /form/kirim` (lock baris, validasi total, persetujuan, log status)
+- [x] WaitingRoom (pesan per status, ringkasan read-only, tombol WA)
+- [x] Uji manual di browser (layar HP 375 px, mode gelap): refresh di tengah pengisian, pemulihan isian dari localStorage, error per field + fokus, kirim sampai ruang tunggu
 
 **Selesai jika:** tes modul formulir hijau, dan uji manual refresh di tengah pengisian serta login di browser kedua berhasil melanjutkan.
 
+Catatan: langkah 3 (Berkas) baru menampilkan status berkas. Upload dibangun di Fase 4, jadi alur lengkap sampai kirim baru bisa dicoba peserta setelah Fase 4.
+
 ## Fase 4: Berkas → [modul/04-berkas](../teknis/modul/04-berkas.md)
 
-- [ ] Migrasi `application_documents`, enum `DocumentType`
+- [x] Migrasi `application_documents`, enum `DocumentType` (dikerjakan di Fase 3)
 - [ ] `DocumentStorage` service: validasi, encode ulang gambar (Intervention + GD), heuristik PDF, simpan, ganti, hapus
 - [ ] Endpoint upload/hapus/lihat + `ApplicationDocumentPolicy` + rate limit
 - [ ] `DocumentUploader` (kompresi di browser, progress, retry, thumbnail)

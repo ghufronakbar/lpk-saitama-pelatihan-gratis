@@ -30,6 +30,8 @@ Status: **Disepakati** = sudah dikonfirmasi pemilik project. **Usulan** = defaul
 | K-20 | 2026-12-15 | Aturan kata sandi: **minimal 8 karakter** untuk semua lingkungan. Akun admin (seeder/command) minimal 12 karakter | Usulan | Aturan default starter kit di production (12 karakter, huruf besar-kecil, simbol, dan cek kebocoran ke layanan eksternal) terlalu berat untuk pendaftar dari HP |
 | K-21 | 2026-12-15 | UI memakai sapaan **"kamu"** dan istilah **"kata sandi"** (bukan "password") | Usulan | Ramah untuk calon peserta muda dan konsisten dengan pesan validasi bahasa Indonesia dari `laravel-lang` |
 | K-22 | 2026-12-15 | Landing memakai **ilustrasi dari `banner.png`** dan **2 foto kegiatan dari ptsaitama.com** (peserta di aula, tim saat grand opening). Teks program ditulis sebagai draf `TODO-KONTEN` | Usulan | Sesuai izin di Overview untuk memakai aset PT Saitama. Foto asli lebih meyakinkan daripada ilustrasi stok. Foto dan teks bisa diganti jika tim LPK punya yang lebih baru |
+| K-23 | 2026-12-15 | **NIK unik hanya untuk pendaftaran yang sudah dikirim** (kolom generated `submitted_nik`), bukan untuk semua draft | Usulan | Draft sering berisi NIK setengah jadi. Jika semua draft wajib unik, autosave bisa gagal dan satu orang yang salah ketik bisa "mengunci" NIK orang lain. Bentrok tetap ditolak saat "Lanjut" dan "Kirim" |
+| K-24 | 2026-12-15 | Tanggal lahir diisi dengan **3 pilihan (tanggal, bulan, tahun)**, bukan kalender | Usulan | Di HP, kalender harus digulir mundur 20 tahun lebih. Select native lebih cepat dan formatnya tidak bergantung pengaturan bahasa perangkat |
 
 ## Pertanyaan terbuka
 
