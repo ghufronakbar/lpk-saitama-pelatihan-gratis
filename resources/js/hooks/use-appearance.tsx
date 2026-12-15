@@ -7,6 +7,7 @@ export type UseAppearanceReturn = {
     readonly appearance: Appearance;
     readonly resolvedAppearance: ResolvedAppearance;
     readonly updateAppearance: (mode: Appearance) => void;
+    readonly toggleAppearance: () => void;
 };
 
 const listeners = new Set<() => void>();
@@ -68,7 +69,10 @@ const mediaQuery = (): MediaQueryList | null => {
     return window.matchMedia('(prefers-color-scheme: dark)');
 };
 
-const handleSystemThemeChange = (): void => applyTheme(currentAppearance);
+const handleSystemThemeChange = (): void => {
+    applyTheme(currentAppearance);
+    notify();
+};
 
 export function initializeTheme(): void {
     if (typeof window === 'undefined') {
@@ -94,9 +98,13 @@ export function useAppearance(): UseAppearanceReturn {
         () => 'system',
     );
 
-    const resolvedAppearance: ResolvedAppearance = isDarkMode(appearance)
-        ? 'dark'
-        : 'light';
+    // Snapshot terpisah: saat mode 'system', nilai ini berubah mengikuti
+    // perangkat walaupun `appearance` tetap 'system'.
+    const resolvedAppearance: ResolvedAppearance = useSyncExternalStore(
+        subscribe,
+        () => (isDarkMode(currentAppearance) ? 'dark' : 'light'),
+        () => 'light',
+    );
 
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
@@ -111,5 +119,21 @@ export function useAppearance(): UseAppearanceReturn {
         notify();
     };
 
-    return { appearance, resolvedAppearance, updateAppearance } as const;
+    // Kalau tema tujuan sama dengan tema perangkat, simpan 'system' supaya
+    // pengguna kembali mengikuti perangkat, bukan terkunci di satu tema.
+    const toggleAppearance = (): void => {
+        const target: ResolvedAppearance = isDarkMode(currentAppearance)
+            ? 'light'
+            : 'dark';
+        const device: ResolvedAppearance = prefersDark() ? 'dark' : 'light';
+
+        updateAppearance(target === device ? 'system' : target);
+    };
+
+    return {
+        appearance,
+        resolvedAppearance,
+        updateAppearance,
+        toggleAppearance,
+    } as const;
 }

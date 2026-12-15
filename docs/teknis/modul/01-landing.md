@@ -23,7 +23,7 @@ Judul hero meniru gaya banner. Huruf navy tebal diberi bayangan kuning lewat uti
 
 | # | Section | Isi | CTA |
 |---|---|---|---|
-| 1 | Navbar sticky | Logo, menu anchor (Program, Alur, Berkas, Tentang, FAQ). Di HP: tombol menu → panel samping | **Daftar** dan Masuk (tamu), atau CTA sesuai peran |
+| 1 | Navbar sticky | Logo, menu anchor (Program, Alur, Berkas, Tentang, FAQ). Tombol ganti tema. Di HP: tombol menu → panel samping | **Daftar** dan Masuk (tamu), atau CTA sesuai peran |
 | 2 | Hero | Logo mitra (PT Saitama, Kemnaker, IM Japan), judul "Program Pelatihan Bahasa Jepang GRATIS", subjudul, 3 poin singkat, ilustrasi kastil & pagoda dari banner, strip kuning kiri | **Daftar Gratis Sekarang**, "Sudah punya akun? Masuk" |
 | 3 | Kenapa ikut (`#keunggulan`) | 4 kartu benefit `TODO-KONTEN` | — |
 | 4 | Alur (`#alur`) | 4 langkah: Buat akun → Isi data diri & fisik → Upload berkas → Periksa & kirim. Kotak info "progres tersimpan otomatis" | CTA navy |
@@ -54,6 +54,9 @@ Logika ada di `useCtaTarget()` (`resources/js/components/landing/primary-cta.tsx
   - Landing dan kebijakan privasi memakai `robots: index, follow`. Halaman lain default `noindex, nofollow`. `public/robots.txt` juga menutup `/form`, `/dashboard`, dan `/settings`.
   - Gambar OG `public/og-image.jpg` (1200×630, ±100 KB) dipotong dari `banner.png`. Letaknya di `public/` agar URL-nya tetap (tidak ber-hash).
 - **Animasi:** komponen `Reveal` (IntersectionObserver + transisi CSS) hanya aktif dengan `motion-safe`, sehingga pengguna yang memilih "kurangi gerakan" melihat konten langsung. Hero tidak dianimasikan supaya LCP tidak tertunda.
+- **Tema terang/gelap:** default mengikuti perangkat. Tombol `ThemeToggle` (`resources/js/components/theme-toggle.tsx`) ada di navbar halaman publik, pojok kanan atas halaman login/daftar, dan header area login (`/form`, `/dashboard/**`, `/settings/**`).
+  - Pilihan disimpan per browser (localStorage + cookie `appearance`), bukan per akun.
+  - Kalau tema yang dipilih sama dengan tema perangkat, yang disimpan adalah `system`, sehingga pengguna kembali mengikuti perangkat. Pilihan eksplisit (Terang/Gelap/Ikuti perangkat) ada di `/settings/appearance`.
 - **Code-split:** `AppLayout` (sidebar, dropdown, tooltip, toast) dan `SettingsLayout` dimuat lazy di `app.tsx`. Akibatnya halaman landing tidak ikut mengunduh kode dashboard.
   - `app.blade.php` mem-*preload* chunk layout untuk halaman area login, jadi halaman tersebut tidak menunggu.
   - `AuthLayout` mengunduh layout dashboard di belakang layar 1,5 detik setelah halaman login/daftar terbuka.

@@ -4,6 +4,7 @@ import type { PropsWithChildren } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import PrimaryCta, { ctaClassName } from '@/components/landing/primary-cta';
 import WhatsAppFab from '@/components/landing/whatsapp-fab';
+import ThemeToggle from '@/components/theme-toggle';
 import {
     Sheet,
     SheetClose,
@@ -82,6 +83,7 @@ function SiteHeader() {
                 </nav>
 
                 <div className="flex items-center gap-2">
+                    <ThemeToggle />
                     {auth.user ? (
                         <PrimaryCta
                             size="sm"
