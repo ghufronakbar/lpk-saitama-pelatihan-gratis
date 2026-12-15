@@ -53,8 +53,6 @@ Ya/Tidak memakai **segmented button** besar (bukan checkbox), supaya jawaban "Ti
 
 Lima slot upload (KTP, KK, Akta Kelahiran, BPJS, Ijazah). Tombol "Lanjut" aktif hanya jika kelima berkas sudah ada, dan server mengecek ulang (`POST /form/langkah/3`). Detail di [04-berkas.md](04-berkas.md).
 
-> **Status Fase 3:** langkah ini baru menampilkan daftar dan status kelima berkas. Tombol upload masih nonaktif dan dibangun di Fase 4.
-
 ## Langkah 4: Periksa & Kirim
 
 - Menampilkan **seluruh** isian langkah 1–3 dalam bentuk ringkasan read-only, dikelompokkan per langkah, dengan thumbnail berkas (PDF ditampilkan sebagai ikon + nama file).
@@ -179,4 +177,4 @@ Semua tes di bawah sudah ada dan hijau (`tests/Feature/Form/*`, `tests/Unit/NikI
 - Kirim tanpa 5 berkas atau tanpa centang persetujuan ditolak. Kirim lengkap mengubah status menjadi `submitted` dan menulis log.
 - Setelah kirim, `PATCH /form/draft` dan `POST /form/langkah/*` mengembalikan 403. Kirim dua kali hanya menghasilkan satu log.
 - NIK yang sudah dikirim pendaftar lain tidak bisa dikirim lagi.
-- Upload berkas setelah kirim mengembalikan 403: ditambahkan di Fase 4.
+- Upload dan hapus berkas setelah kirim mengembalikan 403 (`tests/Feature/Form/DocumentTest.php`).

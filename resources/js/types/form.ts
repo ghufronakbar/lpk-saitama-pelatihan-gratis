@@ -49,11 +49,19 @@ export type ApplicationProps = {
     data: ApplicationFormData;
 };
 
+export type DocumentFile = {
+    name: string;
+    mime: string;
+    size: number;
+    /** Rute pratinjau milik peserta (`/form/berkas/{type}?v=…`). */
+    url: string;
+};
+
 export type DocumentSlot = {
     type: string;
     label: string;
     hint: string;
-    file: { name: string; mime: string; size: number } | null;
+    file: DocumentFile | null;
 };
 
 export type Option = { value: string; label: string };

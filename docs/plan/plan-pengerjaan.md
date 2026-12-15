@@ -96,16 +96,17 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 
 **Selesai jika:** tes modul formulir hijau, dan uji manual refresh di tengah pengisian serta login di browser kedua berhasil melanjutkan.
 
-Catatan: langkah 3 (Berkas) baru menampilkan status berkas. Upload dibangun di Fase 4, jadi alur lengkap sampai kirim baru bisa dicoba peserta setelah Fase 4.
-
 ## Fase 4: Berkas → [modul/04-berkas](../teknis/modul/04-berkas.md)
 
 - [x] Migrasi `application_documents`, enum `DocumentType` (dikerjakan di Fase 3)
-- [ ] `DocumentStorage` service: validasi, encode ulang gambar (Intervention + GD), heuristik PDF, simpan, ganti, hapus
-- [ ] Endpoint upload/hapus/lihat + `ApplicationDocumentPolicy` + rate limit
-- [ ] `DocumentUploader` (kompresi di browser, progress, retry, thumbnail)
-- [ ] Integrasi ke langkah 3 dan langkah 4 (thumbnail)
-- [ ] Perintah `app:prune-orphan-documents` + jadwal
+- [x] `DocumentStorage` service: validasi, encode ulang gambar (Intervention Image v4 + GD), heuristik PDF, simpan, ganti, hapus
+- [x] Endpoint upload/hapus/lihat + `ApplicationPolicy` + rate limit `uploads` (20/menit)
+- [x] `DocumentUploader` (kompresi di browser, progress, batal, coba lagi, thumbnail, ganti, hapus)
+- [x] Integrasi ke langkah 3 dan langkah 4 (thumbnail), plus ruang tunggu
+- [x] Perintah `app:prune-orphan-documents` + jadwal harian 02:00
+- [x] Uji di browser (layar 375 px): foto PNG 9 MB/4000 px terkompres jadi ±200 KB di browser, PDF tampil di viewer, PDF berskrip ditolak, ganti/hapus, kirim, lalu upload ditolak 403
+- [ ] Uji upload dari HP sungguhan (Android + iPhone) dengan foto kamera → dipindah ke Fase 6 (butuh URL yang bisa dibuka dari HP)
+- [ ] Cek pratinjau PDF ber-CSP `sandbox` di Firefox dan Safari → Fase 6 (di Chromium sudah tampil normal)
 
 **Selesai jika:** tes modul berkas hijau, dan uji upload dari HP sungguhan (Android + iPhone) dengan foto kamera berhasil.
 

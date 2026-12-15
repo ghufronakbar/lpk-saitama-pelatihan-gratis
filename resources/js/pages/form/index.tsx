@@ -104,6 +104,7 @@ function FormWizard({ application, documents, options }: Props) {
         ...application.data,
         ...restored,
     }));
+    const [docs, setDocs] = useState<DocumentSlot[]>(documents);
     const [errors, setErrors] = useState<FormErrors>({});
     const [step, setStep] = useState(application.current_step);
     const [processing, setProcessing] = useState(false);
@@ -142,6 +143,11 @@ function FormWizard({ application, documents, options }: Props) {
         syncedAt.current = application.updated_at;
         setData({ ...application.data, ...pendingValues() });
     }, [application.updated_at, application.data, pendingValues]);
+
+    // Status berkas terbaru dari server (setelah reload/sinkron perangkat lain).
+    useEffect(() => {
+        setDocs(documents);
+    }, [documents]);
 
     // Kembali ke tab ini: simpan dulu, lalu ambil data terbaru dari server.
     useEffect(() => {
@@ -224,8 +230,15 @@ function FormWizard({ application, documents, options }: Props) {
         });
     };
 
+    const updateDocument = (slot: DocumentSlot) => {
+        setDocs((previous) =>
+            previous.map((item) => (item.type === slot.type ? slot : item)),
+        );
+        setErrors((previous) => ({ ...previous, documents: undefined }));
+    };
+
     const current = STEPS[step - 1];
-    const documentsComplete = documents.every((document) => document.file);
+    const documentsComplete = docs.every((document) => document.file);
 
     return (
         <div className="mx-auto grid w-full max-w-2xl gap-6 p-4 sm:p-6">
@@ -292,14 +305,16 @@ function FormWizard({ application, documents, options }: Props) {
                 )}
                 {step === 3 && (
                     <StepDocuments
-                        documents={documents}
+                        documents={docs}
+                        onChange={updateDocument}
+                        onLocked={() => router.reload()}
                         error={errors.documents}
                     />
                 )}
                 {step === LAST_STEP && (
                     <StepReview
                         data={data}
-                        documents={documents}
+                        documents={docs}
                         options={options}
                         user={auth.user}
                         errors={errors}

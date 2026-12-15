@@ -1,71 +1,55 @@
-import { CircleCheck, CircleDashed, FileText, Upload } from 'lucide-react';
+import { Info } from 'lucide-react';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
 import type { DocumentSlot } from '@/types';
+import DocumentUploader from './document-uploader';
 
 type Props = {
     documents: DocumentSlot[];
+    onChange: (slot: DocumentSlot) => void;
+    onLocked: () => void;
     error?: string;
 };
 
-/**
- * Daftar 5 berkas wajib. Upload dibangun di Fase 4
- * (docs/teknis/modul/04-berkas.md); untuk sekarang hanya menampilkan status.
- */
-export default function StepDocuments({ documents, error }: Props) {
+/** Langkah 3: lima berkas wajib, masing-masing diupload langsung saat dipilih. */
+export default function StepDocuments({
+    documents,
+    onChange,
+    onLocked,
+    error,
+}: Props) {
     const uploaded = documents.filter((document) => document.file).length;
 
     return (
         <div className="grid gap-4">
-            <p className="text-sm text-muted-foreground">
-                Foto atau scan berkas asli, format JPG, PNG, atau PDF.{' '}
-                <span className="font-medium text-foreground">
+            <div className="grid gap-2 text-sm">
+                <p className="text-muted-foreground">
+                    Foto atau scan berkas <strong>asli</strong>. Berkas
+                    tersimpan otomatis begitu dipilih.
+                </p>
+                <p className="font-medium" aria-live="polite">
                     {uploaded} dari {documents.length} berkas sudah diupload.
-                </span>
-            </p>
+                </p>
+            </div>
 
             <ul className="grid gap-3">
                 {documents.map((document) => (
-                    <li
+                    <DocumentUploader
                         key={document.type}
-                        className="flex items-center gap-3 rounded-lg border p-4"
-                    >
-                        {document.file ? (
-                            <CircleCheck className="size-6 shrink-0 text-green-700 dark:text-green-400" />
-                        ) : (
-                            <CircleDashed className="size-6 shrink-0 text-muted-foreground" />
-                        )}
-                        <div className="grid min-w-0 flex-1 gap-0.5">
-                            <p className="font-medium">{document.label}</p>
-                            {document.file ? (
-                                <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                                    <FileText className="size-3.5 shrink-0" />
-                                    {document.file.name}
-                                </p>
-                            ) : (
-                                <p className="text-xs text-muted-foreground">
-                                    {document.hint}
-                                </p>
-                            )}
-                        </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled
-                            title="Upload berkas segera tersedia"
-                        >
-                            <Upload />
-                            Upload
-                        </Button>
-                    </li>
+                        slot={document}
+                        onChange={onChange}
+                        onLocked={onLocked}
+                    />
                 ))}
             </ul>
 
-            <p className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-                Fitur upload berkas sedang disiapkan. Isianmu di langkah
-                sebelumnya sudah tersimpan.
-            </p>
+            <div className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+                <Info className="mt-px size-4 shrink-0" />
+                <p>
+                    Tips foto: letakkan berkas di permukaan datar dengan cahaya
+                    cukup, seluruh sisi masuk bingkai, tidak silau, dan tulisan
+                    terbaca jelas.
+                </p>
+            </div>
             <InputError id="documents-error" message={error} />
         </div>
     );

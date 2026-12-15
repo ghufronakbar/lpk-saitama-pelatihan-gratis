@@ -15,7 +15,7 @@ Website ini menyimpan **data pribadi**: NIK, alamat, tanggal lahir, data kesehat
 ### Otorisasi
 - [ ] Middleware `role:admin` di seluruh `/dashboard/**`
 - [ ] `ApplicationPolicy`: peserta hanya bisa melihat/mengubah miliknya sendiri, dan **mengubah hanya saat `draft`**
-- [ ] `ApplicationDocumentPolicy`: peserta hanya bisa membuka berkas miliknya, admin bisa membuka semua
+- [ ] Berkas: rute peserta `/form/berkas/{type}` tidak menerima ID pendaftaran (selalu milik user yang login) dan memakai `ApplicationPolicy` (`view`/`update`). Admin membuka semua berkas lewat rute dashboard (Fase 5)
 - [ ] ID publik memakai ULID, bukan auto-increment
 - [ ] Tes otorisasi untuk setiap route sensitif (lihat tes di tiap modul)
 

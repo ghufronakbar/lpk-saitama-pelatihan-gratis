@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { xsrfToken } from '@/lib/http';
 
 /**
  * Autosave formulir pendaftaran (docs/teknis/modul/03-formulir.md#autosave--melanjutkan).
@@ -71,12 +72,6 @@ export function clearPending(storageKey: string): void {
     } catch {
         // abaikan
     }
-}
-
-function xsrfToken(): string {
-    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-
-    return match ? decodeURIComponent(match[1]) : '';
 }
 
 function request(url: string, values: Values, keepalive = false) {

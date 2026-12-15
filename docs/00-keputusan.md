@@ -32,6 +32,7 @@ Status: **Disepakati** = sudah dikonfirmasi pemilik project. **Usulan** = defaul
 | K-22 | 2026-12-15 | Landing memakai **ilustrasi dari `banner.png`** dan **2 foto kegiatan dari ptsaitama.com** (peserta di aula, tim saat grand opening). Teks program ditulis sebagai draf `TODO-KONTEN` | Usulan | Sesuai izin di Overview untuk memakai aset PT Saitama. Foto asli lebih meyakinkan daripada ilustrasi stok. Foto dan teks bisa diganti jika tim LPK punya yang lebih baru |
 | K-23 | 2026-12-15 | **NIK unik hanya untuk pendaftaran yang sudah dikirim** (kolom generated `submitted_nik`), bukan untuk semua draft | Usulan | Draft sering berisi NIK setengah jadi. Jika semua draft wajib unik, autosave bisa gagal dan satu orang yang salah ketik bisa "mengunci" NIK orang lain. Bentrok tetap ditolak saat "Lanjut" dan "Kirim" |
 | K-24 | 2026-12-15 | Tanggal lahir diisi dengan **3 pilihan (tanggal, bulan, tahun)**, bukan kalender | Usulan | Di HP, kalender harus digulir mundur 20 tahun lebih. Select native lebih cepat dan formatnya tidak bergantung pengaturan bahasa perangkat |
+| K-25 | 2026-12-15 | Kompresi foto di browser memakai **kode sendiri** (`createImageBitmap` + canvas → JPEG, sisi terpanjang 2000 px), bukan library `browser-image-compression` | Usulan | Library tersebut tidak diperbarui sejak 2023, sedangkan kebutuhan di sini cukup ±60 baris. Jika browser gagal memproses, file asli tetap dikirim dan server yang mengecil-kan |
 
 ## Pertanyaan terbuka
 

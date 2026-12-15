@@ -1,8 +1,9 @@
-import { CircleCheck, CircleDashed, Pencil } from 'lucide-react';
+import { CircleDashed, FileText, Pencil } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { CONDITIONS } from '@/lib/application-form';
 import { formatDate } from '@/lib/date';
+import { isPdf } from '@/lib/documents';
 import { formatPhone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 import type {
@@ -122,17 +123,48 @@ export default function ApplicationSummary({
                 {documents.map((document) => (
                     <div
                         key={document.type}
-                        className="flex items-center gap-2 py-1.5 text-sm"
+                        className="flex items-center gap-3 py-2 text-sm"
                     >
                         {document.file ? (
-                            <CircleCheck className="size-4 shrink-0 text-green-700 dark:text-green-400" />
+                            <a
+                                href={document.file.url}
+                                target="_blank"
+                                rel="noopener"
+                                className="shrink-0 overflow-hidden rounded border bg-background"
+                                aria-label={`Lihat ${document.label}`}
+                            >
+                                {isPdf(document.file.mime) ? (
+                                    <span className="flex size-11 items-center justify-center text-red-700 dark:text-red-400">
+                                        <FileText className="size-5" />
+                                    </span>
+                                ) : (
+                                    <img
+                                        src={document.file.url}
+                                        alt=""
+                                        loading="lazy"
+                                        className="size-11 object-cover"
+                                    />
+                                )}
+                            </a>
                         ) : (
-                            <CircleDashed className="size-4 shrink-0 text-muted-foreground" />
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded border border-dashed text-muted-foreground">
+                                <CircleDashed className="size-5" />
+                            </span>
                         )}
-                        <span className="font-medium">{document.label}</span>
-                        <span className="min-w-0 truncate text-muted-foreground">
-                            {document.file?.name ?? 'Belum diupload'}
-                        </span>
+                        <div className="grid min-w-0 gap-0.5">
+                            <span className="font-medium">
+                                {document.label}
+                            </span>
+                            {document.file ? (
+                                <span className="truncate text-xs text-muted-foreground">
+                                    {document.file.name}
+                                </span>
+                            ) : (
+                                <span className="text-xs text-destructive italic">
+                                    Belum diupload
+                                </span>
+                            )}
+                        </div>
                     </div>
                 ))}
             </Section>

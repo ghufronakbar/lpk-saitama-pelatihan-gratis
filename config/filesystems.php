@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Berkas peserta hanya disajikan lewat controller + policy
+            // (DocumentController), bukan lewat route bawaan /storage.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

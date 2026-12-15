@@ -6,7 +6,7 @@
 |---|---|---|
 | **Eksekusi kode** | Di cPanel (Apache + PHP), file `.php` atau `.phtml` yang masuk ke folder publik bisa dieksekusi. Ekstensi ganda (`ktp.php.jpg`) dan konfigurasi `.htaccess` juga bisa disalahgunakan | Simpan **di luar document root** (`storage/app/private`), nama file dibuat server (ULID + ekstensi tetap) |
 | **Polyglot file** | File yang valid sebagai JPEG sekaligus berisi HTML/JS/PHP | Validasi MIME dari isi (`finfo`) + **encode ulang gambar** (hanya piksel yang dipertahankan) |
-| **XSS lewat file** | Browser bisa "menebak" tipe file dan menjalankan HTML di dalamnya | `X-Content-Type-Options: nosniff`, `Content-Type` dari DB, CSP `sandbox` untuk PDF |
+| **XSS lewat file** | Browser bisa "menebak" tipe file dan menjalankan HTML di dalamnya | `X-Content-Type-Options: nosniff`, `Content-Type` dari DB, CSP `sandbox` + `default-src 'none'` untuk semua berkas |
 | **PDF aktif** | PDF bisa memuat JavaScript, aksi `/Launch`, atau file tersemat | Heuristik penolakan kata kunci + PDF dibuka di viewer browser (pdf.js/Chromium), yang tidak menjalankan aksi berbahaya |
 | **Kebocoran metadata** | EXIF foto HP bisa berisi koordinat GPS rumah | Terbuang saat encode ulang |
 | **IDOR** (menebak URL berkas orang lain) | `/berkas/123` → `/berkas/124` | ULID + policy per request |
@@ -15,8 +15,8 @@
 Kenapa tidak cukup "cek ekstensi"? Ekstensi dan header `Content-Type` dari browser sepenuhnya dikendalikan pengirim. Satu-satunya sinyal yang dapat dipercaya adalah **isi file**, dan cara paling aman untuk gambar adalah membuat ulang file tersebut.
 
 ### Library
-- **Intervention Image v3** + driver **GD**. GD hampir selalu tersedia di cPanel, sedangkan Imagick tidak selalu ada.
-- Kompresi di browser: **browser-image-compression** (Web Worker, tidak membekukan UI). Ini murni optimasi, bukan kontrol keamanan.
+- **Intervention Image v4** + driver **GD**. GD hampir selalu tersedia di cPanel, sedangkan Imagick tidak selalu ada. (Riset awal menyebut v3; saat Fase 4 dikerjakan, v4 sudah stabil dan mendukung PHP 8.4.)
+- Kompresi di browser: **kode sendiri** (`createImageBitmap` + `<canvas>` → JPEG, `resources/js/lib/documents.ts`), bukan `browser-image-compression` yang tidak diperbarui sejak 2023. Ini murni optimasi, bukan kontrol keamanan (K-25).
 
 ## B. UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)
 

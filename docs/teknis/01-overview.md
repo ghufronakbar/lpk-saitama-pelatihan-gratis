@@ -18,7 +18,7 @@ Website ini menerima pendaftaran program Pelatihan Bahasa Jepang Gratis LPK Sait
 | Penyimpanan berkas | Disk lokal Laravel (`local` → `storage/app/private`) | Tidak memakai S3 (K-12) |
 | Excel | `maatwebsite/excel` 3.1 | K-14 |
 | Olah gambar | `intervention/image` v3 (driver GD) | Encode ulang foto upload dan hapus metadata EXIF |
-| Kompresi di browser | `browser-image-compression` | Sebelum upload (K-06) |
+| Kompresi di browser | Canvas bawaan browser (`lib/documents.ts`) | Sebelum upload (K-06, K-25) |
 | Testing | Pest (feature test) | Lihat plan Fase 6 |
 | Kualitas kode | Pint, PHPStan/Larastan, `vp check` (lint + format), `tsc --noEmit` | Bawaan starter kit. Semua dijalankan oleh `composer test` dan `npm run check` |
 
@@ -113,15 +113,15 @@ app/
   Http/
     Controllers/
       PublicPageController.php  (landing + kebijakan privasi)
-      Participant/            FormController, DraftController, StepController, SubmitController
-                              (+ DocumentController di Fase 4)
+      Participant/            FormController, DraftController, StepController, SubmitController,
+                              DocumentController
       Admin/                  DashboardController, ApplicantController,
                               ApplicantStatusController, ApplicantDocumentController,
                               ApplicantExportController
     Middleware/               EnsureRole
     Requests/                 Admin/UpdateStatusRequest
   Models/                     User, Application, ApplicationDocument, ApplicationStatusLog
-  Policies/                   ApplicationPolicy, ApplicationDocumentPolicy
+  Policies/                   ApplicationPolicy (juga dipakai untuk berkas)
   Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
   Presenters/                 ApplicationPresenter (Application → props Inertia)
   Support/                    PhoneNumber, Sanitizer, NikInspector,
@@ -140,10 +140,11 @@ resources/js/
     dashboard/index.tsx, pendaftar/index.tsx, pendaftar/show.tsx
   components/form/            Stepper, StepPersonal, StepPhysical, StepDocuments, StepReview,
                               ApplicationSummary, WaitingRoom, YesNoField, EyeField, BirthDateField,
-                              AutosaveIndicator (+ DocumentUploader di Fase 4)
+                              AutosaveIndicator, DocumentUploader
   hooks/use-autosave.ts
   lib/phone.ts, lib/nik.ts    (cermin aturan server, untuk UX)
   lib/application-form.ts     (daftar field per langkah, pertanyaan kondisi fisik)
+  lib/documents.ts            (kompres foto, upload XHR dengan progress, hapus)
 tests/Feature/                Auth, Form, Documents, Admin, Export
 ```
 

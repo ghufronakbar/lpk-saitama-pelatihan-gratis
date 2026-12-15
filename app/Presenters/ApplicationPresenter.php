@@ -7,7 +7,6 @@ use App\Enums\Education;
 use App\Enums\Gender;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
-use Illuminate\Support\Collection;
 
 /**
  * Mengubah Application menjadi props Inertia untuk halaman /form.
@@ -83,27 +82,37 @@ final class ApplicationPresenter
     }
 
     /**
-     * @return list<array{type: string, label: string, hint: string, file: array{name: string, mime: string, size: int}|null}>
+     * Lima slot berkas, urut sesuai DocumentType.
+     *
+     * @return list<array<string, mixed>>
      */
     public static function documents(Application $application): array
     {
-        /** @var Collection<string, ApplicationDocument> $uploaded */
         $uploaded = $application->documents->keyBy(fn (ApplicationDocument $document) => $document->type->value);
 
-        return array_map(function (DocumentType $type) use ($uploaded) {
-            $document = $uploaded->get($type->value);
+        return array_map(
+            fn (DocumentType $type) => self::documentSlot($type, $uploaded->get($type->value)),
+            DocumentType::cases(),
+        );
+    }
 
-            return [
-                'type' => $type->value,
-                'label' => $type->label(),
-                'hint' => $type->hint(),
-                'file' => $document === null ? null : [
-                    'name' => $document->original_name,
-                    'mime' => $document->mime,
-                    'size' => $document->size_bytes,
-                ],
-            ];
-        }, DocumentType::cases());
+    /**
+     * @return array{type: string, label: string, hint: string, file: array{name: string, mime: string, size: int, url: string}|null}
+     */
+    public static function documentSlot(DocumentType $type, ?ApplicationDocument $document): array
+    {
+        return [
+            'type' => $type->value,
+            'label' => $type->label(),
+            'hint' => $type->hint(),
+            'file' => $document === null ? null : [
+                'name' => $document->original_name,
+                'mime' => $document->mime,
+                'size' => $document->size_bytes,
+                // ?v= berubah saat berkas diganti, supaya pratinjau tidak memakai cache lama.
+                'url' => route('form.documents.show', ['type' => $type->value, 'v' => $document->updated_at?->getTimestamp()], false),
+            ],
+        ];
     }
 
     /** Format tampilan Indonesia: "55.0" → "55", "1.50" → "1,5". */
