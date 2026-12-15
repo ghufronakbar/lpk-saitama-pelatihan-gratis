@@ -11,4 +11,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Tetap aktif di halaman turunannya (mis. /dashboard/pendaftar/{id}). */
+    matchChildren?: boolean;
 };

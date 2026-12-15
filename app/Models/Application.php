@@ -111,6 +111,12 @@ class Application extends Model
         return ['ulid'];
     }
 
+    /** URL dashboard memakai ULID, bukan ID berurutan (/dashboard/pendaftar/{ulid}). */
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
     /**
      * @return array<string, string>
      */

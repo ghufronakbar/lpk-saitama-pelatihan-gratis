@@ -13,6 +13,12 @@ class ApplicationPolicy
         return $user->isAdmin() || $application->user_id === $user->id;
     }
 
+    /** Ubah status hanya oleh admin (K-08). Transisinya dicek di UpdateStatusRequest. */
+    public function changeStatus(User $user, Application $application): bool
+    {
+        return $user->isAdmin();
+    }
+
     /**
      * Peserta hanya boleh mengubah miliknya sendiri, dan hanya selama draft (K-09).
      */

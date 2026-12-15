@@ -13,9 +13,9 @@ Website ini menyimpan **data pribadi**: NIK, alamat, tanggal lahir, data kesehat
 - [ ] Password admin ≥ 12 karakter. Seeder menolak password lemah di production
 
 ### Otorisasi
-- [ ] Middleware `role:admin` di seluruh `/dashboard/**`
+- [ ] Middleware `role:admin` di seluruh `/dashboard/**` (satu grup route, dicek oleh `AdminAccessTest`)
 - [ ] `ApplicationPolicy`: peserta hanya bisa melihat/mengubah miliknya sendiri, dan **mengubah hanya saat `draft`**
-- [ ] Berkas: rute peserta `/form/berkas/{type}` tidak menerima ID pendaftaran (selalu milik user yang login) dan memakai `ApplicationPolicy` (`view`/`update`). Admin membuka semua berkas lewat rute dashboard (Fase 5)
+- [ ] Berkas: rute peserta `/form/berkas/{type}` tidak menerima ID pendaftaran (selalu milik user yang login) dan memakai `ApplicationPolicy` (`view`/`update`). Admin membuka semua berkas lewat rute `/dashboard/pendaftar/{ulid}/berkas/{type}` (`Gate view`)
 - [ ] ID publik memakai ULID, bukan auto-increment
 - [ ] Tes otorisasi untuk setiap route sensitif (lihat tes di tiap modul)
 
@@ -24,7 +24,9 @@ Website ini menyimpan **data pribadi**: NIK, alamat, tanggal lahir, data kesehat
 - [ ] Mass assignment dijaga dengan `$fillable` eksplisit. `status`, `role`, `submitted_at` **tidak** fillable dari request peserta
 - [ ] React meng-escape output secara default. **Larang** `dangerouslySetInnerHTML` untuk data pengguna
 - [ ] CSRF: Inertia/axios otomatis mengirim `X-XSRF-TOKEN`
-- [ ] Export Excel: nilai yang diawali `=`, `+`, `-`, `@` diberi prefiks `'` untuk mencegah **formula injection** (CSV/Excel injection)
+- [ ] Export Excel: semua string ditulis sebagai tipe teks, dan nilai yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi *quote prefix* sel untuk mencegah **formula injection** (CSV/Excel injection). Isinya tetap utuh, tanpa tanda `'` yang ikut tersimpan
+- [ ] Export dibatasi 10/menit per admin dan maksimal 5.000 baris, dan setiap export dicatat di log (tanpa kata kunci pencarian)
+- [ ] Admin tidak bisa mengubah isian pendaftar, dan tidak bisa mengirim draft atas nama peserta (K-08, K-26)
 
 ### Berkas
 - [ ] Lihat [modul/04-berkas.md](modul/04-berkas.md#sanitasi--keamanan): MIME dari isi file, encode ulang gambar, heuristik PDF, penyimpanan privat, nama acak, header `nosniff`/`no-store`

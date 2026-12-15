@@ -17,9 +17,13 @@ type Props = {
     data: ApplicationFormData;
     documents: DocumentSlot[];
     options: FormOptions;
-    user: User;
-    /** Tanpa onEdit (ruang tunggu), tombol "Ubah" tidak tampil. */
+    user: Pick<User, 'name' | 'email' | 'phone'>;
+    /** Tanpa onEdit (ruang tunggu, dashboard), tombol "Ubah" tidak tampil. */
     onEdit?: (step: number) => void;
+    /** Dashboard admin menampilkan berkas di galeri tersendiri. */
+    showDocuments?: boolean;
+    /** Sorot jawaban "Ya" pada pertanyaan kesehatan (dashboard admin). */
+    highlightYes?: boolean;
 };
 
 const labelOf = (options: { value: string; label: string }[], value: string) =>
@@ -36,13 +40,15 @@ const yesNo = (value: boolean | null, note: string) => {
 /** Nilai desimal ditampilkan dengan koma (55,5). */
 const decimal = (value: string) => value.replace('.', ',');
 
-/** Ringkasan read-only seluruh isian, dipakai di langkah 4 dan ruang tunggu. */
+/** Ringkasan read-only seluruh isian, dipakai di langkah 4, ruang tunggu, dan dashboard admin. */
 export default function ApplicationSummary({
     data,
     documents,
     options,
     user,
     onEdit,
+    showDocuments = true,
+    highlightYes = false,
 }: Props) {
     const eyes = [
         ['Minus', data.eye_minus],
@@ -105,6 +111,9 @@ export default function ApplicationSummary({
                             data[condition.name],
                             data[condition.note],
                         )}
+                        highlight={
+                            highlightYes && data[condition.name] === true
+                        }
                     />
                 ))}
                 <Row
@@ -116,58 +125,61 @@ export default function ApplicationSummary({
                               ? `Ya${eyes ? `, ${eyes}` : ''}`
                               : 'Tidak'
                     }
+                    highlight={highlightYes && data.has_eye_condition === true}
                 />
             </Section>
 
-            <Section title="Berkas" step={3} onEdit={onEdit}>
-                {documents.map((document) => (
-                    <div
-                        key={document.type}
-                        className="flex items-center gap-3 py-2 text-sm"
-                    >
-                        {document.file ? (
-                            <a
-                                href={document.file.url}
-                                target="_blank"
-                                rel="noopener"
-                                className="shrink-0 overflow-hidden rounded border bg-background"
-                                aria-label={`Lihat ${document.label}`}
-                            >
-                                {isPdf(document.file.mime) ? (
-                                    <span className="flex size-11 items-center justify-center text-red-700 dark:text-red-400">
-                                        <FileText className="size-5" />
-                                    </span>
-                                ) : (
-                                    <img
-                                        src={document.file.url}
-                                        alt=""
-                                        loading="lazy"
-                                        className="size-11 object-cover"
-                                    />
-                                )}
-                            </a>
-                        ) : (
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded border border-dashed text-muted-foreground">
-                                <CircleDashed className="size-5" />
-                            </span>
-                        )}
-                        <div className="grid min-w-0 gap-0.5">
-                            <span className="font-medium">
-                                {document.label}
-                            </span>
+            {showDocuments && (
+                <Section title="Berkas" step={3} onEdit={onEdit}>
+                    {documents.map((document) => (
+                        <div
+                            key={document.type}
+                            className="flex items-center gap-3 py-2 text-sm"
+                        >
                             {document.file ? (
-                                <span className="truncate text-xs text-muted-foreground">
-                                    {document.file.name}
-                                </span>
+                                <a
+                                    href={document.file.url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    className="shrink-0 overflow-hidden rounded border bg-background"
+                                    aria-label={`Lihat ${document.label}`}
+                                >
+                                    {isPdf(document.file.mime) ? (
+                                        <span className="flex size-11 items-center justify-center text-red-700 dark:text-red-400">
+                                            <FileText className="size-5" />
+                                        </span>
+                                    ) : (
+                                        <img
+                                            src={document.file.url}
+                                            alt=""
+                                            loading="lazy"
+                                            className="size-11 object-cover"
+                                        />
+                                    )}
+                                </a>
                             ) : (
-                                <span className="text-xs text-destructive italic">
-                                    Belum diupload
+                                <span className="flex size-11 shrink-0 items-center justify-center rounded border border-dashed text-muted-foreground">
+                                    <CircleDashed className="size-5" />
                                 </span>
                             )}
+                            <div className="grid min-w-0 gap-0.5">
+                                <span className="font-medium">
+                                    {document.label}
+                                </span>
+                                {document.file ? (
+                                    <span className="truncate text-xs text-muted-foreground">
+                                        {document.file.name}
+                                    </span>
+                                ) : (
+                                    <span className="text-xs text-destructive italic">
+                                        Belum diupload
+                                    </span>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                ))}
-            </Section>
+                    ))}
+                </Section>
+            )}
         </div>
     );
 }
@@ -209,13 +221,21 @@ function Row({
     label,
     value,
     mono,
+    highlight,
 }: {
     label: string;
     value: string;
     mono?: boolean;
+    highlight?: boolean;
 }) {
     return (
-        <div className="grid gap-0.5 py-2 text-sm sm:grid-cols-[12rem_1fr] sm:gap-4">
+        <div
+            className={cn(
+                'grid gap-0.5 py-2 text-sm sm:grid-cols-[12rem_1fr] sm:gap-4',
+                highlight &&
+                    '-mx-4 bg-sun-100/70 px-4 font-medium dark:bg-sun-400/10',
+            )}
+        >
             <dt className="text-muted-foreground">{label}</dt>
             <dd
                 className={cn(

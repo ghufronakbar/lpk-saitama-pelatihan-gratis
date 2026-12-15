@@ -36,6 +36,18 @@ export function formatDateTime(value: string | null | undefined): string {
     }).format(new Date(value));
 }
 
+/** ISO datetime → "15 Des 2026, 10.32" (untuk tabel). */
+export function formatDateTimeShort(value: string | null | undefined): string {
+    if (!value) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(new Date(value));
+}
+
 /** ISO datetime → "10.32" */
 export function formatTime(value: Date | string): string {
     return new Intl.DateTimeFormat('id-ID', { timeStyle: 'short' }).format(

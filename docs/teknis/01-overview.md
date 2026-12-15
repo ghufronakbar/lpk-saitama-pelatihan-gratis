@@ -96,13 +96,13 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 | GET | `/dashboard` | Ringkasan statistik |
 | GET | `/dashboard/pendaftar` | Daftar pendaftar dengan cari, filter, dan paginasi |
 | GET | `/dashboard/pendaftar/export` | Unduh `.xlsx` sesuai filter aktif |
-| GET | `/dashboard/pendaftar/{application}` | Detail pendaftar dan pratinjau berkas |
-| PATCH | `/dashboard/pendaftar/{application}/status` | Ubah status (dicatat di log) |
-| GET | `/dashboard/pendaftar/{application}/berkas/{type}` | Lihat atau unduh berkas |
+| GET | `/dashboard/pendaftar/{ulid}` | Detail pendaftar dan pratinjau berkas |
+| PATCH | `/dashboard/pendaftar/{ulid}/status` | Ubah status (dicatat di log) |
+| GET | `/dashboard/pendaftar/{ulid}/berkas/{type}` | Lihat atau unduh berkas (`?download=1`) |
 
-Nama path final mengikuti konvensi starter kit. Tabel ini adalah kontrak yang dituju.
+Nama route dan rinciannya ada di [modul/05](modul/05-dashboard-admin.md#route).
 
-## Struktur kode (rencana)
+## Struktur kode
 
 ```
 app/
@@ -115,20 +115,22 @@ app/
       PublicPageController.php  (landing + kebijakan privasi)
       Participant/            FormController, DraftController, StepController, SubmitController,
                               DocumentController
-      Admin/                  DashboardController, ApplicantController,
-                              ApplicantStatusController, ApplicantDocumentController,
-                              ApplicantExportController
+      Admin/                  DashboardController, ApplicationController (index/show),
+                              ApplicationStatusController, ApplicationDocumentController,
+                              ApplicationExportController
     Middleware/               EnsureRole
     Requests/                 Admin/UpdateStatusRequest
   Models/                     User, Application, ApplicationDocument, ApplicationStatusLog
   Policies/                   ApplicationPolicy (juga dipakai untuk berkas)
   Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
-  Presenters/                 ApplicationPresenter (Application → props Inertia)
+  Presenters/                 ApplicationPresenter (Application → props Inertia),
+                              AdminApplicationPresenter (baris tabel, detail, peringatan)
   Support/                    PhoneNumber, Sanitizer, NikInspector,
-                              ApplicationInput (rapikan input), ApplicationRules (validasi longgar/ketat)
+                              ApplicationInput (rapikan input), ApplicationRules (validasi longgar/ketat),
+                              ApplicationFilters (cari/filter/urut untuk tabel dan export)
   Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan)
 database/
-  migrations/  seeders/AdminSeeder.php  factories/
+  migrations/  seeders/AdminSeeder.php, DemoSeeder.php  factories/
 resources/js/
   content/landing.ts          (semua teks landing; bagian TODO-KONTEN)
   layouts/public-layout.tsx   (navbar, footer, tombol WA untuk halaman publik)
@@ -137,15 +139,18 @@ resources/js/
     landing/index.tsx, privacy.tsx
     auth/login.tsx, register.tsx, ...
     form/index.tsx            (stepper + 4 langkah + ruang tunggu)
-    dashboard/index.tsx, pendaftar/index.tsx, pendaftar/show.tsx
+    admin/dashboard.tsx, admin/applications/index.tsx, admin/applications/show.tsx
   components/form/            Stepper, StepPersonal, StepPhysical, StepDocuments, StepReview,
                               ApplicationSummary, WaitingRoom, YesNoField, EyeField, BirthDateField,
                               AutosaveIndicator, DocumentUploader
+  components/admin/           StatusBadge, DailyChart, BarList, ApplicationFilters, Pagination,
+                              DocumentGallery (lightbox), StatusPanel, StatusHistory
   hooks/use-autosave.ts
   lib/phone.ts, lib/nik.ts    (cermin aturan server, untuk UX)
   lib/application-form.ts     (daftar field per langkah, pertanyaan kondisi fisik)
   lib/documents.ts            (kompres foto, upload XHR dengan progress, hapus)
-tests/Feature/                Auth, Form, Documents, Admin, Export
+  lib/chart.ts                (tick sumbu Y, persentase)
+tests/Feature/                Auth, Form, Admin (akses, ringkasan, daftar, detail, status, export)
 ```
 
 ## Alur utama

@@ -1,6 +1,23 @@
 # Modul 5: Dashboard Admin (`/dashboard/**`)
 
+**Status:** selesai di Fase 5. Kode utama: `app/Http/Controllers/Admin/*`, `app/Support/ApplicationFilters.php`, `app/Presenters/AdminApplicationPresenter.php`, `app/Exports/ApplicationsExport.php`, `resources/js/pages/admin/**`, `resources/js/components/admin/*`.
+
 Hanya untuk `role = admin`. Layout memakai sidebar dari starter kit (shadcn/ui), dengan warna navy/kuning yang sama.
+
+## Route
+
+Semua di dalam grup middleware `auth` + `role:admin`. Peserta yang membuka `/dashboard/**` diarahkan ke `/form`, tamu ke `/login`.
+
+| Method | URL | Nama route | Controller |
+|---|---|---|---|
+| GET | `/dashboard` | `dashboard` | `Admin\DashboardController` |
+| GET | `/dashboard/pendaftar` | `dashboard.applications.index` | `Admin\ApplicationController@index` |
+| GET | `/dashboard/pendaftar/export` | `dashboard.applications.export` | `Admin\ApplicationExportController` (throttle 10/menit) |
+| GET | `/dashboard/pendaftar/{ulid}` | `dashboard.applications.show` | `Admin\ApplicationController@show` |
+| PATCH | `/dashboard/pendaftar/{ulid}/status` | `dashboard.applications.status` | `Admin\ApplicationStatusController` |
+| GET | `/dashboard/pendaftar/{ulid}/berkas/{type}` | `dashboard.applications.documents.show` | `Admin\ApplicationDocumentController` |
+
+`Application::getRouteKeyName()` = `ulid`, jadi URL admin tidak membocorkan ID berurutan (jumlah pendaftar tidak bisa ditebak dari URL).
 
 Menu:
 - **Ringkasan**
@@ -16,28 +33,37 @@ Menu:
 | Menunggu verifikasi | `submitted` |
 | Sedang diproses | `in_review` |
 | Diterima / Tidak lolos | `accepted` / `rejected` |
-| Grafik pendaftaran harian | Jumlah kirim per hari, 30 hari terakhir (bar) |
-| Komposisi | Per pendidikan terakhir dan per jenis kelamin (bar horizontal), hanya yang sudah kirim |
+| Grafik pendaftaran harian | Jumlah kirim per hari, 30 hari terakhir (bar). Hari tanpa kiriman tetap tampil sebagai 0. Tooltip per batang, dan tabel datanya bisa dibuka lewat "Lihat data sebagai tabel" |
+| Komposisi | Per pendidikan terakhir dan per jenis kelamin (bar horizontal), hanya yang sudah kirim. Tooltip menampilkan persentase |
+| Pendaftar terbaru | 5 kiriman terakhir, langsung ke detail |
 
-Angka dihitung langsung dari DB. Pada skala ribuan baris tidak perlu cache, dan jika perlu cukup `Cache::remember` 60 detik.
+Setiap kartu status adalah link ke daftar pendaftar dengan filter status itu. Kartu "Menunggu verifikasi" disorot karena itu antrean kerja admin.
+
+Angka dihitung langsung dari DB. Pada skala ribuan baris tidak perlu cache, dan jika perlu cukup `Cache::remember` 60 detik. Grafik dibuat dengan HTML/CSS biasa (tanpa library chart) supaya bundle tetap kecil.
 
 ## Daftar pendaftar (`/dashboard/pendaftar`)
 
 ### Kolom tabel
-Nama, No. WA (tombol ikon WhatsApp), Pendidikan, JK, Usia, Status (badge berwarna), Tgl kirim, dan aksi "Detail".
+Nama (+ nomor pendaftaran), No. WA (link WhatsApp), Pendidikan, JK, Usia, Status (badge berwarna + ikon), Tgl kirim, dan aksi "Detail".
+
+Di layar sempit kolom Pendidikan/JK/Usia/Tgl kirim disembunyikan dan ringkasannya tampil di bawah nama. Di HP (< 640 px) badge status juga pindah ke bawah nama, dan seluruh baris tetap bisa diklik lewat nama.
 
 ### Cari, filter, urut
-| Kontrol | Detail |
-|---|---|
-| Cari | Nama, email, nomor (dinormalisasi dulu), NIK |
-| Filter status | Semua yang sudah kirim (default), Draft, Menunggu, Diproses, Diterima, Tidak lolos |
-| Filter pendidikan | Multi-pilih |
-| Filter jenis kelamin | L / P |
-| Rentang tanggal kirim | Dari–sampai |
-| Urutkan | Tgl kirim (default: terbaru), nama, usia |
-| Paginasi | 25 per halaman (server-side) |
+Logika filter ada di satu tempat, `App\Support\ApplicationFilters`, dan dipakai oleh tabel **dan** export.
 
-Semua filter tersimpan di **query string** (`?status=submitted&pendidikan[]=smk&q=budi`), sehingga bisa di-bookmark dan dipakai langsung oleh tombol export.
+| Parameter | Nilai | Detail |
+|---|---|---|
+| `q` | teks, maks. 100 karakter | Nama dan email (`LIKE`). Jika berisi ≥ 3 digit, juga nomor WA (format `62…`/`+62…` dinormalisasi ke `08…` dulu) dan awalan NIK. Karakter `%` dan `\` dibuang |
+| `status` | `terkirim` (default), `semua`, `draft`, `submitted`, `in_review`, `accepted`, `rejected` | `terkirim` = semua selain draft |
+| `pendidikan[]` | nilai enum `Education` | Multi-pilih |
+| `jk` | `L` / `P` | — |
+| `dari`, `sampai` | `YYYY-MM-DD` | Rentang tanggal kirim. Jika terbalik, ditukar otomatis |
+| `urut` | `terbaru` (default), `terlama`, `nama`, `termuda`, `tertua` | Urut usia menaruh tanggal lahir kosong (draft) di paling bawah |
+| `page` | angka | 25 per halaman (server-side) |
+
+Nilai yang tidak dikenal **diabaikan diam-diam** (kembali ke default), bukan error, karena query string bisa diketik manual atau berasal dari bookmark lama.
+
+Semua filter tersimpan di **query string** (`?status=accepted&pendidikan[]=smk&q=budi`), sehingga bisa di-bookmark, dibagikan ke admin lain, dan dipakai langsung oleh tombol export. Kolom pencarian dikirim otomatis 400 ms setelah berhenti mengetik.
 
 ### Aksi
 - **Export Excel**: tombol di atas tabel. Mengunduh data **sesuai filter aktif** (lihat bawah).
@@ -45,26 +71,39 @@ Semua filter tersimpan di **query string** (`?status=submitted&pendidikan[]=smk&
 
 ## Detail pendaftar (`/dashboard/pendaftar/{ulid}`)
 
-- **Header**: nama, nomor pendaftaran, badge status, tanggal kirim, tombol WA.
-- **Panel ubah status**: select status tujuan (hanya transisi yang valid, lihat [database](../02-database.md#transisi-status)), catatan internal opsional, tombol "Simpan". Ada dialog konfirmasi untuk `accepted` dan `rejected`.
-- **Data Pribadi**, **Fisik**: ditampilkan read-only (admin tidak mengedit data, K-08). Jawaban "Ya" pada pertanyaan kesehatan disorot.
-- **Peringatan otomatis**: NIK tidak cocok dengan tanggal lahir/jenis kelamin (K-18), IMT di luar rentang 17–30 (info saja).
-- **Berkas**: grid 5 thumbnail. Klik untuk melihat (gambar dalam lightbox, PDF di tab baru), dengan tombol unduh per berkas.
-- **Riwayat status**: dari `application_status_logs` (waktu, dari → ke, oleh siapa, catatan).
+- **Header**: nama, nomor pendaftaran, badge status, tanggal kirim, usia, email, nomor, tombol "Chat WhatsApp".
+- **Panel ubah status**: pilihan status tujuan berupa kartu radio (hanya transisi yang valid, lihat [database](../02-database.md#transisi-status)), catatan internal opsional (maks. 255 karakter, ada penghitung), tombol "Simpan status". Ada dialog konfirmasi untuk `accepted` dan `rejected` (tombol merah untuk Tidak Lolos).
+- **Draft**: bisa dilihat, tetapi panel status diganti pesan "belum dikirim peserta" dan tombol untuk mengingatkan lewat WA. Admin **tidak bisa** mengirim draft atas nama peserta (K-26).
+- **Data Pribadi**, **Fisik**: ditampilkan read-only memakai komponen ringkasan yang sama dengan langkah 4 formulir peserta (admin tidak mengedit data, K-08). Jawaban "Ya" pada pertanyaan kesehatan disorot.
+- **Peringatan otomatis** (`AdminApplicationPresenter::warnings()`): NIK tidak cocok dengan tanggal lahir/jenis kelamin (K-18), IMT di luar rentang 17–30 (info saja, ditulis dengan koma desimal, misalnya "IMT 33,5").
+- **Berkas**: grid thumbnail (jumlah kolom mengikuti lebar panel). Gambar dibuka di lightbox (tombol/arah panah kiri-kanan untuk pindah berkas), PDF di tab baru. Tombol unduh per berkas memberi nama file rapi, misalnya `BUDI-SANTOSO-KTP.jpg`. Berkas yang belum diupload (draft) ditandai.
+- **Riwayat status**: dari `application_status_logs`, terbaru di atas (waktu, dari → ke, oleh siapa, catatan).
 
 ## Ubah status
 
 `PATCH /dashboard/pendaftar/{ulid}/status` dengan body `{ status, note? }`:
-1. `UpdateStatusRequest` memvalidasi bahwa transisi diperbolehkan (`ApplicationStatus::canTransitionTo()`).
-2. Dalam transaksi: update `status` dan `status_changed_at`, lalu insert log (`changed_by` = admin).
-3. Redirect kembali dengan flash "Status diubah menjadi Diterima".
+1. `UpdateStatusRequest` memeriksa izin (`ApplicationPolicy::changeStatus`) dan memvalidasi bahwa transisi diperbolehkan untuk admin (`ApplicationStatus::adminCanTransitionTo()`). Dari `draft` tidak ada transisi admin sama sekali, sehingga `draft → submitted` hanya bisa dilakukan peserta lewat tombol Kirim.
+2. Dalam transaksi dengan `lockForUpdate`, transisi dicek ulang (mencegah dua admin menyimpan bersamaan dari status lama), lalu update `status` dan `status_changed_at`, dan insert log (`changed_by` = admin, `note`).
+3. Redirect ke halaman detail dengan toast "Status diubah menjadi Diterima.".
+
+Field lain di body (misalnya `nik`) diabaikan. Endpoint ini hanya mengubah status.
+
+Transisi admin:
+
+| Dari | Ke |
+|---|---|
+| `submitted` | `in_review`, `accepted`, `rejected` |
+| `in_review` | `accepted`, `rejected` |
+| `accepted` / `rejected` | `in_review` (koreksi jika salah klik) |
 
 Notifikasi ke peserta (email/WA) **belum** termasuk scope. Peserta melihat status di ruang tunggu (K-10).
 
 ## Export Excel
 
-- `GET /dashboard/pendaftar/export?{filter yang sama}` menghasilkan `pendaftar-pelatihan-gratis-YYYYMMDD-HHmm.xlsx`.
-- Implementasi: `App\Exports\ApplicationsExport` (`FromQuery`, `WithMapping`, `WithHeadings`, `WithColumnFormatting`, `WithStyles`, `ShouldAutoSize`), dijalankan **sinkron** (tanpa queue, K-03).
+- `GET /dashboard/pendaftar/export?{filter yang sama}` menghasilkan `pendaftar-pelatihan-gratis-YYYYMMDD-HHmm.xlsx`. Tombol "Export Excel" di atas tabel selalu membawa query filter yang sedang aktif.
+- Implementasi: `App\Exports\ApplicationsExport` (`FromQuery`, `WithMapping`, `WithHeadings`, `WithColumnFormatting`, `WithColumnWidths`, `WithStyles`, `WithEvents`, `WithCustomValueBinder`, `ShouldAutoSize`, chunk 500), dijalankan **sinkron** (tanpa queue, K-03). Nama sheet: `Pendaftar`.
+- Jika hasil filter lebih dari **5.000 baris** (`ApplicationsExport::MAX_ROWS`), export ditolak dengan toast yang menyarankan mempersempit rentang tanggal.
+- Setiap export dicatat di log aplikasi (`Export pendaftar`, id admin, jumlah baris). Kata kunci pencarian sengaja tidak dicatat karena bisa berisi NIK.
 - Satu baris per pendaftar. Kolom:
 
 | # | Kolom | Catatan format |
@@ -91,10 +130,26 @@ Notifikasi ke peserta (email/WA) **belum** termasuk scope. Peserta melihat statu
 | 27–29 | Mata Minus, Silinder, Plus | angka 2 desimal |
 | 30–31 | Penyakit Berat/Menular, Keterangan | — |
 | 32–33 | Asma/TBC, Keterangan | — |
-| 34–38 | Link KTP, KK, Akta, BPJS, Ijazah | hyperlink ke route admin (hanya bisa dibuka saat login sebagai admin) |
+| 34–38 | Berkas KTP, KK, Akta, BPJS, Ijazah | sel bertuliskan "Buka" dengan hyperlink ke route admin (hanya bisa dibuka saat login sebagai admin). Kosong jika belum diupload |
 
-- Baris header dibuat tebal, di-freeze, dan diberi autofilter.
+- Baris header tebal, putih di atas navy, di-freeze (`A2`), dan diberi autofilter untuk semua kolom.
+- Alamat dan kolom keterangan diberi lebar tetap dan wrap text, kolom lain auto-size.
+- Alamat domisili diisi alamat KTP jika peserta memilih "sama dengan KTP".
+- **Anti formula injection**: semua string ditulis sebagai tipe teks eksplisit. String yang diawali `=`, `+`, `-`, `@`, tab, atau CR juga diberi *quote prefix* (gaya sel, bukan tanda `'` yang ikut tersimpan), sehingga isian seperti `=HYPERLINK(...)` tampil apa adanya dan tidak dijalankan.
 - Batas wajar export sinkron sekitar 5.000 baris (lihat [riset/02](../../riset/02-export-excel.md)). Di atas itu, gunakan filter rentang tanggal.
+
+## Data demo (`DemoSeeder`)
+
+```bash
+php artisan db:seed --class=DemoSeeder
+```
+
+- Membuat 50 peserta `@demo.test` (Faker `id_ID`, seed tetap) dengan sebaran status: 12 draft (berhenti di langkah berbeda), 14 menunggu, 9 diproses, 8 diterima, 7 tidak lolos.
+- Setiap pendaftar yang sudah kirim punya 5 berkas contoh (gambar JPEG bertuliskan "CONTOH …", sebagian ijazah berupa PDF) dan riwayat status yang masuk akal.
+- Beberapa pendaftar sengaja punya NIK tidak cocok, IMT di luar rentang, jawaban kesehatan "Ya", atau data mata, untuk menguji peringatan dan sorotan.
+- Kata sandi akun demo acak (tidak bisa dipakai login).
+- Bisa dijalankan ulang: akun `@demo.test` lama beserta folder berkasnya dihapus dulu.
+- **Menolak berjalan di production.** Tidak ikut `DatabaseSeeder`.
 
 ## Backlog (di luar scope saat ini)
 
@@ -105,10 +160,16 @@ Notifikasi ke peserta (email/WA) **belum** termasuk scope. Peserta melihat statu
 - Kelola akun admin dari UI, dan peran admin hanya-lihat (Q-11).
 - Notifikasi email/WhatsApp otomatis saat status berubah.
 
-## Tes yang wajib ada
+## Tes
 
-- Peserta mendapat redirect atau 403 di semua route `/dashboard/**`.
-- Filter dan pencarian mengembalikan baris yang benar. Pencarian `6281…` menemukan nomor `081…`.
-- Transisi status tidak valid (misalnya ke `draft`) ditolak, dan transisi valid menulis log.
-- Export menghasilkan `.xlsx` dengan header yang benar. Sel NIK dan nomor bertipe teks.
-- Export memakai filter yang sama dengan tabel.
+Semua tes di bawah sudah ada dan hijau (`tests/Feature/Admin/*`, `tests/Feature/DemoSeederTest.php`).
+
+- **Akses**: tamu ke login, peserta ke formulir, peserta tidak bisa membuka detail/berkas atau mengubah status pendaftar lain, admin bisa membuka semua halaman, URL detail memakai ULID.
+- **Ringkasan**: hitungan akun, status, grafik harian (termasuk hari kosong), dan komposisi.
+- **Daftar**: default hanya yang sudah kirim (terbaru di atas), filter draft/semua, cari nama/email/NIK, cari `62…`/`+62…` menemukan `08…`, karakter wildcard tidak menampilkan semua data, filter pendidikan (multi)/JK/rentang tanggal, urut usia dengan tanggal lahir kosong di bawah, nilai tak dikenal diabaikan, paginasi 25 yang membawa filter.
+- **Detail**: data, berkas versi admin, transisi, riwayat, draft tanpa pilihan status, peringatan NIK dan IMT, berkas bisa dibuka dan diunduh dengan nama rapi.
+- **Ubah status**: transisi valid menulis log + catatan, koreksi diterima → diproses, transisi tidak valid ditolak tanpa log, admin tidak bisa mengirim draft, catatan maks. 255, field lain di body diabaikan.
+- **Export**: 38 header, data, freeze + autofilter, NIK 16 digit dan nomor `08…` tetap teks, teks berawalan `= + - @` tidak menjadi rumus, filter sama dengan tabel, draft yang belum lengkap tetap bisa diexport.
+- **DemoSeeder**: membuat 50 pendaftar beserta berkas, bisa dijalankan ulang, menolak di production.
+
+Uji manual di browser (1280 px, 375 px, mode gelap) sudah dilakukan dengan data demo: tooltip grafik, cari `+62 …`, filter multi-pendidikan, link export membawa filter, lightbox, PDF di tab baru, ubah status dengan dialog konfirmasi sampai toast dan riwayat.

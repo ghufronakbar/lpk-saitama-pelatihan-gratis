@@ -138,9 +138,9 @@ stateDiagram-v2
     rejected --> in_review: admin (koreksi)
 ```
 
-Admin **tidak bisa** mengembalikan status ke `draft` (Q-07, backlog). Semua transisi admin dicatat di `application_status_logs`.
+Admin **tidak bisa** mengembalikan status ke `draft` (Q-07, backlog), dan **tidak bisa** melakukan `draft → submitted` atas nama peserta (K-26, `ApplicationStatus::adminTransitions()`). Semua transisi dicatat di `application_status_logs`.
 
 ## Seeder
 
 - `AdminSeeder` membuat 1 admin dari `.env`: `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD`. Seeder menolak jalan di production jika `ADMIN_PASSWORD` kosong atau kurang dari 12 karakter.
-- `DemoSeeder` (hanya `local`) membuat sekitar 50 peserta palsu dengan berbagai status, untuk mencoba dashboard dan export.
+- `DemoSeeder` membuat 50 peserta palsu (`@demo.test`) dengan berbagai status, berkas contoh, dan riwayat status, untuk mencoba dashboard dan export. Dijalankan terpisah (`php artisan db:seed --class=DemoSeeder`), bisa diulang, dan menolak berjalan di production. Rincian di [modul/05](modul/05-dashboard-admin.md#data-demo-demoseeder).

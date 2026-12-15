@@ -48,4 +48,20 @@ enum ApplicationStatus: string
     {
         return in_array($to, $this->allowedTransitions(), true);
     }
+
+    /**
+     * Status tujuan yang boleh dipilih admin. Draft → submitted hanya lewat
+     * tombol "Kirim" milik peserta (ada persetujuan & cek kelengkapan).
+     *
+     * @return list<self>
+     */
+    public function adminTransitions(): array
+    {
+        return $this === self::Draft ? [] : $this->allowedTransitions();
+    }
+
+    public function adminCanTransitionTo(self $to): bool
+    {
+        return in_array($to, $this->adminTransitions(), true);
+    }
 }

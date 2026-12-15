@@ -7,9 +7,11 @@ use App\Enums\Education;
 use App\Enums\Gender;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
+use Closure;
 
 /**
  * Mengubah Application menjadi props Inertia untuk halaman /form.
+ * Bagian formData() dan documents() juga dipakai dashboard admin.
  */
 final class ApplicationPresenter
 {
@@ -84,23 +86,31 @@ final class ApplicationPresenter
     /**
      * Lima slot berkas, urut sesuai DocumentType.
      *
+     * @param  (Closure(ApplicationDocument): string)|null  $url  URL pratinjau; default rute milik peserta.
      * @return list<array<string, mixed>>
      */
-    public static function documents(Application $application): array
+    public static function documents(Application $application, ?Closure $url = null): array
     {
         $uploaded = $application->documents->keyBy(fn (ApplicationDocument $document) => $document->type->value);
 
         return array_map(
-            fn (DocumentType $type) => self::documentSlot($type, $uploaded->get($type->value)),
+            fn (DocumentType $type) => self::documentSlot($type, $uploaded->get($type->value), $url),
             DocumentType::cases(),
         );
     }
 
     /**
+     * @param  (Closure(ApplicationDocument): string)|null  $url
      * @return array{type: string, label: string, hint: string, file: array{name: string, mime: string, size: int, url: string}|null}
      */
-    public static function documentSlot(DocumentType $type, ?ApplicationDocument $document): array
+    public static function documentSlot(DocumentType $type, ?ApplicationDocument $document, ?Closure $url = null): array
     {
+        $url ??= fn (ApplicationDocument $document) => route('form.documents.show', [
+            'type' => $document->type->value,
+            // ?v= berubah saat berkas diganti, supaya pratinjau tidak memakai cache lama.
+            'v' => $document->updated_at?->getTimestamp(),
+        ], false);
+
         return [
             'type' => $type->value,
             'label' => $type->label(),
@@ -109,8 +119,7 @@ final class ApplicationPresenter
                 'name' => $document->original_name,
                 'mime' => $document->mime,
                 'size' => $document->size_bytes,
-                // ?v= berubah saat berkas diganti, supaya pratinjau tidak memakai cache lama.
-                'url' => route('form.documents.show', ['type' => $type->value, 'v' => $document->updated_at?->getTimestamp()], false),
+                'url' => $url($document),
             ],
         ];
     }

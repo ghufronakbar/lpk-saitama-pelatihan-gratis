@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardList, LayoutGrid } from 'lucide-react';
+import { ClipboardList, LayoutGrid, UsersRound } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,6 +13,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard, form } from '@/routes';
+import { index as applicationsIndex } from '@/routes/dashboard/applications';
 import type { NavItem } from '@/types';
 
 const adminNavItems: NavItem[] = [
@@ -20,6 +21,12 @@ const adminNavItems: NavItem[] = [
         title: 'Ringkasan',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Pendaftar',
+        href: applicationsIndex(),
+        icon: UsersRound,
+        matchChildren: true,
     },
 ];
 

@@ -38,9 +38,10 @@ Kalau sinyal putus, HP mati, atau peserta pindah ke HP lain, **isian tidak hilan
 - Membuka **detail** pendaftar beserta semua berkasnya.
 - **Mengubah status** pendaftar. Setiap perubahan tercatat (siapa dan kapan).
 - **Menghubungi** pendaftar lewat tombol WhatsApp.
-- **Mengunduh Excel** sesuai filter.
+- **Mengunduh Excel** sesuai filter. NIK tetap utuh 16 digit, nomor WhatsApp tetap diawali 0, dan setiap baris punya link "Buka" ke berkas peserta.
+- Melihat **peringatan otomatis** di halaman detail, misalnya NIK yang tidak cocok dengan tanggal lahir, untuk dicek ulang dengan KTP.
 
-Untuk tahap ini admin **tidak mengubah isi data peserta**. Admin hanya mengubah status.
+Untuk tahap ini admin **tidak mengubah isi data peserta**. Admin hanya mengubah status. Pendaftar yang belum menekan "Kirim" tidak bisa dikirimkan oleh admin; mereka diingatkan lewat WhatsApp.
 
 ## Keamanan data
 

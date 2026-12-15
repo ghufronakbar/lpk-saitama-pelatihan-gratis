@@ -20,6 +20,19 @@
 - PhpSpreadsheet memakai memori kira-kira 1 KB per sel. 5.000 baris × 40 kolom = 200.000 sel, atau sekitar 200 MB di kasus terburuk. Angka ini masih dalam `memory_limit=256M`, tetapi mepet.
 - Pada ≤ 3.000 baris (sekitar 120 MB) export sinkron aman dalam `max_execution_time=60`.
 
+### Hasil ukur (Fase 5)
+
+Diukur dengan `ApplicationsExport` versi final (38 kolom, 5 tautan berkas per baris), 5.000 pendaftar, PHP 8.4, Apple M2, SQLite in-memory:
+
+| Versi | Waktu | Tambahan memori | Ukuran file |
+|---|---|---|---|
+| Gaya diterapkan per sel (garis bawah tiap link + rata atas untuk seluruh rentang) | 15,9 detik | 153 MB | ±1 MB |
+| Gaya per rentang + gaya default workbook (versi yang dipakai) | **4,6 detik** | **139 MB** | ±0,9 MB |
+
+- Penyebab lambat bukan auto-size kolom (tanpa auto-size hanya turun ke 15,0 detik), melainkan pengaturan gaya sel satu per satu di PhpSpreadsheet. Pelajaran: atur gaya per rentang atau lewat gaya default, jangan di dalam loop per sel.
+- Hosting bersama bisa 2–4× lebih lambat dari laptop pengembang, jadi perkiraan export 5.000 baris di cPanel sekitar 10–20 detik. Masih jauh di bawah `max_execution_time=60`.
+- Memori ±140 MB ditambah Laravel (±30 MB) masih di bawah `memory_limit=256M`. Karena itu batas `ApplicationsExport::MAX_ROWS` tetap 5.000. Di atasnya admin diminta mempersempit rentang tanggal.
+
 ## Keputusan
 
 **`maatwebsite/excel` 3.1** (K-14), dengan alasan:

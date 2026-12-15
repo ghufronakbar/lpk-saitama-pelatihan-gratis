@@ -1,0 +1,331 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\ApplicationStatus;
+use App\Enums\DocumentType;
+use App\Enums\Education;
+use App\Enums\Gender;
+use App\Enums\UserRole;
+use App\Models\Application;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Database\Factories\ApplicationFactory;
+use Faker\Factory;
+use Faker\Generator;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * 50 pendaftar palsu untuk mencoba dashboard & export di lokal.
+ * Jalankan: php artisan db:seed --class=DemoSeeder
+ *
+ * Semua akun demo memakai email @demo.test. Menjalankan ulang seeder menghapus
+ * akun demo lama (beserta berkasnya) lalu membuat yang baru.
+ */
+class DemoSeeder extends Seeder
+{
+    public const EMAIL_DOMAIN = 'demo.test';
+
+    private const STATUSES = [
+        'draft' => 12,
+        'submitted' => 14,
+        'in_review' => 9,
+        'accepted' => 8,
+        'rejected' => 7,
+    ];
+
+    private Generator $faker;
+
+    private ?int $adminId = null;
+
+    public function run(): void
+    {
+        if (app()->isProduction()) {
+            throw new RuntimeException('DemoSeeder tidak boleh dijalankan di production.');
+        }
+
+        $this->faker = Factory::create('id_ID');
+        $this->faker->seed(20261215);
+        $this->adminId = User::query()->where('role', UserRole::Admin)->value('id');
+
+        $this->deleteOldDemo();
+
+        $index = 0;
+
+        foreach (self::STATUSES as $status => $count) {
+            for ($i = 0; $i < $count; $i++) {
+                $this->createApplicant(ApplicationStatus::from($status), $index++);
+            }
+        }
+
+        $this->command->info('Dibuat 50 pendaftar demo (@'.self::EMAIL_DOMAIN.').');
+    }
+
+    private function deleteOldDemo(): void
+    {
+        $users = User::query()->where('email', 'like', '%@'.self::EMAIL_DOMAIN)->with('application')->get();
+
+        foreach ($users as $user) {
+            if ($user->application !== null) {
+                Storage::disk('local')->deleteDirectory('berkas/'.$user->application->ulid);
+            }
+
+            $user->delete();
+        }
+    }
+
+    private function createApplicant(ApplicationStatus $status, int $index): void
+    {
+        $faker = $this->faker;
+        $gender = $faker->randomElement(Gender::cases());
+        $name = $faker->firstName($gender === Gender::Male ? 'male' : 'female').' '.$faker->lastName();
+        $birthDate = CarbonImmutable::instance($faker->dateTimeBetween('-29 years', '-18 years'))->startOfDay();
+        $sentAt = CarbonImmutable::now()->subMinutes($faker->numberBetween(30, 40 * 24 * 60));
+        $registeredAt = $sentAt->subDays($faker->numberBetween(0, 6))->subMinutes($faker->numberBetween(5, 600));
+
+        $user = User::query()->forceCreate([
+            'name' => $name,
+            'email' => Str::slug($name, '.').'.'.$index.'@'.self::EMAIL_DOMAIN,
+            'phone' => '08'.$faker->unique()->numerify('1#########'),
+            'role' => UserRole::Participant,
+            'password' => Hash::make(Str::random(32)),
+            'created_at' => $registeredAt,
+            'updated_at' => $registeredAt,
+        ]);
+
+        $isDraft = $status === ApplicationStatus::Draft;
+        // Draft berhenti di langkah yang berbeda-beda: 1 (baru isi sebagian), 2, 3 (upload berkas), 4.
+        $step = $isDraft ? [1, 1, 2, 2, 3, 3, 3, 4][$index % 8] : Application::LAST_STEP;
+
+        $application = new Application;
+        $application->forceFill([
+            'user_id' => $user->id,
+            'status' => $status,
+            'current_step' => $step,
+            'created_at' => $registeredAt,
+            'updated_at' => $isDraft ? $registeredAt->addMinutes(20) : $sentAt,
+        ]);
+
+        $application->forceFill($this->personalData($gender, $birthDate, $index));
+
+        if ($step >= 2 && ! ($isDraft && $step === 2)) {
+            $application->forceFill($this->physicalData($index));
+        }
+
+        if ($isDraft && $step === 1) {
+            // Baru mengisi sebagian data pribadi.
+            $application->forceFill(['ktp_address' => null, 'education' => null]);
+        }
+
+        if (! $isDraft) {
+            $application->forceFill([
+                'consent_at' => $sentAt,
+                'submitted_at' => $sentAt,
+                'status_changed_at' => $sentAt,
+                'domicile_address' => $application->domicile_same_as_ktp ? $application->ktp_address : $application->domicile_address,
+            ]);
+        }
+
+        $application->save();
+
+        $documentCount = $isDraft ? ($step >= 3 ? $index % 6 : 0) : count(DocumentType::cases());
+
+        foreach (array_slice(DocumentType::cases(), 0, $documentCount) as $type) {
+            $this->createDocument($application, $type, $name, $index);
+        }
+
+        if (! $isDraft) {
+            $this->createLogs($application, $status, $sentAt, $user->id, $index);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function personalData(Gender $gender, CarbonImmutable $birthDate, int $index): array
+    {
+        $faker = $this->faker;
+        $nik = ApplicationFactory::nikFor($birthDate, $gender);
+
+        // Dua pendaftar dengan NIK yang tidak cocok, untuk mencoba peringatan otomatis.
+        if ($index % 23 === 5) {
+            $nik = substr($nik, 0, 6).'0101'.substr($nik, 10);
+        }
+
+        $sameDomicile = $index % 3 !== 0;
+        $address = $faker->streetAddress().', '.$faker->city();
+
+        return [
+            'nik' => $nik,
+            'birth_place' => $faker->city(),
+            'birth_date' => $birthDate->toDateString(),
+            'ktp_address' => $address,
+            'domicile_same_as_ktp' => $sameDomicile,
+            'domicile_address' => $sameDomicile ? null : $faker->streetAddress().', '.$faker->city(),
+            'gender' => $gender,
+            'education' => $faker->randomElement([
+                Education::Sma, Education::Sma, Education::Smk, Education::Smk, Education::Smk,
+                Education::Smp, Education::D3, Education::S1, Education::D1, Education::Sma,
+            ]),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function physicalData(int $index): array
+    {
+        $faker = $this->faker;
+        $height = $faker->numberBetween(150, 182);
+        $bmi = $index % 17 === 3 ? 33.5 : ($index % 19 === 7 ? 16.2 : $faker->randomFloat(1, 18.5, 26));
+        $eye = $index % 4 === 0;
+
+        $condition = fn (int $mod, string $note) => $index % $mod === 1 ? [true, $note] : [false, null];
+
+        [$scar, $scarNote] = $condition(5, $faker->randomElement(['Tindik telinga (sudah dilepas)', 'Bekas luka jatuh di lutut kiri', 'Tato kecil di lengan kanan']));
+        [$keloid, $keloidNote] = $condition(11, 'Keloid kecil di bahu');
+        [$scoliosis, $scoliosisNote] = $condition(13, 'Kaki O ringan');
+        [$fracture, $fractureNote] = $condition(7, 'Patah tulang tangan kanan tahun 2019, sudah sembuh');
+        [$asthma, $asthmaNote] = $condition(16, 'Asma ringan saat kecil, tidak kambuh lagi');
+
+        return [
+            'height_cm' => $height,
+            'weight_kg' => number_format($bmi * ($height / 100) ** 2, 1, '.', ''),
+            'has_scar_tattoo_piercing' => $scar,
+            'scar_tattoo_piercing_note' => $scarNote,
+            'has_keloid' => $keloid,
+            'keloid_note' => $keloidNote,
+            'has_scoliosis_xo_legs' => $scoliosis,
+            'scoliosis_xo_legs_note' => $scoliosisNote,
+            'has_fracture_history' => $fracture,
+            'fracture_history_note' => $fractureNote,
+            'has_eye_condition' => $eye,
+            'eye_minus' => $eye ? $faker->randomElement(['0.50', '1.00', '1.50', '2.25']) : null,
+            'eye_cylinder' => $eye && $index % 8 === 0 ? '0.50' : null,
+            'eye_plus' => null,
+            'has_serious_disease' => false,
+            'serious_disease_note' => null,
+            'has_asthma_tb' => $asthma,
+            'asthma_tb_note' => $asthmaNote,
+        ];
+    }
+
+    private function createDocument(Application $application, DocumentType $type, string $name, int $index): void
+    {
+        $isPdf = $type === DocumentType::Ijazah && $index % 4 === 0;
+        $extension = $isPdf ? 'pdf' : 'jpg';
+        $path = 'berkas/'.$application->ulid.'/'.$type->value.'-'.Str::lower((string) Str::ulid()).'.'.$extension;
+        $contents = $isPdf
+            ? self::pdf('CONTOH '.Str::upper($type->label()).' - '.Str::upper($name))
+            : self::image($type, $name);
+
+        Storage::disk('local')->put($path, $contents);
+
+        $application->documents()->create([
+            'type' => $type,
+            'path' => $path,
+            'original_name' => Str::slug($type->label()).'.'.$extension,
+            'mime' => $isPdf ? 'application/pdf' : 'image/jpeg',
+            'size_bytes' => strlen($contents),
+        ]);
+    }
+
+    private function createLogs(Application $application, ApplicationStatus $status, CarbonImmutable $sentAt, int $userId, int $index): void
+    {
+        $steps = [[ApplicationStatus::Draft, ApplicationStatus::Submitted, $userId, null]];
+
+        if ($status === ApplicationStatus::InReview || ($index % 2 === 0 && $status !== ApplicationStatus::Submitted)) {
+            $steps[] = [ApplicationStatus::Submitted, ApplicationStatus::InReview, $this->adminId, 'Berkas lengkap, lanjut wawancara.'];
+        }
+
+        if ($status === ApplicationStatus::Accepted || $status === ApplicationStatus::Rejected) {
+            $from = end($steps)[1];
+            $note = $status === ApplicationStatus::Accepted ? null : $this->faker->randomElement([
+                'Usia di luar ketentuan angkatan ini.',
+                'Tidak hadir saat jadwal wawancara.',
+                null,
+            ]);
+            $steps[] = [$from, $status, $this->adminId, $note];
+        }
+
+        $at = $sentAt;
+
+        foreach ($steps as $i => [$from, $to, $by, $note]) {
+            if ($i > 0) {
+                // Admin memproses beberapa jam/hari kemudian, tetapi tidak melewati sekarang.
+                $at = min($at->addHours($this->faker->numberBetween(5, 72)), CarbonImmutable::now());
+            }
+
+            $log = $application->statusLogs()->make(['from_status' => $from, 'to_status' => $to, 'changed_by' => $by, 'note' => $note]);
+            $log->created_at = $at;
+            $log->save();
+        }
+
+        $application->forceFill(['status_changed_at' => $at])->saveQuietly();
+    }
+
+    /** Gambar contoh berlabel (bukan dokumen asli), dibuat dengan GD. */
+    private static function image(DocumentType $type, string $name): string
+    {
+        $isCard = in_array($type, [DocumentType::Ktp, DocumentType::Bpjs], true);
+        [$width, $height] = $isCard ? [300, 190] : [240, 330];
+        $colors = [
+            'ktp' => [190, 214, 240], 'kk' => [214, 234, 214], 'akta' => [246, 236, 200],
+            'bpjs' => [208, 240, 222], 'ijazah' => [236, 222, 246],
+        ][$type->value];
+
+        $canvas = imagecreatetruecolor($width, $height);
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, ...$colors));
+        $ink = (int) imagecolorallocate($canvas, 21, 64, 106);
+        imagerectangle($canvas, 4, 4, $width - 5, $height - 5, $ink);
+        imagestring($canvas, 5, 14, 14, 'CONTOH '.Str::upper($type->label()), $ink);
+        imagestring($canvas, 3, 14, 40, Str::limit(Str::upper($name), 34, ''), $ink);
+        imagestring($canvas, 2, 14, $height - 26, 'Data demo - bukan dokumen asli', $ink);
+
+        for ($line = 0; $line < ($isCard ? 6 : 14); $line++) {
+            imagefilledrectangle($canvas, 14, 66 + $line * 16, $width - 14 - ($line * 23) % 90, 70 + $line * 16, $ink);
+        }
+
+        $scaled = imagescale($canvas, $width * 3, $height * 3, IMG_NEAREST_NEIGHBOUR) ?: $canvas;
+
+        ob_start();
+        imagejpeg($scaled, null, 80);
+
+        return (string) ob_get_clean();
+    }
+
+    /** PDF satu halaman berisi satu baris teks. */
+    private static function pdf(string $text): string
+    {
+        $text = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], Str::ascii($text));
+        $stream = "BT /F1 18 Tf 60 780 Td ({$text}) Tj ET";
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+            '<< /Length '.strlen($stream)." >>\nstream\n{$stream}\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+
+        foreach ($objects as $i => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($i + 1)." 0 obj\n{$object}\nendobj\n";
+        }
+
+        $xref = strlen($pdf);
+        $pdf .= 'xref'."\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
+
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
+        }
+
+        return $pdf.'trailer'."\n<< /Size ".(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF\n";
+    }
+}

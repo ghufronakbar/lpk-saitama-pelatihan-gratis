@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(AdminSeeder::class);
 
-        // DemoSeeder (pendaftar palsu untuk lokal) ditambahkan di Fase 5.
+        // Pendaftar palsu hanya untuk lokal, dijalankan terpisah:
+        // php artisan db:seed --class=DemoSeeder
     }
 }

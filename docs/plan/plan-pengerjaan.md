@@ -112,13 +112,16 @@ Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai seben
 
 ## Fase 5: Dashboard admin → [modul/05-dashboard-admin](../teknis/modul/05-dashboard-admin.md)
 
-- [ ] Layout admin (sidebar) dengan tema LPK
-- [ ] Ringkasan: kartu statistik + grafik harian + komposisi
-- [ ] Daftar pendaftar: tabel server-side, cari, filter (query string), urut, paginasi, tombol WA
-- [ ] Detail: data read-only, peringatan otomatis, galeri berkas (lightbox/PDF), riwayat status
-- [ ] Ubah status (validasi transisi, konfirmasi, log)
-- [ ] `ApplicationsExport` (maatwebsite/excel): kolom sesuai modul, NIK/HP sebagai teks, anti formula injection, header beku + autofilter
-- [ ] `DemoSeeder` 50 pendaftar untuk uji
+- [x] Layout admin (sidebar) dengan tema LPK
+- [x] Ringkasan: kartu statistik + grafik harian + komposisi
+- [x] Daftar pendaftar: tabel server-side, cari, filter (query string), urut, paginasi, tombol WA
+- [x] Detail: data read-only, peringatan otomatis, galeri berkas (lightbox/PDF), riwayat status
+- [x] Ubah status (validasi transisi, konfirmasi, log)
+- [x] `ApplicationsExport` (maatwebsite/excel 3.1.70): kolom sesuai modul, NIK/HP sebagai teks, anti formula injection, header beku + autofilter
+- [x] `DemoSeeder` 50 pendaftar untuk uji
+- [x] Uji di browser dengan data demo (1280 px, 375 px, mode gelap): grafik + tooltip, cari `+62 …`, filter multi-pendidikan, link export membawa filter, lightbox, PDF, ubah status sampai toast dan riwayat
+- [x] Isi file export diperiksa otomatis (tes membaca ulang `.xlsx`): NIK 16 digit dan nomor `08…` bertipe teks, header beku, autofilter
+- [ ] Buka file export di Microsoft Excel dan Google Sheets → Fase 7 (UAT bersama tim LPK, di komputer yang dipakai sehari-hari). Di mesin pengembang belum ada Excel/LibreOffice
 
 **Selesai jika:** tes modul admin hijau, dan file Excel dibuka di Excel/LibreOffice/Google Sheets dengan NIK utuh 16 digit dan nomor diawali 0.
 

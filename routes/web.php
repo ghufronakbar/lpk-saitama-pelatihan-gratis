@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\ApplicationController;
+use App\Http\Controllers\Admin\ApplicationDocumentController;
+use App\Http\Controllers\Admin\ApplicationExportController;
+use App\Http\Controllers\Admin\ApplicationStatusController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Participant\DocumentController;
 use App\Http\Controllers\Participant\DraftController;
 use App\Http\Controllers\Participant\FormController;
@@ -24,9 +29,17 @@ Route::middleware(['auth', 'role:participant'])->group(function () {
     Route::delete('form/berkas/{type}', [DocumentController::class, 'destroy'])->middleware('throttle:uploads')->name('form.documents.destroy');
 });
 
-// Area admin — /dashboard/** (Fase 5).
-Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+// Area admin — /dashboard/** (docs/teknis/modul/05-dashboard-admin.md).
+Route::middleware(['auth', 'role:admin'])->prefix('dashboard')->group(function () {
+    Route::get('/', DashboardController::class)->name('dashboard');
+
+    Route::name('dashboard.applications.')->prefix('pendaftar')->group(function () {
+        Route::get('/', [ApplicationController::class, 'index'])->name('index');
+        Route::get('export', ApplicationExportController::class)->middleware('throttle:10,1')->name('export');
+        Route::get('{application}', [ApplicationController::class, 'show'])->name('show');
+        Route::patch('{application}/status', ApplicationStatusController::class)->name('status');
+        Route::get('{application}/berkas/{type}', ApplicationDocumentController::class)->name('documents.show');
+    });
 });
 
 require __DIR__.'/settings.php';
