@@ -73,8 +73,8 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 ### Publik
 | Method | Path | Fungsi |
 |---|---|---|
-| GET | `/` | Landing page |
-| GET/POST | `/register` | Buat akun peserta |
+| GET | `/` | Landing page. `?ref=KODE` menyimpan kode referral di session (berlaku di semua halaman GET) |
+| GET/POST | `/register` | Buat akun peserta, dengan kode referral opsional |
 | GET/POST | `/login` | Masuk dengan email atau nomor HP |
 | POST | `/logout` | Keluar |
 | GET/POST | `/forgot-password`, `/reset-password/{token}` | Reset password via email (Fortify) |
@@ -102,8 +102,11 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 | GET | `/dashboard/pendaftar/{ulid}` | Detail pendaftar dan pratinjau berkas |
 | PATCH | `/dashboard/pendaftar/{ulid}/status` | Ubah status (dicatat di log) |
 | GET | `/dashboard/pendaftar/{ulid}/berkas/{type}` | Lihat atau unduh berkas (`?download=1`) |
+| PATCH | `/dashboard/pendaftar/{ulid}/referral` | Ubah referral pendaftar |
+| GET/POST | `/dashboard/referral` | Daftar dan tambah referral |
+| PUT/DELETE | `/dashboard/referral/{id}` | Ubah atau hapus referral (hapus hanya jika belum dipakai) |
 
-Nama route dan rinciannya ada di [modul/05](modul/05-dashboard-admin.md#route).
+Nama route dan rinciannya ada di [modul/05](modul/05-dashboard-admin.md#route) dan [modul/06](modul/06-referral.md).
 
 ## Struktur kode
 
@@ -120,10 +123,11 @@ app/
                               DocumentController, RegionController
       Admin/                  DashboardController, ApplicationController (index/show),
                               ApplicationStatusController, ApplicationDocumentController,
-                              ApplicationExportController
-    Middleware/               EnsureRole
-    Requests/                 Admin/UpdateStatusRequest
-  Models/                     User, Application, ApplicationDocument, ApplicationStatusLog
+                              ApplicationExportController, ApplicationReferralController,
+                              ReferralController
+    Middleware/               EnsureRole, CaptureReferralCode (?ref= ke session)
+    Requests/                 Admin/UpdateStatusRequest, Admin/ReferralRequest
+  Models/                     User, Application, ApplicationDocument, ApplicationStatusLog, Referral
   Policies/                   ApplicationPolicy (juga dipakai untuk berkas)
   Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
   Presenters/                 ApplicationPresenter (Application → props Inertia),
@@ -131,7 +135,8 @@ app/
   Support/                    PhoneNumber, Sanitizer, NikInspector,
                               ApplicationInput (rapikan input), ApplicationRules (validasi longgar/ketat),
                               ApplicationFilters (cari/filter/urut untuk tabel dan export),
-                              Region (data wilayah + format nama), AddressFormatter
+                              Region (data wilayah + format nama), AddressFormatter,
+                              ReferralCode (format kode referral)
   Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan)
 database/
   migrations/                 (termasuk 4 migrasi wilayah Laravolt 2016_08_03_*)
@@ -146,19 +151,21 @@ resources/js/
     landing/index.tsx, privacy.tsx
     auth/login.tsx, register.tsx, ...
     form/index.tsx            (stepper + 4 langkah + ruang tunggu)
-    admin/dashboard.tsx, admin/applications/index.tsx, admin/applications/show.tsx
+    admin/dashboard.tsx, admin/applications/index.tsx, admin/applications/show.tsx,
+    admin/referrals/index.tsx
   components/form/            Stepper, StepPersonal, StepPhysical, StepDocuments, StepReview,
                               ApplicationSummary, WaitingRoom, YesNoField, EyeField, BirthDateField,
                               AutosaveIndicator, DocumentUploader, AddressFields, RegionCombobox
   components/admin/           StatusBadge, DailyChart, BarList, ApplicationFilters, Pagination,
-                              DocumentGallery (lightbox), StatusPanel, StatusHistory
+                              DocumentGallery (lightbox), StatusPanel, StatusHistory,
+                              ReferralDialog, ReferralPanel
   hooks/use-autosave.ts
   lib/phone.ts, lib/nik.ts    (cermin aturan server, untuk UX)
   lib/application-form.ts     (daftar field per langkah, pertanyaan kondisi fisik)
   lib/documents.ts            (kompres foto, upload XHR dengan progress, hapus)
   lib/regions.ts              (ambil daftar wilayah + cache di memori)
   lib/chart.ts                (tick sumbu Y, persentase)
-tests/Feature/                Auth, Form, Admin (akses, ringkasan, daftar, detail, status, export)
+tests/Feature/                Auth, Form, Admin (akses, ringkasan, daftar, detail, status, export, referral)
 ```
 
 ## Alur utama

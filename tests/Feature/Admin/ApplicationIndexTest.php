@@ -102,7 +102,7 @@ test('nilai filter yang tidak dikenal diabaikan', function () {
     applicant('Budi');
 
     $this->actingAs(User::factory()->admin()->create())
-        ->get('/dashboard/pendaftar?status=hapus&pendidikan[]=smk&pendidikan[]=sd&pendidikan[]=x&jk=Z&dari=2026-13-45&urut=id;drop&q[]=a')
+        ->get('/dashboard/pendaftar?status=hapus&pendidikan[]=smk&pendidikan[]=sd&pendidikan[]=x&jk=Z&dari=2026-13-45&urut=id;drop&q[]=a&referral=1%20or%201')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('filters', [
@@ -114,6 +114,7 @@ test('nilai filter yang tidak dikenal diabaikan', function () {
                 'dari' => '',
                 'sampai' => '',
                 'urut' => 'terbaru',
+                'referral' => '',
             ])
             ->where('filtered', true));
 });
@@ -129,6 +130,6 @@ test('paginasi 25 per halaman dan membawa filter ke link halaman berikutnya', fu
             ->where('applications.last_page', 2)
             ->where('applications.next_page_url', fn (string $url) => str_contains(urldecode($url), 'pendidikan[0]=smk') && str_contains($url, 'page=2'))
             ->has('applications.data.0', fn (Assert $row) => $row
-                ->hasAll(['id', 'reference', 'name', 'phone', 'whatsapp_url', 'education', 'gender', 'age', 'status', 'status_label', 'submitted_at', 'created_at'])
+                ->hasAll(['id', 'reference', 'name', 'phone', 'whatsapp_url', 'education', 'gender', 'age', 'status', 'status_label', 'submitted_at', 'created_at', 'referral_code'])
                 ->where('whatsapp_url', fn (string $url) => str_starts_with($url, 'https://wa.me/628'))));
 });

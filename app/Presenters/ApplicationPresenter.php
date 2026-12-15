@@ -22,7 +22,7 @@ final class ApplicationPresenter
      */
     public static function page(Application $application): array
     {
-        $application->loadMissing(['documents', ...Application::REGION_RELATIONS]);
+        $application->loadMissing(['user.referral', 'documents', ...Application::REGION_RELATIONS]);
 
         return [
             'application' => [
@@ -43,15 +43,20 @@ final class ApplicationPresenter
      * Pilihan dropdown + nama wilayah yang sudah dipilih (kode → nama), supaya
      * dropdown alamat dan ringkasan langsung tampil tanpa menunggu daftar wilayah.
      *
-     * @return array{education: list<array{value: string, label: string}>, gender: list<array{value: string, label: string}>, regionNames: object}
+     * Referral akun ikut di sini karena ditampilkan read-only di Data akun & ringkasan (K-36).
+     *
+     * @return array{education: list<array{value: string, label: string}>, gender: list<array{value: string, label: string}>, regionNames: object, referral: array{id: int, name: string, code: string, is_active: bool}|null}
      */
     public static function options(Application $application): array
     {
+        $application->loadMissing('user.referral');
+
         return [
             'education' => Education::options(),
             'gender' => Gender::options(),
             // Objek, bukan array: kosong tetap {} di JSON.
             'regionNames' => (object) self::regionNames($application),
+            'referral' => $application->user->referral?->summary(),
         ];
     }
 

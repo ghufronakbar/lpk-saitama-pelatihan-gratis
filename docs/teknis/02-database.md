@@ -11,6 +11,7 @@ erDiagram
     applications ||--o{ application_status_logs : "riwayat status"
     users ||--o{ application_status_logs : "diubah oleh (admin)"
     indonesia_villages ||--o{ applications : "desa KTP / domisili (kode)"
+    referrals |o--o{ users : "referral akun (opsional)"
 
     users {
         bigint id PK
@@ -19,8 +20,16 @@ erDiagram
         string phone UK "format 08…"
         string password
         enum role "admin|participant"
+        bigint referral_id FK "nullable"
         timestamp email_verified_at "nullable"
         string remember_token
+        timestamps
+    }
+    referrals {
+        bigint id PK
+        string name "maks. 100"
+        string code UK "A-Z0-9, 3-20, huruf besar"
+        boolean is_active "default true"
         timestamps
     }
     applications {
@@ -96,7 +105,14 @@ erDiagram
 ### `users`
 - Tabel bawaan Laravel, ditambah `phone` (unique) dan `role` (default `participant`).
 - `email` disimpan lowercase dan `phone` disimpan dalam format `08…`. Karena sudah dinormalisasi, index unique cukup untuk mencegah duplikat (lihat [riset/04](../riset/04-normalisasi-validasi-data.md)).
+- `referral_id` (nullable, FK ke `referrals`, `restrictOnDelete`): referral yang dipakai saat register (K-34). Tidak termasuk `$fillable`, hanya diisi oleh `CreateNewUser`, aksi admin, dan seeder.
 - Tabel `sessions`, `password_reset_tokens`, `cache`, dan `jobs` bawaan Laravel tetap dipakai (session dan cache memakai driver `database`).
+
+### `referrals`
+- Dikelola admin di `/dashboard/referral` ([modul 6](modul/06-referral.md)). Migrasi: `2026_12_15_160000_create_referrals_table` (sekaligus menambah `users.referral_id`).
+- `code` unik, disimpan huruf besar tanpa spasi (`App\Support\ReferralCode`). Karena sudah dinormalisasi, index unique cukup untuk mencegah duplikat beda huruf.
+- `is_active = false`: kode ditolak saat register, akun yang sudah tercatat tetap terhubung.
+- Referral yang masih dipakai akun tidak bisa dihapus (dicek di controller, dan dijaga foreign key `restrict`).
 
 ### `applications`
 - Satu baris per peserta. Dibuat saat peserta **pertama kali membuka `/form`** (`User::ensureApplication()`, `firstOrCreate`) dengan `status = draft` dan `current_step = 1`. Admin tidak pernah punya baris ini.
@@ -168,4 +184,5 @@ Tabel `indonesia_provinces`, `indonesia_cities`, `indonesia_districts`, dan `ind
 - `DatabaseSeeder` mengisi data wilayah Laravolt (`Laravolt\Indonesia\Seeds\DatabaseSeeder`, upsert, aman diulang), lalu `AdminSeeder`.
 - `AdminSeeder` membuat 1 admin dari `.env`: `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD`. Seeder menolak jalan di production jika `ADMIN_PASSWORD` kosong atau kurang dari 12 karakter.
 - `DemoSeeder` membuat 50 peserta palsu (`@demo.test`) dengan berbagai status, berkas contoh, dan riwayat status, untuk mencoba dashboard dan export. Alamatnya dipilih acak dari data wilayah (±70% Jawa Tengah), jadi **data wilayah harus sudah di-seed**. Jika belum, seeder berhenti dengan pesan yang menyebut `php artisan laravolt:indonesia:seed`. Dijalankan terpisah (`php artisan db:seed --class=DemoSeeder`), bisa diulang, dan menolak berjalan di production.
+- `DemoSeeder` juga membuat 5 referral demo (kode `DEMO…`, satu nonaktif) dan memasangnya ke 40 dari 50 pendaftar demo. Referral demo dipakai ulang saat seeder diulang (tidak dobel). Production tidak punya referral bawaan: admin membuatnya sendiri.
 - `RegionSampleSeeder` hanya untuk tes: 2 provinsi (Jawa Tengah, DIY), 2 kab/kota, 2 kecamatan, dan 3 desa. Dijalankan sebelum setiap tes Feature (`tests/Pest.php`), sehingga tes tidak perlu memuat 84 ribu baris. Rincian di [modul/05](modul/05-dashboard-admin.md#data-demo-demoseeder).

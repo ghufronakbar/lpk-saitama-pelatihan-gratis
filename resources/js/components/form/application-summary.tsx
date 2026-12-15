@@ -99,6 +99,14 @@ export default function ApplicationSummary({
                     value={formatPhone(user.phone ?? '')}
                 />
                 <Row label="Email" value={user.email} />
+                <Row
+                    label="Kode referral"
+                    value={
+                        options.referral
+                            ? `${options.referral.code} (${options.referral.name})`
+                            : 'Tidak ada'
+                    }
+                />
                 <Row label="NIK" value={data.nik} mono />
                 <Row
                     label="Tempat, tanggal lahir"
@@ -251,7 +259,7 @@ function Section({
                     </Button>
                 )}
             </header>
-            <dl className="divide-y px-4">{children}</dl>
+            <dl className="@container divide-y px-4">{children}</dl>
         </section>
     );
 }
@@ -270,7 +278,7 @@ function Row({
     return (
         <div
             className={cn(
-                'grid gap-0.5 py-2 text-sm sm:grid-cols-[12rem_1fr] sm:gap-4',
+                'grid gap-0.5 py-2 text-sm @lg:grid-cols-[12rem_minmax(0,1fr)] @lg:gap-4',
                 highlight &&
                     '-mx-4 bg-sun-100/70 px-4 font-medium dark:bg-sun-400/10',
             )}

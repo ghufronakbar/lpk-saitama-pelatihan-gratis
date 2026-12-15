@@ -30,6 +30,9 @@ final class ApplicationFilters
 
     public const PER_PAGE = 25;
 
+    /** Filter referral: pendaftar yang mendaftar tanpa kode. */
+    public const REFERRAL_NONE = 'tanpa';
+
     /**
      * @param  list<Education>  $education
      */
@@ -41,6 +44,8 @@ final class ApplicationFilters
         public readonly ?CarbonImmutable $from = null,
         public readonly ?CarbonImmutable $until = null,
         public readonly string $sort = 'terbaru',
+        /** '' = semua, REFERRAL_NONE, atau ID referral. */
+        public readonly string $referral = '',
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -62,6 +67,7 @@ final class ApplicationFilters
         }
 
         $sort = self::string($request, 'urut');
+        $referral = self::string($request, 'referral');
 
         return new self(
             search: Str::limit(Str::squish(self::string($request, 'q')), 100, ''),
@@ -71,6 +77,7 @@ final class ApplicationFilters
             from: $from,
             until: $until,
             sort: in_array($sort, self::SORTS, true) ? $sort : 'terbaru',
+            referral: $referral === self::REFERRAL_NONE || preg_match('/^[1-9]\d{0,9}$/', $referral) === 1 ? $referral : '',
         );
     }
 
@@ -99,6 +106,12 @@ final class ApplicationFilters
         if ($this->gender !== null) {
             $query->where('applications.gender', $this->gender->value);
         }
+
+        match ($this->referral) {
+            '' => null,
+            self::REFERRAL_NONE => $query->whereNull('users.referral_id'),
+            default => $query->where('users.referral_id', (int) $this->referral),
+        };
 
         if ($this->from !== null) {
             $query->where('applications.submitted_at', '>=', $this->from->startOfDay());
@@ -138,6 +151,7 @@ final class ApplicationFilters
             'dari' => $this->from?->toDateString() ?? '',
             'sampai' => $this->until?->toDateString() ?? '',
             'urut' => $this->sort,
+            'referral' => $this->referral,
         ];
     }
 
@@ -149,7 +163,8 @@ final class ApplicationFilters
             || $this->education !== []
             || $this->gender !== null
             || $this->from !== null
-            || $this->until !== null;
+            || $this->until !== null
+            || $this->referral !== '';
     }
 
     /**

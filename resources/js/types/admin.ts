@@ -4,6 +4,7 @@ import type {
     DocumentSlot,
     FormOptions,
     Option,
+    ReferralSummary,
 } from './form';
 
 /** Satu baris tabel pendaftar, sesuai AdminApplicationPresenter::row (PHP). */
@@ -20,6 +21,7 @@ export type ApplicationRow = {
     status_label: string;
     submitted_at: string | null;
     created_at: string | null;
+    referral_code: string | null;
 };
 
 /** Paginator Laravel (LengthAwarePaginator::toArray). */
@@ -45,12 +47,15 @@ export type ApplicationFilterValues = {
     dari: string;
     sampai: string;
     urut: string;
+    /** '' = semua, 'tanpa' = tanpa referral, selain itu ID referral. */
+    referral: string;
 };
 
 export type ApplicationFilterOptions = {
     status: Option[];
     education: Option[];
     gender: Option[];
+    referral: Option[];
 };
 
 export type DashboardStats = {
@@ -104,4 +109,22 @@ export type AdminApplicationDetail = {
     warnings: string[];
     transitions: Option[];
     logs: StatusLog[];
+    /** Semua referral (termasuk nonaktif) untuk dropdown ubah referral. */
+    referrals: ReferralSummary[];
 };
+
+export type ReferralCounts = {
+    /** Akun peserta yang memakai referral ini. */
+    users_count: number;
+    /** Yang sudah mengirim formulir (status selain draft). */
+    submitted_count: number;
+    accepted_count: number;
+};
+
+/** Satu baris halaman Referral, sesuai ReferralController::index (PHP). */
+export type ReferralRow = ReferralSummary &
+    ReferralCounts & {
+        /** Tautan untuk dibagikan: /?ref=KODE */
+        link: string;
+        created_at: string | null;
+    };

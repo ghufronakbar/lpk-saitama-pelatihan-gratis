@@ -1,8 +1,12 @@
 <?php
 
+use App\Actions\Fortify\CreateNewUser;
 use App\Enums\UserRole;
+use App\Models\Referral;
 use App\Models\User;
+use App\Support\ReferralCode;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
 
 function registrationData(array $overrides = []): array
 {
@@ -99,4 +103,81 @@ test('register dibatasi 5 kali per menit per IP', function () {
         ->assertSessionHasErrors('email');
 
     $this->assertGuest();
+});
+
+test('peserta tidak bisa mengisi referral_id langsung', function () {
+    $referral = Referral::factory()->create();
+
+    $this->post(route('register.store'), registrationData(['referral_id' => $referral->id]));
+
+    expect(User::first()->referral_id)->toBeNull();
+});
+
+// Referral (K-34 s.d. K-36, docs/teknis/modul/06-referral.md).
+
+test('kode referral opsional: kosong berarti tanpa referral', function (?string $code) {
+    $this->post(route('register.store'), registrationData(['referral_code' => $code]))
+        ->assertSessionHasNoErrors();
+
+    expect(User::first()->referral_id)->toBeNull();
+})->with(['kosong' => [''], 'spasi' => ['   '], 'tidak dikirim' => [null]]);
+
+test('kode referral yang valid mencatat referral, huruf kecil dan spasi dirapikan', function () {
+    $referral = Referral::factory()->create(['code' => 'BUDI01']);
+
+    $this->post(route('register.store'), registrationData(['referral_code' => ' budi 01 ']))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/form');
+
+    expect(User::first()->referral_id)->toBe($referral->id);
+});
+
+test('kode referral salah atau nonaktif ditolak, akun tidak dibuat', function (string $code) {
+    Referral::factory()->create(['code' => 'BUDI01']);
+    Referral::factory()->inactive()->create(['code' => 'LAMA01']);
+
+    $this->post(route('register.store'), registrationData(['referral_code' => $code]))
+        ->assertSessionHasErrors(['referral_code' => CreateNewUser::REFERRAL_INVALID]);
+
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
+})->with([
+    'tidak ada' => ['BUDI02'],
+    'nonaktif' => ['LAMA01'],
+    'karakter aneh' => ["BUDI01' OR 1=1"],
+    'terlalu panjang' => [str_repeat('A', 21)],
+]);
+
+test('tautan referral mengisi kode di halaman register, juga setelah lewat landing page', function () {
+    $this->get('/?ref=budi01')->assertOk();
+
+    $this->get(route('register'))
+        ->assertInertia(fn (Assert $page) => $page->component('auth/register')->where('referralCode', 'BUDI01'));
+
+    // Tautan langsung ke /register menimpa kode sebelumnya.
+    $this->get(route('register', ['ref' => 'siti02']))
+        ->assertInertia(fn (Assert $page) => $page->where('referralCode', 'SITI02'));
+});
+
+test('tanpa tautan atau dengan kode berbentuk tidak valid, kolom referral kosong', function () {
+    $this->get(route('register'))
+        ->assertInertia(fn (Assert $page) => $page->where('referralCode', ''));
+
+    $this->get(route('register', ['ref' => '<script>']))
+        ->assertInertia(fn (Assert $page) => $page->where('referralCode', ''));
+});
+
+test('kode dari tautan dilupakan setelah akun dibuat', function () {
+    Referral::factory()->create(['code' => 'BUDI01']);
+
+    $this->get('/?ref=BUDI01');
+    $this->post(route('register.store'), registrationData(['referral_code' => 'BUDI01']))->assertSessionHasNoErrors();
+
+    expect(session()->has(ReferralCode::SESSION_KEY))->toBeFalse();
+});
+
+test('user yang sudah login tidak menyimpan kode dari tautan', function () {
+    $this->actingAs(User::factory()->create())->get('/?ref=BUDI01');
+
+    expect(session()->has(ReferralCode::SESSION_KEY))->toBeFalse();
 });

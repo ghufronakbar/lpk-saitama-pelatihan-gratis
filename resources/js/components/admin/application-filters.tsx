@@ -22,6 +22,7 @@ export const DEFAULT_FILTERS: ApplicationFilterValues = {
     dari: '',
     sampai: '',
     urut: 'terbaru',
+    referral: '',
 };
 
 const SORTS = [
@@ -193,6 +194,22 @@ export default function ApplicationFilters({
                     >
                         <option value="">Semua</option>
                         {options.gender.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Labeled>
+
+                <Labeled label="Referral">
+                    <NativeSelect
+                        value={values.referral}
+                        onChange={(event) =>
+                            onChange({ referral: event.target.value })
+                        }
+                        className={cn(selectClass, 'sm:max-w-56')}
+                    >
+                        {options.referral.map((option) => (
                             <option key={option.value} value={option.value}>
                                 {option.label}
                             </option>

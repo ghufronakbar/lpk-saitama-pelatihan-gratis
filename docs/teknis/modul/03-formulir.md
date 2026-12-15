@@ -23,6 +23,7 @@ Syarat utama dari Overview:
 | Nama lengkap | teks, **read-only** | — | Dari `users.name` |
 | Nomor WhatsApp | teks, **read-only** | — | Dari `users.phone` |
 | Email | teks, **read-only** | — | Dari `users.email` |
+| Kode referral | teks, **read-only** | — | Dari `users.referral_id`, tampil "KODE (Nama)" atau "Tidak ada" (K-36). Dikirim sebagai `options.referral` |
 | NIK | teks numerik (`inputmode="numeric"`), selain angka langsung dibuang, penghitung `n/16` | wajib, tepat 16 digit, belum dipakai pendaftaran terkirim (K-23) | Peringatan lunak jika tidak cocok dengan tanggal lahir/jenis kelamin (K-18), dihitung langsung di browser (`lib/nik.ts`) |
 | Tempat lahir | teks | wajib, maks. 100, hanya huruf dan `. , ' ( ) -` | Trim, spasi ganda jadi satu |
 | Tanggal lahir | 3 pilihan: tanggal, bulan (nama bulan), tahun (K-24) | wajib, format `Y-m-d`, setelah 1940, sebelum hari ini | Usia ditampilkan di bawah field. Batas usia menunggu Q-01 |
@@ -32,7 +33,7 @@ Syarat utama dari Overview:
 | Alamat sesuai KTP | 4 dropdown wilayah + RT + RW + detail (lihat di bawah) | semua wajib | K-29 |
 | Alamat domisili | checkbox "Sama dengan alamat KTP", lalu isian yang sama seperti alamat KTP jika tidak dicentang | wajib jika checkbox tidak dicentang | Jika dicentang, seluruh bagian alamat KTP disalin ke domisili saat kirim |
 
-Di atas field read-only ada info kecil: "Data akun tidak bisa diubah. Jika ada yang salah, hubungi admin."
+Di bawah field read-only ada info kecil: "Data akun dan kode referral diisi saat membuat akun dan tidak bisa diubah di sini. Jika ada yang salah, hubungi admin." Admin bisa mengubah referral dari detail pendaftar (K-37).
 
 ### Alamat (KTP dan domisili)
 
@@ -169,7 +170,7 @@ Strategi: **last write wins per field**. Karena autosave hanya mengirim field ya
 | `pages/form/index.tsx` | Memilih `FormWizard` (draft) atau `WaitingRoom` (sudah dikirim). `FormWizard` memegang state isian, langkah aktif, error, dan autosave |
 | `Stepper` | Indikator 4 langkah, aman di layar 360 px. Langkah yang sudah terbuka bisa diklik |
 | `StepPersonal`, `StepPhysical`, `StepDocuments`, `StepReview` | Isi tiap langkah |
-| `ApplicationSummary` | Ringkasan read-only (langkah 4 dengan tombol "Ubah", ruang tunggu tanpa tombol) |
+| `ApplicationSummary` | Ringkasan read-only (langkah 4 dengan tombol "Ubah", ruang tunggu tanpa tombol). Termasuk baris "Kode referral". Label dan nilai berdampingan jika kotaknya ≥ 32rem (container query `@lg`), selain itu label di atas nilai, supaya email panjang tidak melebarkan kolom di dashboard 1024 px |
 | `YesNoField` | Segmented Ya/Tidak + kolom keterangan jika "Ya" |
 | `EyeField` | Toggle + 3 input angka (minus, silinder, plus) |
 | `BirthDateField` | 3 select native: tanggal, bulan, tahun |

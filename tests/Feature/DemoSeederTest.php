@@ -3,6 +3,7 @@
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
+use App\Models\Referral;
 use App\Models\User;
 use App\Presenters\ApplicationPresenter;
 use App\Support\ApplicationRules;
@@ -20,7 +21,10 @@ test('DemoSeeder membuat 50 pendaftar beserta berkas, dan bisa dijalankan ulang'
 
     expect(User::query()->where('email', 'like', '%@demo.test')->count())->toBe(50)
         ->and(Application::query()->where('status', ApplicationStatus::Draft)->count())->toBe(12)
-        ->and(Application::query()->where('status', '!=', ApplicationStatus::Draft)->count())->toBe(38);
+        ->and(Application::query()->where('status', '!=', ApplicationStatus::Draft)->count())->toBe(38)
+        // Referral demo dipakai ulang (tidak dobel), sebagian pendaftar tanpa referral.
+        ->and(Referral::query()->where('code', 'like', 'DEMO%')->count())->toBe(5)
+        ->and(User::query()->where('email', 'like', '%@demo.test')->whereNotNull('referral_id')->count())->toBe(40);
 
     // Yang sudah kirim lolos validasi yang sama dengan tombol "Kirim" (termasuk
     // wilayah berjenjang dan nomor BPJS), punya kelima berkas, dan file-nya ada di disk.

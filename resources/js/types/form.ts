@@ -84,11 +84,21 @@ export type DocumentSlot = {
 
 export type Option = { value: string; label: string };
 
+/** Referral ringkas, sesuai Referral::summary (PHP). */
+export type ReferralSummary = {
+    id: number;
+    name: string;
+    code: string;
+    is_active: boolean;
+};
+
 export type FormOptions = {
     education: Option[];
     gender: Option[];
     /** Nama wilayah yang sudah dipilih, kode → nama (mis. "3308" → "Kabupaten Magelang"). */
     regionNames: Record<string, string>;
+    /** Referral akun peserta (diisi saat register, read-only di formulir). */
+    referral: ReferralSummary | null;
 };
 
 export type FormErrors = Partial<Record<string, string>>;

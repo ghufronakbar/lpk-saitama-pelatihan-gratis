@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardList, LayoutGrid, UsersRound } from 'lucide-react';
+import { ClipboardList, Handshake, LayoutGrid, UsersRound } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard, form } from '@/routes';
 import { index as applicationsIndex } from '@/routes/dashboard/applications';
+import { index as referralsIndex } from '@/routes/dashboard/referrals';
 import type { NavItem } from '@/types';
 
 const adminNavItems: NavItem[] = [
@@ -27,6 +28,11 @@ const adminNavItems: NavItem[] = [
         href: applicationsIndex(),
         icon: UsersRound,
         matchChildren: true,
+    },
+    {
+        title: 'Referral',
+        href: referralsIndex(),
+        icon: Handshake,
     },
 ];
 

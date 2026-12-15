@@ -6,6 +6,7 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationStatusLog;
+use App\Models\Referral;
 use App\Support\NikInspector;
 use App\Support\PhoneNumber;
 
@@ -20,7 +21,7 @@ final class AdminApplicationPresenter
     public const BMI_MAX = 30.0;
 
     /**
-     * Satu baris tabel pendaftar. Relasi `user` harus sudah dimuat.
+     * Satu baris tabel pendaftar. Relasi `user.referral` harus sudah dimuat.
      *
      * @return array<string, mixed>
      */
@@ -41,6 +42,7 @@ final class AdminApplicationPresenter
             'status_label' => $application->status->label(),
             'submitted_at' => $application->submitted_at?->toIso8601String(),
             'created_at' => $application->created_at?->toIso8601String(),
+            'referral_code' => $user->referral?->code,
         ];
     }
 
@@ -51,7 +53,7 @@ final class AdminApplicationPresenter
      */
     public static function detail(Application $application): array
     {
-        $application->loadMissing(['user', 'documents', 'statusLogs.changedBy', ...Application::REGION_RELATIONS]);
+        $application->loadMissing(['user.referral', 'documents', 'statusLogs.changedBy', ...Application::REGION_RELATIONS]);
         $user = $application->user;
 
         return [
@@ -103,7 +105,25 @@ final class AdminApplicationPresenter
                     'note' => $log->note,
                 ])
                 ->all(),
+            // Semua referral, termasuk nonaktif: admin boleh memilih yang mana saja (K-37).
+            'referrals' => self::referralChoices(),
         ];
+    }
+
+    /**
+     * Pilihan referral untuk filter & ubah referral. Aktif dulu, lalu nama.
+     *
+     * @return list<array{id: int, name: string, code: string, is_active: bool}>
+     */
+    public static function referralChoices(): array
+    {
+        return array_values(Referral::query()
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Referral $referral) => $referral->summary())
+            ->all());
     }
 
     /**

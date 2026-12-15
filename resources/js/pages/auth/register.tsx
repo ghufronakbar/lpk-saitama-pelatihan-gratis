@@ -12,9 +12,11 @@ import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
+    /** Terisi otomatis dari tautan referral (?ref=KODE). */
+    referralCode: string;
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, referralCode }: Props) {
     return (
         <>
             <Head title="Daftar" />
@@ -120,11 +122,52 @@ export default function Register({ passwordRules }: Props) {
                                 />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="referral_code">
+                                    Kode referral{' '}
+                                    <span className="font-normal text-muted-foreground">
+                                        (opsional)
+                                    </span>
+                                </Label>
+                                <Input
+                                    id="referral_code"
+                                    type="text"
+                                    tabIndex={6}
+                                    autoComplete="off"
+                                    autoCapitalize="characters"
+                                    spellCheck={false}
+                                    maxLength={20}
+                                    name="referral_code"
+                                    defaultValue={referralCode}
+                                    placeholder="Contoh: BUDI01"
+                                    className="font-mono tracking-wider uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
+                                    aria-describedby="referral-hint"
+                                    aria-invalid={
+                                        errors.referral_code ? true : undefined
+                                    }
+                                    onBlur={(event) => {
+                                        event.currentTarget.value =
+                                            event.currentTarget.value
+                                                .replace(/\s+/g, '')
+                                                .toUpperCase();
+                                    }}
+                                />
+                                <p
+                                    id="referral-hint"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    Isi jika kamu mendapat kode dari seseorang
+                                    atau dari LPK Saitama. Kosongkan jika tidak
+                                    punya.
+                                </p>
+                                <InputError message={errors.referral_code} />
+                            </div>
+
                             <Button
                                 type="submit"
                                 size="lg"
                                 className="mt-2 w-full"
-                                tabIndex={6}
+                                tabIndex={7}
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
@@ -134,7 +177,7 @@ export default function Register({ passwordRules }: Props) {
 
                         <div className="text-center text-sm text-muted-foreground">
                             Sudah punya akun?{' '}
-                            <TextLink href={login()} tabIndex={7}>
+                            <TextLink href={login()} tabIndex={8}>
                                 Masuk
                             </TextLink>
                         </div>

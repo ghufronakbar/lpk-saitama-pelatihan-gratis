@@ -23,7 +23,7 @@ class ApplicationController extends Controller
     {
         $filters = ApplicationFilters::fromRequest($request);
 
-        $applications = $filters->apply(Application::query()->with('user'))
+        $applications = $filters->apply(Application::query()->with('user.referral'))
             ->paginate(ApplicationFilters::PER_PAGE)
             ->withQueryString()
             ->through(AdminApplicationPresenter::row(...));
@@ -43,6 +43,14 @@ class ApplicationController extends Controller
                 ],
                 'education' => Education::options(),
                 'gender' => Gender::options(),
+                'referral' => [
+                    ['value' => '', 'label' => 'Semua referral'],
+                    ['value' => ApplicationFilters::REFERRAL_NONE, 'label' => 'Tanpa referral'],
+                    ...array_map(fn (array $referral) => [
+                        'value' => (string) $referral['id'],
+                        'label' => "{$referral['name']} ({$referral['code']})".($referral['is_active'] ? '' : ' · nonaktif'),
+                    ], AdminApplicationPresenter::referralChoices()),
+                ],
             ],
         ]);
     }

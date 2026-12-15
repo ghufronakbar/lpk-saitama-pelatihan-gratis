@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Support\ReferralCode;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Tautan referral (/?ref=KODE atau /register?ref=KODE): kode disimpan di session,
+ * supaya tetap terisi di /register walaupun calon peserta membaca landing page dulu.
+ * Kode tidak dicek ke database di sini; pengecekan hanya saat register (K-36).
+ */
+class CaptureReferralCode
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        if ($request->isMethod('GET') && $request->query->has('ref') && $request->user() === null) {
+            $code = ReferralCode::fromLink($request->query('ref'));
+
+            if ($code !== null) {
+                $request->session()->put(ReferralCode::SESSION_KEY, $code);
+            }
+        }
+
+        return $next($request);
+    }
+}

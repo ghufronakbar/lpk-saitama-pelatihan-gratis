@@ -130,6 +130,9 @@ export default function ApplicationsIndex({
                                         <Th className="hidden sm:table-cell">
                                             Status
                                         </Th>
+                                        <Th className="hidden xl:table-cell">
+                                            Referral
+                                        </Th>
                                         <Th className="hidden lg:table-cell">
                                             Dikirim
                                         </Th>
@@ -214,6 +217,9 @@ function Row({ row }: { row: ApplicationRow }) {
             </td>
             <td className="hidden px-3 py-3 sm:table-cell">
                 <StatusBadge status={row.status} label={row.status_label} />
+            </td>
+            <td className="hidden px-3 py-3 font-mono text-xs tracking-wider xl:table-cell">
+                {row.referral_code ?? <Empty />}
             </td>
             <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground lg:table-cell">
                 {row.submitted_at ? formatDateTimeShort(row.submitted_at) : '—'}

@@ -87,6 +87,8 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
             ['Nama Lengkap', null, null],
             ['Email', null, null],
             ['No. WhatsApp', self::TEXT, null],
+            ['Kode Referral', null, null],
+            ['Nama Referral', null, null],
             ['NIK', self::TEXT, null],
             ['No. BPJS Kesehatan', self::TEXT, null],
             ['Tempat Lahir', null, null],
@@ -117,7 +119,7 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
         ];
     }
 
-    /** Huruf kolom Excel berdasarkan judul, mis. column('NIK') = 'I'. */
+    /** Huruf kolom Excel berdasarkan judul, mis. column('NIK') = 'K'. */
     public static function column(string $heading): string
     {
         $index = array_search($heading, array_column(self::dataColumns(), 0), true);
@@ -138,7 +140,7 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
      */
     public function query(): Builder
     {
-        return $this->filters->apply(Application::query()->with(['user', 'documents', ...Application::REGION_RELATIONS]));
+        return $this->filters->apply(Application::query()->with(['user.referral', 'documents', ...Application::REGION_RELATIONS]));
     }
 
     public function chunkSize(): int
@@ -180,6 +182,8 @@ class ApplicationsExport extends DefaultValueBinder implements FromQuery, Should
             $user->name,
             $user->email,
             $user->phone,
+            $user->referral?->code,
+            $user->referral?->name,
             $application->nik,
             $application->bpjs_number,
             $application->birth_place,

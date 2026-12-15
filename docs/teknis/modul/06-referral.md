@@ -1,0 +1,152 @@
+# Modul 6: Referral
+
+**Status:** selesai (fitur baru setelah Revisi 1). Keputusan: K-34 sampai K-37 di [log keputusan](../../00-keputusan.md).
+
+Kode utama:
+- Backend: `app/Models/Referral.php`, `app/Support/ReferralCode.php`, `app/Http/Middleware/CaptureReferralCode.php`, `app/Actions/Fortify/CreateNewUser.php`, `app/Http/Controllers/Admin/ReferralController.php`, `app/Http/Controllers/Admin/ApplicationReferralController.php`, `app/Http/Requests/Admin/ReferralRequest.php`.
+- Frontend: `resources/js/pages/admin/referrals/index.tsx`, `resources/js/components/admin/referral-dialog.tsx`, `resources/js/components/admin/referral-panel.tsx`, kolom referral di `resources/js/pages/auth/register.tsx`.
+
+## Tujuan
+
+Melacak dari mana seorang pendaftar datang: perekrut, alumni, sekolah, atau kampanye (misalnya Instagram). Admin membuat referral berisi **nama** dan **kode**, lalu membagikan kode atau tautannya. Calon peserta yang mengisi kode saat membuat akun tercatat otomatis di referral itu.
+
+## Alur
+
+```mermaid
+flowchart LR
+    A[Admin membuat referral<br/>nama + kode] --> B["Bagikan kode atau<br/>tautan /?ref=KODE"]
+    B --> C[Calon peserta membuka tautan<br/>kode disimpan di session]
+    C --> D["/register: kolom kode<br/>sudah terisi"]
+    B --> D
+    D -->|kode kosong| E[Akun tanpa referral]
+    D -->|kode valid & aktif| F[Akun tercatat<br/>users.referral_id]
+    D -->|kode salah / nonaktif| G[Ditolak, muncul peringatan<br/>akun tidak dibuat]
+    F --> H["/form: referral tampil<br/>read-only"]
+    F --> I[Dashboard: dihitung per referral,<br/>filter, export, admin bisa mengubah]
+```
+
+## Data
+
+Tabel `referrals` dan kolom `users.referral_id`, lihat [database](../02-database.md#referrals).
+
+- Referral dicatat di **akun**, bukan di pendaftaran (K-34). Akun yang belum menyelesaikan formulir tetap terhitung.
+- Satu akun hanya punya satu referral.
+- `referral_id` **tidak** termasuk `$fillable` di `User`. Nilainya hanya diisi oleh `CreateNewUser` (dari kode), `ApplicationReferralController` (admin), dan seeder.
+
+## Kode referral
+
+`App\Support\ReferralCode`:
+
+| Aturan | Nilai |
+|---|---|
+| Karakter | huruf A–Z dan angka 0–9 saja |
+| Panjang | 3–20 |
+| Penyimpanan | huruf besar, unik |
+| Input peserta/admin | spasi dihapus, huruf kecil dijadikan besar, jadi ` budi 01 ` cocok dengan `BUDI01` |
+
+Di form register dan dialog admin, kolom kode tampil huruf besar (CSS) dan dirapikan saat kolom ditinggalkan. Server tetap merapikan ulang.
+
+## Register (`/register`)
+
+Kolom **Kode referral (opsional)** ada setelah konfirmasi kata sandi (K-35).
+
+| Isian | Hasil |
+|---|---|
+| Kosong (atau hanya spasi) | Akun dibuat tanpa referral |
+| Kode yang ada dan aktif | Akun dibuat, `referral_id` diisi |
+| Kode tidak ada, nonaktif, atau berkarakter selain huruf/angka | **Ditolak.** Pesan: "Kode referral tidak ditemukan atau sudah tidak berlaku. Periksa lagi, atau kosongkan jika tidak punya kode." Isian lain tetap ada, peserta tinggal membetulkan atau mengosongkan |
+
+Kode tidak ada dan kode nonaktif memakai **satu pesan yang sama**, jadi form tidak membedakan kode yang pernah ada. Menebak kode juga dibatasi rate limit register (5 per menit per IP).
+
+### Tautan referral
+
+- Format yang dibagikan dari halaman admin: `https://pelatihangratis.ptsaitama.com/?ref=KODE`. Tautan `/register?ref=KODE` juga berlaku.
+- Middleware `CaptureReferralCode` (grup `web`) menyimpan kode ke session (`referral_code`) jika: request `GET`, ada `?ref=`, pengunjung belum login, dan bentuk kodenya valid. Kode **tidak** dicek ke database di sini.
+- Halaman `/register` mengisi kolom kode dari session. Jadi calon peserta boleh membaca landing page dulu, lalu menekan "Daftar", dan kodenya tetap terisi.
+- Kode di session dihapus setelah akun berhasil dibuat.
+- Tautan hanya mengisi awal. Pengecekan tetap terjadi saat tombol "Buat akun" ditekan.
+
+## Formulir peserta (`/form`)
+
+Referral ditampilkan **read-only** (K-36):
+- Langkah 1, kotak "Data akun": "Kode referral: DEMOIG (Instagram LPK Saitama)" atau "Tidak ada".
+- Ringkasan (langkah 4, ruang tunggu): baris "Kode referral".
+
+Data dikirim sebagai `options.referral` (`ApplicationPresenter::options()`), sama dengan yang dipakai dashboard admin. Peserta tidak bisa mengubah referral, termasuk lewat simpan draft (field `referral_id`/`referral_code` di body diabaikan).
+
+Nama referral ikut terlihat oleh peserta, jadi dialog admin memberi catatan "Nama ini juga terlihat oleh peserta yang memakai kodenya."
+
+## Menu Referral admin (`/dashboard/referral`)
+
+| Method | URL | Nama route | Fungsi |
+|---|---|---|---|
+| GET | `/dashboard/referral` | `dashboard.referrals.index` | Daftar referral + hitungan |
+| POST | `/dashboard/referral` | `dashboard.referrals.store` | Tambah |
+| PUT | `/dashboard/referral/{id}` | `dashboard.referrals.update` | Ubah nama, kode, aktif |
+| DELETE | `/dashboard/referral/{id}` | `dashboard.referrals.destroy` | Hapus (hanya jika belum dipakai) |
+
+Tabel:
+
+| Kolom | Isi |
+|---|---|
+| Referral | nama + kode |
+| Status | Aktif / Nonaktif (ikon + label) |
+| Akun | jumlah akun peserta dengan referral ini |
+| Kirim formulir | yang sudah menekan Kirim (status selain draft). Angkanya membuka daftar pendaftar dengan filter `?referral={id}` |
+| Diterima | status `accepted` |
+| Aksi | Salin tautan, Ubah, Hapus |
+
+- Baris terakhir **"Tanpa referral"** menampilkan hitungan peserta tanpa referral sebagai pembanding (angkanya membuka filter `?referral=tanpa`). Akun admin tidak dihitung.
+- Urutan: aktif dulu, lalu nama.
+- **Tambah/Ubah** lewat dialog: Nama (3–100 karakter), Kode (unik, tidak peka huruf besar/kecil), Aktif (checkbox, default dicentang). Saat mengubah kode referral yang sudah dipakai, dialog mengingatkan bahwa kode dan tautan lama tidak berlaku lagi. Akun yang sudah tercatat tetap terhubung karena relasinya memakai ID, bukan kode.
+- **Nonaktif**: kode ditolak saat register. Akun yang sudah tercatat tidak berubah dan tetap terhitung.
+- **Hapus** hanya muncul untuk referral yang belum dipakai satu akun pun, dengan dialog konfirmasi. Jika dipaksa lewat request, server menolak dengan toast "…sudah dipakai N akun, jadi tidak bisa dihapus. Nonaktifkan saja." Foreign key `restrictOnDelete` menjadi pengaman terakhir.
+- **Salin tautan** menyalin `/?ref=KODE` ke clipboard dan menampilkan toast berisi tautannya (jika clipboard ditolak browser, tautan tetap terlihat di toast untuk disalin manual).
+- Di layar < 1280 px tombol aksi hanya berupa ikon (dengan `aria-label` dan `title`). Di HP kolom Status/Kirim/Diterima disembunyikan dan ringkasannya tampil di bawah nama.
+
+## Ubah referral pendaftar (K-37)
+
+`PATCH /dashboard/pendaftar/{ulid}/referral` dengan body `{ referral_id: number | null }`:
+- Izin: `ApplicationPolicy::changeReferral` (admin saja).
+- `referral_id` boleh referral mana pun yang ada, **termasuk yang nonaktif**, atau `null` untuk "Tanpa referral". ID yang tidak ada ditolak ("Referral tidak ditemukan.").
+- Yang diubah adalah `users.referral_id` milik pendaftar, jadi hitungan di halaman Referral, filter, export, dan tampilan peserta ikut berubah.
+- Toast: "Referral diubah menjadi Budi Santoso (BUDI01)." atau "Pendaftar ini sekarang tanpa referral."
+- Perubahan **belum dicatat** di riwayat. Yang tersimpan hanya nilai terakhir.
+
+UI-nya panel **Referral** di kolom kanan detail pendaftar (di bawah panel status): tampilan nama + kode, tombol "Ubah" membuka dropdown dan tombol Simpan/Batal.
+
+## Daftar pendaftar & export
+
+- Filter `referral` di daftar pendaftar: semua / `tanpa` / ID referral. Nilai lain diabaikan (kembali ke semua). Filter ini ikut dipakai export.
+- Kolom "Referral" (kode) di tabel pendaftar pada layar ≥ 1280 px.
+- Export Excel: kolom **Kode Referral** (I) dan **Nama Referral** (J), lihat [modul 5](05-dashboard-admin.md#export-excel).
+
+## Tes
+
+`tests/Feature/Auth/RegistrationTest.php`:
+- kode kosong/spasi/tidak dikirim = tanpa referral;
+- ` budi 01 ` tercatat ke `BUDI01`;
+- kode tidak ada, nonaktif, berkarakter aneh, dan terlalu panjang ditolak tanpa membuat akun;
+- `referral_id` dari request diabaikan;
+- tautan `/?ref=` lalu `/register` mengisi kolom, `/register?ref=` menimpa kode sebelumnya, kode berbentuk tidak valid diabaikan;
+- kode di session dihapus setelah register, dan user yang sudah login tidak menyimpan kode.
+
+`tests/Feature/Admin/ReferralTest.php`:
+- halaman Referral: urutan, tautan, hitungan akun/kirim/diterima per referral dan "Tanpa referral";
+- tambah (kode dirapikan), checkbox tidak dicentang = nonaktif, validasi (nama kosong, kode kosong, duplikat beda huruf, tanda baca, terlalu pendek);
+- ubah nama/kode/aktif, akun tetap terhubung setelah kode diganti;
+- hapus referral yang belum dipakai, tolak hapus yang sudah dipakai;
+- peserta tidak bisa mengelola referral atau mengubah referral (termasuk miliknya sendiri lewat draft);
+- admin mengubah referral pendaftar (ke aktif, nonaktif, tanpa), ID tidak ada ditolak, detail membawa referral + pilihan;
+- filter daftar per referral/tanpa referral, opsi filter;
+- formulir peserta menerima `options.referral`.
+
+`tests/Feature/Admin/ExportTest.php`: kolom kode + nama referral dan filter `referral=tanpa`. `tests/Feature/Admin/AdminAccessTest.php`: `/dashboard/referral` khusus admin. `tests/Feature/DemoSeederTest.php`: 5 referral demo, tidak dobel saat dijalankan ulang.
+
+Uji manual di browser (1024 px, 375 px): tautan `/?ref=demoig` lalu tombol Daftar mengisi `DEMOIG`, kode salah memunculkan peringatan tanpa menghapus isian lain, kode huruf kecil diterima, Data akun di formulir menampilkan referral, tambah referral dengan kode duplikat ditolak di dialog, hapus referral, angka "Kirim formulir" membuka daftar terfilter, ubah referral dari detail pendaftar.
+
+## Backlog
+
+- Catat riwayat perubahan referral oleh admin (siapa, kapan, dari → ke).
+- Grafik/kartu "Referral teratas" di Ringkasan dashboard.
+- Kode QR untuk tautan referral (untuk brosur/pameran).

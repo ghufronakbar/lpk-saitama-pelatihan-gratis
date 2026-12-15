@@ -2,7 +2,7 @@
 
 Asumsi: 1 developer (dibantu Claude Code), hari kerja penuh, konten dan akses dari tim LPK datang tepat waktu.
 
-**Total estimasi: 12–17 hari kerja (± 3–3,5 minggu)**, termasuk Revisi 1.
+**Total estimasi: 13–18 hari kerja (± 3–3,5 minggu)**, termasuk Revisi 1 dan fitur referral.
 
 ## Ringkasan fase
 
@@ -15,7 +15,8 @@ Asumsi: 1 developer (dibantu Claude Code), hari kerja penuh, konten dan akses da
 | 4 | Upload berkas | 1,5–2 hari | 3 |
 | 5 | Dashboard admin + export Excel | 2–3 hari | 3, 4 |
 | R1 | Revisi 1: alamat berjenjang, asal sekolah, nomor BPJS, pendidikan min. SMA | 1 hari | 3, 4, 5 |
-| 6 | QA, keamanan, polish | 1–1,5 hari | 1–5, R1 |
+| R2 | Fitur referral: kode di register, menu Referral admin | 1 hari | 1, 5 |
+| 6 | QA, keamanan, polish | 1–1,5 hari | 1–5, R1, R2 |
 | 7 | Deploy cPanel, UAT, go-live | 1–1,5 hari | 6 + akses cPanel |
 
 ```mermaid
@@ -35,8 +36,9 @@ gantt
     F5 Dashboard & export   :f5, after f4, 3d
     section Revisi
     R1 Alamat, sekolah, BPJS :r1, after f5, 1d
+    R2 Referral             :r2, after r1, 1d
     section Rilis
-    F6 QA & hardening       :f6, after r1, 1d
+    F6 QA & hardening       :f6, after r2, 1d
     F7 Deploy & UAT         :f7, after f6, 2d
 ```
 
@@ -143,6 +145,23 @@ Permintaan pemilik project setelah Fase 5: nomor BPJS wajib, SD/SMP dihapus dari
 - [x] Ukur ulang export 5.000 baris: 6,1 detik, +183 MB (sebelumnya 4,6 detik, +139 MB) → [riset/02](../riset/02-export-excel.md)
 
 **Selesai jika:** semua tes hijau, dan alur daftar → kirim → admin berjalan dengan data wilayah lengkap.
+
+## R2: Fitur referral → [00-keputusan K-34–K-37](../00-keputusan.md), [modul/06](../teknis/modul/06-referral.md)
+
+Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + kode), calon peserta bisa mengisi kode referral (opsional) saat mendaftar, supaya terlihat dari referral mana seseorang mendaftar.
+
+- [x] Tabel `referrals` + kolom `users.referral_id` (FK `restrict`)
+- [x] `/register`: kolom Kode referral opsional. Kosong boleh, kode salah/nonaktif ditolak dengan peringatan, huruf kecil/spasi dirapikan
+- [x] Tautan `/?ref=KODE` mengisi kolom referral otomatis (lewat session)
+- [x] Formulir: referral tampil read-only di Data akun dan ringkasan
+- [x] Menu Referral admin: tambah/ubah/nonaktifkan, hapus jika belum dipakai, salin tautan, hitungan akun/kirim/diterima + "Tanpa referral"
+- [x] Detail pendaftar: admin bisa mengubah referral (termasuk ke nonaktif atau tanpa referral)
+- [x] Daftar pendaftar: filter + kolom referral. Export: kolom Kode Referral dan Nama Referral (50 kolom)
+- [x] `DemoSeeder`: 5 referral demo
+- [x] Uji di browser (1024 px, 375 px): tautan → register, kode salah, data akun di formulir, dialog admin, hapus, filter dari angka, ubah referral di detail
+- [x] Perbaikan tampilan yang ditemukan saat uji: ringkasan data melebar dan menimpa panel status di layar 1024 px (sekarang menyesuaikan lebar kotak)
+
+**Selesai jika:** semua tes hijau, kode referral tercatat dari register sampai export, dan admin bisa mengelola serta mengoreksinya.
 
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 

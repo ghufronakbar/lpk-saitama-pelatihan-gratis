@@ -6,7 +6,7 @@ Website ini menyimpan **data pribadi**: NIK, nomor BPJS Kesehatan, alamat, tangg
 
 ### Autentikasi & sesi
 - [ ] Password di-hash dengan bcrypt (bawaan Laravel), minimal 8 karakter
-- [ ] Rate limit login (5/menit/identitas+IP), register (5/menit/IP), lupa password (bawaan Fortify)
+- [ ] Rate limit login (5/menit/identitas+IP), register (5/menit/IP), lupa password (bawaan Fortify). Limit register juga membatasi percobaan menebak kode referral
 - [ ] Pesan gagal login tidak membedakan "akun tidak ada" dan "password salah"
 - [ ] `SESSION_SECURE_COOKIE=true`, cookie `HttpOnly`, `SameSite=Lax`
 - [ ] Session di-regenerate setelah login (bawaan)
@@ -21,7 +21,9 @@ Website ini menyimpan **data pribadi**: NIK, nomor BPJS Kesehatan, alamat, tangg
 
 ### Input & output
 - [ ] Semua input lewat Form Request + sanitasi (trim, normalisasi)
-- [ ] Mass assignment dijaga dengan `$fillable` eksplisit. `status`, `role`, `submitted_at` **tidak** fillable dari request peserta
+- [ ] Mass assignment dijaga dengan `$fillable` eksplisit. `status`, `role`, `referral_id`, `submitted_at` **tidak** fillable dari request peserta
+- [ ] Kode referral salah dan nonaktif memakai satu pesan yang sama. Tautan `?ref=` hanya disimpan di session setelah lolos cek bentuk (`A-Z0-9`, 3–20), tidak dicek ke database, dan tidak pernah dirender sebagai HTML
+- [ ] Mengelola referral dan mengubah referral pendaftar hanya oleh admin (`role:admin` + `ApplicationPolicy::changeReferral`)
 - [ ] React meng-escape output secara default. **Larang** `dangerouslySetInnerHTML` untuk data pengguna
 - [ ] CSRF: Inertia/axios otomatis mengirim `X-XSRF-TOKEN`
 - [ ] Export Excel: semua string ditulis sebagai tipe teks, dan nilai yang diawali `=`, `+`, `-`, `@`, tab, atau CR diberi *quote prefix* sel untuk mencegah **formula injection** (CSV/Excel injection). Isinya tetap utuh, tanpa tanda `'` yang ikut tersimpan

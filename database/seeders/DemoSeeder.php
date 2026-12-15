@@ -8,6 +8,7 @@ use App\Enums\Education;
 use App\Enums\Gender;
 use App\Enums\UserRole;
 use App\Models\Application;
+use App\Models\Referral;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Factories\ApplicationFactory;
@@ -25,7 +26,7 @@ use Laravolt\Indonesia\Models\Village;
 use RuntimeException;
 
 /**
- * 50 pendaftar palsu untuk mencoba dashboard & export di lokal.
+ * 50 pendaftar palsu (sebagian lewat referral demo DEMO…) untuk mencoba dashboard & export di lokal.
  * Jalankan: php artisan db:seed --class=DemoSeeder
  *
  * Semua akun demo memakai email @demo.test. Menjalankan ulang seeder menghapus
@@ -44,6 +45,26 @@ class DemoSeeder extends Seeder
         'accepted' => 8,
         'rejected' => 7,
     ];
+
+    /**
+     * Referral demo (kode diawali DEMO). Dibuat sekali, dipakai ulang saat seeder dijalankan lagi.
+     * Yang terakhir nonaktif, untuk mencoba tampilan referral nonaktif.
+     *
+     * @var array<string, array{0: string, 1: bool}>
+     */
+    private const REFERRALS = [
+        'DEMOALUMNI' => ['Alumni LPK Saitama', true],
+        'DEMOIG' => ['Instagram LPK Saitama', true],
+        'DEMOSMKN1' => ['SMK Negeri 1 Magelang', true],
+        'DEMOSURYA' => ['Pak Suryanto (perekrut)', true],
+        'DEMOPAMERAN' => ['Pameran Pendidikan 2025', false],
+    ];
+
+    /** Urutan referral per pendaftar (null = tanpa referral), diulang. */
+    private const REFERRAL_PATTERN = [null, 'DEMOALUMNI', 'DEMOIG', 'DEMOSMKN1', null, 'DEMOIG', 'DEMOSURYA', 'DEMOPAMERAN', 'DEMOALUMNI', 'DEMOIG'];
+
+    /** @var array<string, int> kode → id */
+    private array $referralIds = [];
 
     private Generator $faker;
 
@@ -69,6 +90,7 @@ class DemoSeeder extends Seeder
         $this->adminId = User::query()->where('role', UserRole::Admin)->value('id');
 
         $this->deleteOldDemo();
+        $this->createReferrals();
 
         $index = 0;
 
@@ -94,6 +116,14 @@ class DemoSeeder extends Seeder
         }
     }
 
+    private function createReferrals(): void
+    {
+        foreach (self::REFERRALS as $code => [$name, $active]) {
+            $referral = Referral::query()->firstOrCreate(['code' => $code], ['name' => $name, 'is_active' => $active]);
+            $this->referralIds[$code] = $referral->id;
+        }
+    }
+
     private function createApplicant(ApplicationStatus $status, int $index): void
     {
         $faker = $this->faker;
@@ -108,6 +138,7 @@ class DemoSeeder extends Seeder
             'email' => Str::slug($name, '.').'.'.$index.'@'.self::EMAIL_DOMAIN,
             'phone' => '08'.$faker->unique()->numerify('1#########'),
             'role' => UserRole::Participant,
+            'referral_id' => $this->referralIds[self::REFERRAL_PATTERN[$index % count(self::REFERRAL_PATTERN)] ?? ''] ?? null,
             'password' => Hash::make(Str::random(32)),
             'created_at' => $registeredAt,
             'updated_at' => $registeredAt,

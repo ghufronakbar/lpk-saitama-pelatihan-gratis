@@ -3,6 +3,7 @@
 use App\Enums\Education;
 use App\Exports\ApplicationsExport;
 use App\Models\Application;
+use App\Models\Referral;
 use App\Models\User;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -13,7 +14,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Font;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-/** Alamat sel berdasarkan judul kolom, mis. cell('NIK', 2) = 'I2'. */
+/** Alamat sel berdasarkan judul kolom, mis. cell('NIK', 2) = 'K2'. */
 function cell(string $heading, int $row): string
 {
     return ApplicationsExport::column($heading).$row;
@@ -51,12 +52,14 @@ test('export berisi header lengkap, data, dan header yang dibekukan + autofilter
 
     expect($sheet->getTitle())->toBe('Pendaftar')
         ->and($sheet->getCell('A1')->getValue())->toBe('No')
-        ->and($sheet->getCell('I1')->getValue())->toBe('NIK')
+        ->and($sheet->getCell('I1')->getValue())->toBe('Kode Referral')
+        ->and($sheet->getCell('J1')->getValue())->toBe('Nama Referral')
+        ->and($sheet->getCell('K1')->getValue())->toBe('NIK')
         ->and($sheet->getCell(cell('Berkas KTP', 1))->getValue())->toBe('Berkas KTP')
         ->and($sheet->getCell($lastColumn.'1')->getValue())->toBe('Berkas Ijazah Pendidikan Terakhir')
-        // 43 kolom data + 5 kolom berkas.
-        ->and($lastColumn)->toBe('AV')
-        ->and($sheet->getCell('AW1')->getValue())->toBeNull()
+        // 45 kolom data + 5 kolom berkas.
+        ->and($lastColumn)->toBe('AX')
+        ->and($sheet->getCell('AY1')->getValue())->toBeNull()
         ->and($sheet->getHighestDataRow())->toBe(2)
         ->and($sheet->getFreezePane())->toBe('A2')
         ->and($sheet->getAutoFilter()->getRange())->toBe("A1:{$lastColumn}2")
@@ -153,4 +156,21 @@ test('draft yang belum lengkap tetap bisa diexport tanpa error', function () {
         ->and($sheet->getCell('E2')->getValue())->toBeNull()
         ->and($sheet->getCell(cell('Berkas KTP', 2))->getValue())->toBeNull()
         ->and($sheet->getCell(cell('Provinsi KTP', 2))->getValue())->toBeNull();
+});
+
+test('export mencatat kode dan nama referral, dan ikut filter referral', function () {
+    $referral = Referral::factory()->create(['name' => 'Budi Santoso', 'code' => 'BUDI01']);
+    Application::factory()->submitted()->for(User::factory()->for($referral)->state(['name' => 'Dari Budi']))->create();
+    Application::factory()->submitted()->for(User::factory()->state(['name' => 'Tanpa Kode']))->create(['submitted_at' => now()->subDay()]);
+
+    $sheet = exportSheet();
+
+    expect($sheet->getCell(cell('Kode Referral', 2))->getValue())->toBe('BUDI01')
+        ->and($sheet->getCell(cell('Nama Referral', 2))->getValue())->toBe('Budi Santoso')
+        ->and($sheet->getCell(cell('Kode Referral', 3))->getValue())->toBeNull();
+
+    $filtered = exportSheet('referral=tanpa');
+
+    expect($filtered->getHighestDataRow())->toBe(2)
+        ->and($filtered->getCell('F2')->getValue())->toBe('Tanpa Kode');
 });

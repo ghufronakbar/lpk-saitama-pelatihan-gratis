@@ -19,6 +19,12 @@ class ApplicationPolicy
         return $user->isAdmin();
     }
 
+    /** Ubah referral pendaftar hanya oleh admin (K-37). Peserta tidak bisa mengubah referralnya. */
+    public function changeReferral(User $user, Application $application): bool
+    {
+        return $user->isAdmin();
+    }
+
     /**
      * Peserta hanya boleh mengubah miliknya sendiri, dan hanya selama draft (K-09).
      */

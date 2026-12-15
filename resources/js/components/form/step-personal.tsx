@@ -34,18 +34,27 @@ export default function StepPersonal({
                 <h3 id="account-heading" className="text-sm font-semibold">
                     Data akun
                 </h3>
-                <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
                     <ReadOnly label="Nama lengkap" value={auth.user.name} />
                     <ReadOnly
                         label="Nomor WhatsApp"
                         value={formatPhone(auth.user.phone ?? '')}
                     />
                     <ReadOnly label="Email" value={auth.user.email} />
+                    <ReadOnly
+                        label="Kode referral"
+                        value={
+                            options.referral
+                                ? `${options.referral.code} (${options.referral.name})`
+                                : 'Tidak ada'
+                        }
+                    />
                 </dl>
                 <p className="flex gap-1.5 text-xs text-muted-foreground">
                     <Info className="mt-px size-3.5 shrink-0" />
-                    Data akun tidak bisa diubah di sini. Jika ada yang salah,
-                    hubungi admin.
+                    Data akun dan kode referral diisi saat membuat akun dan
+                    tidak bisa diubah di sini. Jika ada yang salah, hubungi
+                    admin.
                 </p>
             </section>
 
