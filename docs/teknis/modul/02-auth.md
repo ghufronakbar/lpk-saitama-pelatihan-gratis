@@ -1,0 +1,74 @@
+# Modul 2: Autentikasi & Akun (`/register`, `/login`)
+
+Dasar: Laravel Fortify dari React starter kit. Bagian di bawah menjelaskan apa yang **diubah** dari bawaan starter kit.
+
+## Register (`/register`)
+
+### Field
+| Field | Aturan | Sanitasi (server) |
+|---|---|---|
+| Nama lengkap | wajib, 3–100 karakter, hanya huruf/spasi/`'` `.` `,` `-` | trim, spasi ganda jadi satu. Huruf besar/kecil tidak diubah |
+| Email | wajib, `email:rfc`, maks. 191, unique | trim, **lowercase** |
+| Nomor WhatsApp | wajib, format HP Indonesia, unique | hapus selain digit, awalan `+62`/`62`/`8` jadi **`08…`**, lalu cek regex `^08[1-9][0-9]{7,10}$` |
+| Password | wajib, min. 8 karakter, konfirmasi | — |
+| Konfirmasi password | sama dengan password | — |
+
+Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-validasi-data.md).
+
+### Perilaku
+- Sanitasi dijalankan **sebelum validasi** (di `CreateNewUser` / `prepareForValidation`). Dengan begitu `628123…` dan `08123…` dianggap nomor yang sama oleh aturan `unique`.
+- Field nomor di frontend menampilkan hasil normalisasi saat kolom ditinggalkan (blur), misalnya peserta mengetik `+62 812-3456-7890` dan kolom berubah menjadi `081234567890`. Ini hanya kenyamanan, karena server tetap menormalisasi ulang.
+- Teks bantu di bawah field nomor: "Pastikan nomor aktif di WhatsApp. Admin akan menghubungi lewat nomor ini."
+- Setelah berhasil: login otomatis, baris `applications` (status `draft`) dibuat, lalu redirect ke `/form`.
+- Verifikasi email **tidak diwajibkan** (sesuai Overview: cukup nama, email, nomor, password).
+- Rate limit: 5 register per menit per IP.
+
+## Login (`/login`)
+
+- Satu field **"Email atau Nomor WhatsApp"** + password + "Ingat saya".
+- Logika di `Fortify::authenticateUsing()`:
+  1. Input mengandung `@`: diperlakukan sebagai email (trim, lowercase), cari berdasarkan `email`.
+  2. Selain itu: dinormalisasi sebagai nomor HP, cari berdasarkan `phone`.
+  3. Cocokkan password dengan `Hash::check`.
+- Pesan gagal bersifat umum: "Email/nomor atau password salah". Pesan ini tidak membocorkan apakah akun ada.
+- Rate limit: 5 percobaan per menit per kombinasi (identitas + IP). Ini bawaan Fortify, dengan kunci yang memakai identitas yang sudah dinormalisasi.
+- Redirect setelah login: admin ke `/dashboard`, peserta ke `/form`. Logika ini ada di `LoginResponse` kustom.
+
+## Lupa password
+
+- Memakai bawaan Fortify (`/forgot-password`). Peserta memasukkan **email**, lalu tautan reset dikirim lewat SMTP cPanel (K-16, Q-04).
+- Template email berbahasa Indonesia dengan logo LPK.
+- Jika peserta tidak punya akses ke email, jalur cadangannya adalah menghubungi admin via WA. Admin mereset lewat `php artisan app:reset-password {email|hp}` (fitur reset di UI masuk backlog).
+
+## Peran & middleware
+
+- `users.role`: `admin` | `participant` (enum `UserRole`).
+- Middleware `EnsureRole` dengan alias `role`:
+  - `role:participant` di grup `/form/**`. Admin yang mengakses diarahkan ke `/dashboard`.
+  - `role:admin` di grup `/dashboard/**`. Peserta yang mengakses diarahkan ke `/form` (bukan 403, supaya tidak membingungkan).
+- Route `dashboard` bawaan starter kit (untuk semua user) **diganti** oleh dashboard admin.
+
+## Penyesuaian dari starter kit
+
+| Bawaan starter kit | Perubahan |
+|---|---|
+| Register: name, email, password | + `phone`, + sanitasi, + membuat `applications` |
+| Login: email | Email **atau** nomor HP |
+| Settings: profil (ubah nama/email), password, appearance, hapus akun, 2FA, passkey | Peserta: **hanya ganti password** (K-17). Hapus akun dimatikan (data pendaftaran tidak boleh hilang sepihak). 2FA dan passkey dimatikan untuk peserta. Untuk admin bisa diaktifkan (opsional, backlog) |
+| Verifikasi email | Dimatikan |
+| Dashboard `/dashboard` untuk semua user | Khusus admin |
+| Teks bahasa Inggris | Diterjemahkan ke bahasa Indonesia (`lang/id`, `APP_LOCALE=id`) |
+
+## Akun admin
+
+- Seeder: `php artisan db:seed --class=AdminSeeder` membaca `ADMIN_*` dari `.env`.
+- Perintah tambahan: `php artisan app:create-admin` (interaktif) untuk membuat admin baru tanpa UI.
+
+## Tes yang wajib ada
+
+- Register dengan `+62 812-3456-7890` tersimpan sebagai `081234567890`.
+- Register dengan `Budi@Gmail.COM ` tersimpan sebagai `budi@gmail.com`.
+- Register kedua dengan nomor yang sama dalam format lain (`6281234567890`) ditolak (unique).
+- Login berhasil memakai email (huruf besar/kecil apa pun) dan memakai nomor (format apa pun).
+- Peserta tidak bisa membuka `/dashboard`, dan admin tidak bisa membuka `/form`.
+- Percobaan login ke-6 dalam 1 menit kena throttle.

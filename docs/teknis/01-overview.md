@@ -1,0 +1,186 @@
+# Overview Teknis
+
+## Tujuan sistem
+
+Website ini menerima pendaftaran program Pelatihan Bahasa Jepang Gratis LPK Saitama. Isinya: landing page, akun peserta, formulir pendaftaran 4 langkah dengan upload berkas, dan panel admin untuk verifikasi serta export data.
+
+## Stack
+
+| Lapisan | Pilihan | Catatan |
+|---|---|---|
+| Bahasa server | PHP 8.4 | Sesuai server cPanel (K-01) |
+| Framework | Laravel 13 | Butuh PHP ≥ 8.3 |
+| Auth backend | Laravel Fortify (bawaan starter kit) | Login dikustomisasi agar menerima email atau nomor HP |
+| Frontend | Inertia 3 + React 19 + TypeScript | Route bertipe dari Laravel Wayfinder (`resources/js/routes`, `actions`, hasil generate) |
+| UI | Tailwind CSS 4 + shadcn/ui | Warna dan tipografi diambil dari `banner.png` |
+| Build | Vite+ (`vp`) | Build di lokal atau CI. Hasilnya `public/build/` di-upload ke server. Font di-download saat build (self-host) |
+| Database | MySQL (utf8mb4) | Dev: MySQL di Docker. Prod: MySQL cPanel |
+| Penyimpanan berkas | Disk lokal Laravel (`local` → `storage/app/private`) | Tidak memakai S3 (K-12) |
+| Excel | `maatwebsite/excel` 3.1 | K-14 |
+| Olah gambar | `intervention/image` v3 (driver GD) | Encode ulang foto upload dan hapus metadata EXIF |
+| Kompresi di browser | `browser-image-compression` | Sebelum upload (K-06) |
+| Testing | Pest (feature test) | Lihat plan Fase 6 |
+| Kualitas kode | Pint, PHPStan/Larastan, `vp check` (lint + format), `tsc --noEmit` | Bawaan starter kit. Semua dijalankan oleh `composer test` dan `npm run check` |
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        L[Landing /]
+        A[Login / Register]
+        F["Formulir /form<br/>(React + autosave)"]
+        D["Dashboard admin<br/>/dashboard/**"]
+    end
+
+    subgraph cPanel["Server cPanel (PHP 8.4)"]
+        R[Laravel 13<br/>routes + middleware]
+        C[Controllers<br/>Participant / Admin]
+        S[Services<br/>Sanitizer, DocumentStorage]
+        X[Export Excel]
+        CR[[cron: schedule:run]]
+    end
+
+    DB[(MySQL)]
+    FS[("storage/app/private<br/>berkas peserta")]
+    SMTP[[SMTP cPanel]]
+
+    L & A & F & D -- "Inertia (XHR + JSON props)" --> R
+    R --> C --> S
+    C --> DB
+    S --> FS
+    D -- unduh .xlsx --> X --> DB
+    A -- reset password --> SMTP
+    CR --> R
+```
+
+Inertia bekerja dengan routing di sisi server. Laravel menentukan halaman dan datanya (props), lalu React merender halaman tersebut di browser. Tidak ada API publik terpisah. Autosave dan upload memakai endpoint biasa yang dilindungi session dan CSRF.
+
+## Peran pengguna
+
+| Peran | Cara dibuat | Akses |
+|---|---|---|
+| Tamu | — | `/`, `/login`, `/register`, lupa password |
+| Peserta (`participant`) | Daftar sendiri di `/register` | `/form` dan turunannya, berkas miliknya sendiri, ganti password |
+| Admin (`admin`) | Seeder (`AdminSeeder`) atau `php artisan app:create-admin` | `/dashboard/**` |
+
+Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:participant` menjaga kedua area. Admin yang membuka `/form` diarahkan ke `/dashboard`, dan sebaliknya.
+
+## Peta route
+
+### Publik
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/` | Landing page |
+| GET/POST | `/register` | Buat akun peserta |
+| GET/POST | `/login` | Masuk dengan email atau nomor HP |
+| POST | `/logout` | Keluar |
+| GET/POST | `/forgot-password`, `/reset-password/{token}` | Reset password via email (Fortify) |
+| GET | `/kebijakan-privasi` | Kebijakan privasi singkat (UU PDP) |
+
+### Peserta (`auth`, `role:participant`)
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/form` | Formulir di langkah terakhir yang dikerjakan, **atau** ruang tunggu jika sudah dikirim |
+| PATCH | `/form/draft` | Autosave sebagian field (validasi longgar) |
+| POST | `/form/langkah/{step}` | Validasi penuh satu langkah, lalu lanjut ke langkah berikutnya |
+| POST | `/form/berkas/{type}` | Upload atau ganti satu berkas |
+| DELETE | `/form/berkas/{type}` | Hapus berkas (hanya selama draft) |
+| GET | `/form/berkas/{type}` | Lihat berkas milik sendiri |
+| POST | `/form/kirim` | Kirim final: validasi semua langkah, lalu status menjadi `submitted` dan data terkunci |
+| GET/PUT | `/pengaturan/password` | Ganti password |
+
+### Admin (`auth`, `role:admin`, prefix `/dashboard`)
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/dashboard` | Ringkasan statistik |
+| GET | `/dashboard/pendaftar` | Daftar pendaftar dengan cari, filter, dan paginasi |
+| GET | `/dashboard/pendaftar/export` | Unduh `.xlsx` sesuai filter aktif |
+| GET | `/dashboard/pendaftar/{application}` | Detail pendaftar dan pratinjau berkas |
+| PATCH | `/dashboard/pendaftar/{application}/status` | Ubah status (dicatat di log) |
+| GET | `/dashboard/pendaftar/{application}/berkas/{type}` | Lihat atau unduh berkas |
+
+Nama path final mengikuti konvensi starter kit. Tabel ini adalah kontrak yang dituju.
+
+## Struktur kode (rencana)
+
+```
+app/
+  Actions/Fortify/            CreateNewUser (+ sanitasi), AuthenticateUser (email|HP)
+  Console/Commands/           CreateAdmin, PruneOrphanDocuments
+  Enums/                      UserRole, ApplicationStatus, Education, Gender, DocumentType
+  Exports/                    ApplicationsExport
+  Http/
+    Controllers/
+      LandingController.php
+      Participant/            FormController, DocumentController, SubmitController
+      Admin/                  DashboardController, ApplicantController,
+                              ApplicantStatusController, ApplicantDocumentController,
+                              ApplicantExportController
+    Middleware/               EnsureRole
+    Requests/                 Form/{PersonalStep,PhysicalStep,DraftUpdate}Request, Admin/UpdateStatusRequest
+  Models/                     User, Application, ApplicationDocument, ApplicationStatusLog
+  Policies/                   ApplicationPolicy, ApplicationDocumentPolicy
+  Support/                    PhoneNumber, NameSanitizer, NikInspector
+  Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan)
+database/
+  migrations/  seeders/AdminSeeder.php  factories/
+resources/js/
+  pages/
+    landing/index.tsx
+    auth/login.tsx, register.tsx, ...
+    form/index.tsx            (stepper + 4 langkah + ruang tunggu)
+    dashboard/index.tsx, pendaftar/index.tsx, pendaftar/show.tsx
+  components/form/            StepPersonal, StepPhysical, StepDocuments, StepReview, WaitingRoom,
+                              DocumentUploader, AutosaveIndicator
+  hooks/useAutosave.ts
+  lib/phone.ts                (normalisasi yang sama dengan server, untuk UX)
+tests/Feature/                Auth, Form, Documents, Admin, Export
+```
+
+## Alur utama
+
+```mermaid
+sequenceDiagram
+    actor P as Peserta
+    participant W as Web (React)
+    participant L as Laravel
+    participant DB as MySQL
+    participant FS as Disk privat
+
+    P->>W: Register (nama, email, HP, password)
+    W->>L: POST /register
+    L->>L: sanitasi (email lowercase, HP jadi 08…)
+    L->>DB: insert users (+ applications status=draft)
+    L-->>W: redirect /form (langkah 1)
+
+    loop Mengisi formulir
+        P->>W: ketik field
+        W->>L: PATCH /form/draft (debounce 1 detik)
+        L->>DB: update applications
+    end
+
+    P->>W: pilih file KTP
+    W->>W: kompres foto (jika gambar)
+    W->>L: POST /form/berkas/ktp
+    L->>L: validasi MIME/ukuran, encode ulang gambar
+    L->>FS: simpan berkas/{app}/{type}-{ulid}.jpg
+    L->>DB: upsert application_documents
+
+    P->>W: Langkah 4 "Periksa & Kirim" + centang pernyataan
+    W->>L: POST /form/kirim
+    L->>L: validasi semua langkah + 5 berkas ada
+    L->>DB: status=submitted, submitted_at, consent_at
+    L-->>W: ruang tunggu
+```
+
+## Prinsip desain
+
+1. **Server adalah sumber kebenaran.** State formulir ada di DB, bukan di browser. `localStorage` hanya menampung perubahan sementara saat koneksi putus.
+2. **Validasi dua tingkat.** Autosave memakai validasi longgar (tipe dan panjang saja, field boleh kosong). Tombol "Lanjut" dan "Kirim" memakai validasi ketat (wajib diisi dan konsisten).
+3. **Sanitasi di server.** Normalisasi di frontend hanya untuk kenyamanan. Server selalu menormalisasi ulang.
+4. **Data terkunci setelah kirim.** Semua endpoint ubah data menolak jika `status != draft` (dijaga oleh policy).
+5. **Berkas tidak pernah publik.** Semua akses berkas lewat controller yang mengecek policy.
+6. **Ramah HP.** Mayoritas pendaftar memakai HP dengan sinyal yang belum tentu stabil. Layout mobile-first, tombol besar, kompresi foto, dan pesan error berbahasa Indonesia yang jelas.
+
+Detail per modul ada di folder [modul/](modul/).

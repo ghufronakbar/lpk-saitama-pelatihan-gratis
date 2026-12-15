@@ -1,0 +1,176 @@
+# Plan Pengerjaan
+
+Asumsi: 1 developer (dibantu Claude Code), hari kerja penuh, konten dan akses dari tim LPK datang tepat waktu.
+
+**Total estimasi: 11–16 hari kerja (± 3 minggu).**
+
+## Ringkasan fase
+
+| Fase | Isi | Estimasi | Bergantung pada |
+|---|---|---|---|
+| 0 | Persiapan & scaffold | 0,5–1 hari | — |
+| 1 | Autentikasi & akun | 1–1,5 hari | 0 |
+| 2 | Landing page | 1,5–2 hari | 0 (konten final bisa menyusul) |
+| 3 | Formulir multi-step + autosave + review + ruang tunggu | 2,5–3,5 hari | 1 |
+| 4 | Upload berkas | 1,5–2 hari | 3 |
+| 5 | Dashboard admin + export Excel | 2–3 hari | 3, 4 |
+| 6 | QA, keamanan, polish | 1–1,5 hari | 1–5 |
+| 7 | Deploy cPanel, UAT, go-live | 1–1,5 hari | 6 + akses cPanel |
+
+```mermaid
+gantt
+    title Perkiraan jadwal (tanggal ilustratif, hari kerja)
+    dateFormat  YYYY-MM-DD
+    axisFormat  %d %b
+    excludes    weekends
+    section Fondasi
+    F0 Persiapan            :f0, 2027-01-04, 1d
+    F1 Auth & akun          :f1, after f0, 2d
+    section Peserta
+    F2 Landing page         :f2, after f0, 2d
+    F3 Formulir             :f3, after f1, 3d
+    F4 Berkas               :f4, after f3, 2d
+    section Admin
+    F5 Dashboard & export   :f5, after f4, 3d
+    section Rilis
+    F6 QA & hardening       :f6, after f5, 1d
+    F7 Deploy & UAT         :f7, after f6, 2d
+```
+
+Tanggal mulai di grafik hanya contoh dan akan digeser sesuai tanggal mulai sebenarnya. F2 (landing) bisa dikerjakan paralel dengan F1/F3. Konten final menyusul tanpa memblokir.
+
+---
+
+## Fase 0: Persiapan & scaffold
+
+- [x] `git init` (branch `main`) + `.gitignore`. Repo remote (GitHub privat) menyusul
+- [x] Scaffold Laravel 13.17 + React starter kit (Inertia 3, Fortify, Wayfinder, Pest 5)
+- [x] Hubungkan ke MySQL Docker lokal (DB `lpk_pelatihan_gratis`), jalankan `php artisan migrate`
+- [x] `APP_LOCALE=id`, timezone `Asia/Jakarta`, file `lang/id` (dari `laravel-lang/common`)
+- [x] Design token dari banner (navy `#15406A`, kuning `#FAEF1B`, skala `navy-*`/`sun-*`/`momiji-*`), font Plus Jakarta Sans (self-host saat build)
+- [x] `config/lpk.php` (nomor WA, alamat, link)
+- [x] `composer test` (Pint + PHPStan + Pest) dan `npm run check` + `types:check` hijau. Workflow GitHub Actions bawaan kit (`.github/workflows/tests.yml`) siap dipakai setelah ada remote
+- [x] Logo LPK dan PT Saitama diunduh dan dioptimasi (`resources/images/brand`), favicon dan apple-touch-icon diganti. Potongan banner untuk landing dikerjakan di Fase 2
+
+**Selesai jika:** `composer run dev` menampilkan halaman starter kit dengan tema LPK, dan tes bawaan hijau.
+
+## Fase 1: Autentikasi & akun → [modul/02-auth](../teknis/modul/02-auth.md)
+
+- [ ] Migrasi: `users.phone` (unique), `users.role`
+- [ ] `App\Support\PhoneNumber` + unit test semua contoh di riset/04
+- [ ] Register kustom (nama, email, HP, password) + sanitasi + membuat `applications` draft
+- [ ] Login email **atau** HP (`Fortify::authenticateUsing`) + rate limit
+- [ ] `LoginResponse`/`RegisterResponse`: admin ke `/dashboard`, peserta ke `/form`
+- [ ] Middleware `role`, grup route peserta/admin
+- [ ] Batasi settings starter kit: peserta hanya bisa ganti password. Matikan hapus akun dan 2FA untuk peserta
+- [ ] Lupa password (Fortify) + template email Indonesia
+- [ ] `AdminSeeder` (dari `.env`) + `php artisan app:create-admin`
+- [ ] Terjemahan halaman auth ke bahasa Indonesia, dengan tampilan memakai identitas LPK
+
+**Selesai jika:** semua tes di modul auth hijau.
+
+## Fase 2: Landing page → [modul/01-landing](../teknis/modul/01-landing.md)
+
+- [ ] Layout publik (navbar sticky, footer, tombol WA melayang)
+- [ ] Section: Hero, Kenapa ikut, Alur pendaftaran, Siapkan berkas, Tentang LPK, FAQ, CTA penutup
+- [ ] CTA berubah sesuai status login
+- [ ] Meta tag + Open Graph dirender di Blade, gambar OG 1200×630
+- [ ] Halaman `/kebijakan-privasi` (draf, ditinjau tim LPK)
+- [ ] Optimasi gambar (WebP, `srcset`), code-split, cek Lighthouse
+
+**Selesai jika:** checklist di modul landing terpenuhi (kecuali konten yang menunggu Q-06).
+
+## Fase 3: Formulir → [modul/03-formulir](../teknis/modul/03-formulir.md)
+
+- [ ] Migrasi `applications` lengkap + `application_status_logs`
+- [ ] Enum: `ApplicationStatus` (+ aturan transisi), `Education`, `Gender`
+- [ ] `ApplicationPolicy` (hanya pemilik, ubah hanya saat draft)
+- [ ] `PATCH /form/draft` (validasi longgar) + `POST /form/langkah/{step}` (validasi ketat)
+- [ ] `NikInspector` (peringatan lunak) + unit test
+- [ ] UI: Stepper, StepPersonal, StepPhysical (YesNoField, EyeField), StepReview
+- [ ] `useAutosave` (debounce, antrean localStorage, retry, `sendBeacon`, sinkron saat tab aktif) + `AutosaveIndicator`
+- [ ] `POST /form/kirim` (lock baris, validasi total, persetujuan, log status)
+- [ ] WaitingRoom (pesan per status, ringkasan read-only, tombol WA)
+
+**Selesai jika:** tes modul formulir hijau, dan uji manual refresh di tengah pengisian serta login di browser kedua berhasil melanjutkan.
+
+## Fase 4: Berkas → [modul/04-berkas](../teknis/modul/04-berkas.md)
+
+- [ ] Migrasi `application_documents`, enum `DocumentType`
+- [ ] `DocumentStorage` service: validasi, encode ulang gambar (Intervention + GD), heuristik PDF, simpan, ganti, hapus
+- [ ] Endpoint upload/hapus/lihat + `ApplicationDocumentPolicy` + rate limit
+- [ ] `DocumentUploader` (kompresi di browser, progress, retry, thumbnail)
+- [ ] Integrasi ke langkah 3 dan langkah 4 (thumbnail)
+- [ ] Perintah `app:prune-orphan-documents` + jadwal
+
+**Selesai jika:** tes modul berkas hijau, dan uji upload dari HP sungguhan (Android + iPhone) dengan foto kamera berhasil.
+
+## Fase 5: Dashboard admin → [modul/05-dashboard-admin](../teknis/modul/05-dashboard-admin.md)
+
+- [ ] Layout admin (sidebar) dengan tema LPK
+- [ ] Ringkasan: kartu statistik + grafik harian + komposisi
+- [ ] Daftar pendaftar: tabel server-side, cari, filter (query string), urut, paginasi, tombol WA
+- [ ] Detail: data read-only, peringatan otomatis, galeri berkas (lightbox/PDF), riwayat status
+- [ ] Ubah status (validasi transisi, konfirmasi, log)
+- [ ] `ApplicationsExport` (maatwebsite/excel): kolom sesuai modul, NIK/HP sebagai teks, anti formula injection, header beku + autofilter
+- [ ] `DemoSeeder` 50 pendaftar untuk uji
+
+**Selesai jika:** tes modul admin hijau, dan file Excel dibuka di Excel/LibreOffice/Google Sheets dengan NIK utuh 16 digit dan nomor diawali 0.
+
+## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
+
+- [ ] Jalankan seluruh checklist keamanan
+- [ ] Middleware `SecurityHeaders` + CSP (mulai dengan report-only)
+- [ ] `composer audit`, `npm audit`
+- [ ] Uji lintas perangkat: Android Chrome (HP kelas bawah), iPhone Safari, desktop Chrome/Firefox
+- [ ] Uji koneksi lambat (DevTools throttling "Slow 4G") untuk autosave dan upload
+- [ ] Aksesibilitas: label, fokus, kontras, navigasi keyboard
+- [ ] Review semua teks UI (bahasa Indonesia konsisten, ramah, jelas)
+
+## Fase 7: Deploy & UAT → [teknis/03-infra-cpanel](../teknis/03-infra-cpanel.md)
+
+- [ ] Setup cPanel: subdomain + document root, PHP 8.4 + ekstensi + INI, DB, email, AutoSSL, cron
+- [ ] `deploy.sh` (rsync/SSH) atau paket zip manual
+- [ ] Deploy pertama, `migrate --force`, `db:seed --class=AdminSeeder`
+- [ ] Checklist pasca-deploy (termasuk `/.env` → 404)
+- [ ] Backup harian aktif + uji restore sekali
+- [ ] Monitoring uptime `/up`
+- [ ] **UAT** bersama 2–3 orang tim LPK: daftar dari HP masing-masing, admin memproses dan export
+- [ ] Perbaikan hasil UAT, lalu **go-live** (link disebar)
+
+---
+
+## Strategi testing
+
+| Jenis | Alat | Cakupan |
+|---|---|---|
+| Unit | Pest | `PhoneNumber`, `NikInspector`, transisi `ApplicationStatus`, sanitasi nama |
+| Feature | Pest (HTTP) | Semua route: auth, otorisasi, autosave, langkah, kirim, upload, admin, export |
+| Manual | HP sungguhan | Alur penuh peserta, kamera, sinyal lemah, pindah perangkat |
+| UAT | Tim LPK | Skenario nyata sebelum go-live |
+
+Target: semua route sensitif punya tes otorisasi (positif dan negatif).
+
+## Risiko & mitigasi
+
+| Risiko | Dampak | Mitigasi |
+|---|---|---|
+| Tidak ada akses SSH di hosting | Deploy dan migrasi lebih repot | Minta Terminal cPanel. Jika tidak ada, pakai alur zip manual (infra Opsi B) |
+| Kuota disk kecil | Upload gagal saat pendaftar banyak | Kompresi agresif, pantau Disk Usage, minta upgrade kuota (Q-03) |
+| Konten program terlambat | Landing belum bisa tayang | Placeholder `TODO-KONTEN`. Formulir dan admin tetap jalan |
+| Lonjakan pendaftar saat link viral | Shared hosting melambat | Landing ringan, query terindeks, tanpa proses berat saat request. Pantau dan siapkan upgrade paket |
+| Export Excel timeout untuk data besar | Admin tidak bisa unduh | Filter tanggal. Rencana cadangan OpenSpout streaming (riset/02) |
+| SMTP cPanel masuk spam | Email reset tidak sampai | Set SPF/DKIM di cPanel Email Deliverability. Jalur cadangan reset via admin |
+| Data pribadi bocor | Hukum dan reputasi | Checklist keamanan, akses admin terbatas, prosedur insiden |
+
+## Backlog (setelah go-live)
+
+1. Notifikasi WhatsApp/email otomatis saat status berubah
+2. Admin: catatan untuk peserta, kembalikan ke draft untuk revisi berkas (Q-07)
+3. Unduh semua berkas satu pendaftar (ZIP)
+4. Ubah status massal
+5. Kelola admin dari UI + peran admin hanya-lihat (Q-11)
+6. Verifikasi nomor WhatsApp (OTP)
+7. 2FA untuk akun admin
+8. Perintah purge data sesuai kebijakan retensi (Q-08)
+9. Alamat terstruktur (provinsi/kabupaten/kecamatan) untuk analisis sebaran pendaftar
