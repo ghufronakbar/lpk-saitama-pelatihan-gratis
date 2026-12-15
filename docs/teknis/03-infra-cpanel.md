@@ -10,7 +10,7 @@
 | DB | MySQL di Docker (milik pengguna) | MySQL cPanel |
 | Berkas | `storage/app/private` lokal | `storage/app/private` di home cPanel |
 | Email | `MAIL_MAILER=log` | SMTP cPanel |
-| Cron | `php artisan schedule:work` (manual) | cron cPanel `schedule:run` tiap menit |
+| Cron | Dijalankan manual bila perlu | cron cPanel harian, memanggil perintah langsung |
 
 ## Development lokal
 
@@ -100,52 +100,30 @@ cPanel → **SSL/TLS Status** → jalankan **AutoSSL** untuk subdomain. Pastikan
 
 ### 7. `.env` production
 
-```dotenv
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://pelatihangratis.ptsaitama.com
-APP_LOCALE=id
-
-DB_HOST=localhost
-DB_DATABASE=<cpuser>_pelatihan
-DB_USERNAME=<cpuser>_pelatihan
-DB_PASSWORD=********
-
-SESSION_DRIVER=database
-SESSION_SECURE_COOKIE=true
-SESSION_LIFETIME=240
-CACHE_STORE=database
-QUEUE_CONNECTION=sync
-LOG_CHANNEL=daily
-LOG_LEVEL=warning
-
-MAIL_MAILER=smtp
-MAIL_HOST=mail.ptsaitama.com
-MAIL_PORT=465
-MAIL_SCHEME=smtps
-MAIL_USERNAME=no-reply@ptsaitama.com
-MAIL_PASSWORD=********
-MAIL_FROM_ADDRESS=no-reply@ptsaitama.com
-MAIL_FROM_NAME="LPK Saitama"
-```
-
-Hak akses: `chmod 600 .env`, sedangkan `storage/` dan `bootstrap/cache/` writable oleh user cPanel (umumnya `755`/`644` sudah cukup karena PHP berjalan sebagai user cPanel).
-
-### 8. Cron
-cPanel → **Cron Jobs** → setiap menit:
+Templatnya ada di [`.env.production.example`](../../.env.production.example). Saat deploy pertama, `deploy.sh` menyalinnya menjadi `.env` di server (hak akses `600`) dan membuat `APP_KEY`. Setelah itu isi semua nilai `ISI_DI_SERVER` **langsung di server**:
 
 ```bash
-cd /home/<cpuser>/pelatihangratis && /usr/local/bin/ea-php84 artisan schedule:run >> /dev/null 2>&1
+ssh -t saitama nano pelatihangratis/.env
 ```
 
-Path binary PHP bisa berbeda antar server. Cek dengan `ls /usr/local/bin/ea-php*` atau `/opt/cpanel/ea-php84/root/usr/bin/php`.
+- Rahasia (password DB, admin, SMTP) hanya ada di server, tidak di git dan tidak dikirim lewat chat.
+- Nilai yang memuat spasi atau `#` harus diapit tanda kutip.
+- Selama `MAIL_MAILER=log`, email lupa kata sandi **tidak terkirim**. Nilai SMTP-nya tertulis sebagai komentar di templat.
+- Setelah mengubah `.env`, jalankan `/usr/local/bin/ea-php84 artisan optimize` di server, karena konfigurasi di-cache.
 
-Jadwal yang didaftarkan aplikasi:
-| Perintah | Frekuensi |
+### 8. Cron
+cPanel → **Cron Jobs** → sekali sehari pukul 02:00 (`0 2 * * *`):
+
+```bash
+cd ~/pelatihangratis && /usr/local/bin/ea-php84 artisan app:prune-orphan-documents >> /dev/null 2>&1; /usr/local/bin/ea-php84 artisan auth:clear-resets >> /dev/null 2>&1
+```
+
+| Perintah | Fungsi |
 |---|---|
-| `app:prune-orphan-documents` | harian 02:00 |
-| `auth:clear-resets` (hapus token reset password kedaluwarsa) | harian |
-| Backup DB, jika memakai opsi di bawah | harian 01:00 |
+| `app:prune-orphan-documents` | Hapus berkas yang tidak tercatat di database |
+| `auth:clear-resets` | Hapus token reset password kedaluwarsa |
+
+**Jangan memakai `schedule:run`.** Hosting mematikan fungsi PHP `proc_open`, sehingga `Schedule::command()` gagal dengan *"The Process class relies on proc_open"* (K-38). Pekerjaan terjadwal baru ditambahkan sebagai perintah di cron, bukan di `routes/console.php`.
 
 Session kedaluwarsa di tabel `sessions` dibersihkan otomatis oleh driver `database` (mekanisme *lottery* bawaan Laravel), jadi tidak perlu jadwal khusus.
 
@@ -153,38 +131,57 @@ Session kedaluwarsa di tabel `sessions` dibersihkan otomatis oleh driver `databa
 
 React di-build **sebelum** upload, sehingga server hanya menerima file PHP + `public/build`.
 
-### Opsi A: rsync via SSH (rekomendasi, jika SSH tersedia)
+### Akses SSH
 
-Script `deploy.sh` di lokal/CI:
+Port SSH Rumahweb adalah **2223** (port 22 ditolak). Kunci publik didaftarkan di cPanel → **SSH Access → Manage SSH Keys**, lalu di-*Authorize*. Alias di `~/.ssh/config`:
 
-```bash
-set -euo pipefail
-composer install --no-dev --optimize-autoloader
-npm ci && npm run build
-
-rsync -az --delete \
-  --exclude='.env' --exclude='storage/' --exclude='node_modules/' \
-  --exclude='.git/' --exclude='tests/' \
-  ./ <cpuser>@<host>:~/pelatihangratis/
-
-ssh <cpuser>@<host> 'cd ~/pelatihangratis && \
-  /usr/local/bin/ea-php84 artisan down --retry=15 && \
-  /usr/local/bin/ea-php84 artisan migrate --force && \
-  /usr/local/bin/ea-php84 artisan optimize && \
-  /usr/local/bin/ea-php84 artisan up'
+```
+Host saitama
+    HostName ptsaitama.com
+    User <cpuser>
+    Port 2223
+    IdentityFile ~/.ssh/saitama_cpanel
+    IdentitiesOnly yes
 ```
 
-`storage/` dikecualikan dari rsync supaya berkas peserta dan log tidak terhapus. Saat deploy pertama, buat strukturnya dulu (`storage/app/private`, `storage/framework/{cache,sessions,views}`, `storage/logs`).
+Kondisi server (dicek 2026-12-15): PHP 8.4 di `/usr/local/bin/ea-php84` dengan semua ekstensi, `mysqldump` dan `uapi` tersedia, **tanpa** `rsync`, `composer`, dan Node.js. Fungsi PHP `proc_open`, `exec`, `symlink`, dan `mail` dimatikan, jadi `storage:link` juga tidak bisa dipakai (aplikasi ini memang tidak membutuhkannya).
 
-Nantinya script ini bisa dijalankan dari **GitHub Actions** saat push ke `main` (simpan SSH key di secrets).
+### Opsi A: `deploy.sh` (rekomendasi)
+
+```bash
+./deploy.sh
+```
+
+| Opsi | Fungsi |
+|---|---|
+| `--seed` | Sekaligus isi data wilayah dan akun admin. Hanya untuk deploy pertama |
+| `--dry-run` | Build dan kemas saja, server tidak disentuh |
+| `--yes` | Tanpa pertanyaan konfirmasi |
+
+Yang dilakukan:
+
+1. Mengambil isi **commit terakhir** (perubahan yang belum di-commit tidak ikut), lalu build di folder sementara. `vendor/` dan `node_modules/` kerja tidak berubah.
+2. Mengirim satu arsip lewat SSH (±12 MB) dan mencocokkan checksum-nya.
+3. Menyalakan mode pemeliharaan, menukar folder kode, lalu menjalankan `migrate --force` dan `optimize`.
+4. Membuka situs lagi, lalu mengecek `/up` (harus 200) dan `/.env` (tidak boleh 200).
+
+Yang dijaga:
+
+- `.env` dan `storage/` (berkas peserta, log) tidak pernah ditimpa.
+- File milik cPanel di `public/` dipertahankan: blok versi PHP di `.htaccess`, `.user.ini`, `php.ini`, `cgi-bin`, dan `.well-known` (validasi SSL).
+- Jika migrasi gagal, kode versi sebelumnya dipasang lagi otomatis. **Perubahan database tidak dibatalkan**, jadi backup database dulu sebelum deploy yang memuat migrasi berisiko.
+- Jika koneksi putus di tengah jalan, jalankan `./deploy.sh` lagi. Jika muncul "Deploy lain sedang berjalan", hapus folder `~/pelatihangratis/.deploy/lock` setelah yakin tidak ada deploy lain.
+
+Riwayat deploy dicatat di `~/pelatihangratis/.deploy/history.log`.
 
 ### Deploy pertama dan data wilayah
 
-Setelah migrasi pertama, isi data wilayah dan akun admin **sekali**:
+1. Siapkan subdomain, PHP, dan database (bagian [Setup server](#setup-server-cpanel-sekali)).
+2. Jalankan `./deploy.sh`. Script memasang kode, membuat `.env`, lalu berhenti dengan daftar nilai yang harus diisi. Situs tetap dalam mode pemeliharaan.
+3. Isi `.env` di server (lihat [bagian 7](#7-env-production)).
+4. Jalankan `./deploy.sh --seed` untuk migrasi, mengisi data wilayah (±84 ribu baris), dan membuat akun admin.
 
-```bash
-/usr/local/bin/ea-php84 artisan db:seed --force   # wilayah Laravolt (upsert, ±84 ribu baris) + AdminSeeder
-```
+`--seed` menyetel ulang password admin ke nilai di `.env`, jadi jangan dipakai lagi setelah password admin diganti lewat aplikasi.
 
 - Data wilayah (±20 MB di MySQL) wajib ada sebelum formulir dibuka: tanpa data ini dropdown alamat kosong dan langkah 1 tidak bisa dilanjutkan.
 - Seeder wilayah memakai upsert, jadi aman dijalankan ulang. Di laptop selesai ±7 detik. Di shared hosting perkirakan 15–30 detik.
@@ -221,7 +218,7 @@ Setelah kompresi, perkiraannya adalah sebagai berikut.
 | 1.000 | 2–5 GB |
 | 5.000 | 10–25 GB |
 
-Kuota hosting perlu dicek (Q-03). Pantau lewat cPanel → **Disk Usage**.
+Menurut cPanel (2026-12-15) kuota disk akun tidak dibatasi, tetapi **jumlah file (inode) dibatasi 250.000** dengan sisa ±85.000. Aplikasi memakai ±12.000, dan tiap pendaftar menambah ±5 file. Pantau lewat cPanel → **Disk Usage** dan **Statistics**.
 
 ## Backup
 

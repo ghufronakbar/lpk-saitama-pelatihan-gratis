@@ -177,7 +177,7 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 ## Fase 7: Deploy & UAT → [teknis/03-infra-cpanel](../teknis/03-infra-cpanel.md)
 
 - [ ] Setup cPanel: subdomain + document root, PHP 8.4 + ekstensi + INI, DB, email, AutoSSL, cron
-- [ ] `deploy.sh` (rsync/SSH) atau paket zip manual
+- [x] Akses SSH cPanel dan `deploy.sh` (arsip lewat SSH)
 - [ ] Deploy pertama, `migrate --force`, `db:seed --force` (data wilayah + admin)
 - [ ] Checklist pasca-deploy (termasuk `/.env` → 404)
 - [ ] Cek preview link di WhatsApp dan Facebook Sharing Debugger (judul, deskripsi, gambar OG)

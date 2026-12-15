@@ -115,7 +115,7 @@ Ekstensi PHP yang dibutuhkan: `gd` (dengan dukungan JPEG dan PNG), `fileinfo`, d
 
 ## Pembersihan
 
-Perintah terjadwal `app:prune-orphan-documents` (harian pukul 02:00, via `schedule:run`) menghapus file di `storage/app/private/berkas` yang tidak tercatat di `application_documents`, lalu menghapus folder yang kosong. File seperti ini muncul jika proses gagal di tengah jalan, atau jika akun peserta dihapus (baris database ikut terhapus, file tidak).
+Perintah terjadwal `app:prune-orphan-documents` (harian pukul 02:00, dipanggil langsung oleh cron cPanel) menghapus file di `storage/app/private/berkas` yang tidak tercatat di `application_documents`, lalu menghapus folder yang kosong. File seperti ini muncul jika proses gagal di tengah jalan, atau jika akun peserta dihapus (baris database ikut terhapus, file tidak).
 
 - File yang lebih muda dari 60 menit dilewati, supaya upload yang sedang berjalan tidak ikut terhapus (`--min-age=N` untuk mengubah).
 - `--dry-run` hanya menampilkan daftar file tanpa menghapus.

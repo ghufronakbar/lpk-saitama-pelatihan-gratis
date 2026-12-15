@@ -40,7 +40,7 @@ flowchart LR
         C[Controllers<br/>Participant / Admin]
         S[Services<br/>Sanitizer, DocumentStorage]
         X[Export Excel]
-        CR[[cron: schedule:run]]
+        CR[[cron harian: artisan]]
     end
 
     DB[(MySQL)]

@@ -38,7 +38,7 @@ Inertia memakai routing di sisi server. Laravel mengembalikan HTML awal + JSON p
 - Pola ini lebih aman daripada menaruh seluruh Laravel di `public_html` dan memindahkan `index.php`, karena `.env` dan `storage/` tidak pernah berada di bawah document root.
 
 ### 7. Cron
-cPanel Cron Jobs cukup untuk `schedule:run` per menit (pembersihan file yatim, token reset, backup).
+cPanel Cron Jobs cukup untuk pekerjaan harian (pembersihan file yatim, token reset, backup). Di hosting ini perintahnya dipanggil langsung, bukan lewat `schedule:run`, karena `proc_open` dimatikan (K-38).
 
 ## Kesimpulan
 
