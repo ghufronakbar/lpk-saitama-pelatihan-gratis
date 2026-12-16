@@ -191,7 +191,7 @@ Permintaan pemilik project 2026-12-16: membersihkan data percobaan di production
 - [x] Referral yang masih dipakai: dialog penjelasan dan tautan ke pesertanya
 - [x] Pendaftaran dibuat bersama akun, supaya semua akun terlihat di daftar
 - [x] Tes otomatis dan uji di browser dengan MySQL lokal (1280 px, 1024 px, 375 px)
-- [ ] Deploy ke production (tanpa migrasi)
+- [x] Deploy ke production 2026-12-16 (`3acc60c`, tanpa migrasi)
 
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 
