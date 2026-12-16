@@ -50,7 +50,7 @@ test('halaman referral menampilkan kode, tautan, dan jumlah pendaftar per referr
                 'name' => 'Budi Santoso',
                 'code' => 'BUDI01',
                 'is_active' => true,
-                'link' => url('/?ref=BUDI01'),
+                'link' => url('/register?ref=BUDI01'),
                 'users_count' => 4,
                 'submitted_count' => 2,
                 'accepted_count' => 1,

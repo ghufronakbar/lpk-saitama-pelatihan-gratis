@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Tautan referral (/?ref=KODE atau /register?ref=KODE): kode disimpan di session,
+ * Tautan referral (/register?ref=KODE atau /?ref=KODE): kode disimpan di session,
  * supaya tetap terisi di /register walaupun calon peserta membaca landing page dulu.
  * Kode tidak dicek ke database di sini; pengecekan hanya saat register (K-36).
  */

@@ -16,7 +16,7 @@ Melacak dari mana seorang pendaftar datang: perekrut, alumni, sekolah, atau kamp
 
 ```mermaid
 flowchart LR
-    A[Admin membuat referral<br/>nama + kode] --> B["Bagikan kode atau<br/>tautan /?ref=KODE"]
+    A[Admin membuat referral<br/>nama + kode] --> B["Bagikan kode atau<br/>tautan /register?ref=KODE"]
     B --> C[Calon peserta membuka tautan<br/>kode disimpan di session]
     C --> D["/register: kolom kode<br/>sudah terisi"]
     B --> D
@@ -73,7 +73,7 @@ Kode tidak ada dan kode nonaktif memakai **satu pesan yang sama**, jadi form tid
 
 ### Tautan referral
 
-- Format yang dibagikan dari halaman admin: `https://pelatihangratis.ptsaitama.com/?ref=KODE`. Tautan `/register?ref=KODE` juga berlaku.
+- Format yang dibagikan dari halaman admin: `https://pelatihangratis.ptsaitama.com/register?ref=KODE` (K-43), langsung ke halaman daftar. Tautan `/?ref=KODE` ke landing page juga berlaku.
 - Middleware `CaptureReferralCode` (grup `web`) menyimpan kode ke session (`referral_code`) jika: request `GET`, ada `?ref=`, pengunjung belum login, dan bentuk kodenya valid. Kode **tidak** dicek ke database di sini.
 - Halaman `/register` mengisi kolom kode dari session. Jadi calon peserta boleh membaca landing page dulu, lalu menekan "Daftar", dan kodenya tetap terisi.
 - Kode di session dihapus setelah akun berhasil dibuat.
@@ -113,7 +113,7 @@ Tabel:
 - **Tambah/Ubah** lewat dialog: Nama (3–100 karakter), Kode (unik, tidak peka huruf besar/kecil), Aktif (checkbox, default dicentang). Saat mengubah kode referral yang sudah dipakai, dialog mengingatkan bahwa kode dan tautan lama tidak berlaku lagi. Akun yang sudah tercatat tetap terhubung karena relasinya memakai ID, bukan kode.
 - **Nonaktif**: kode ditolak saat register. Akun yang sudah tercatat tidak berubah dan tetap terhitung.
 - **Hapus** hanya muncul untuk referral yang belum dipakai satu akun pun, dengan dialog konfirmasi. Jika dipaksa lewat request, server menolak dengan toast "…sudah dipakai N akun, jadi tidak bisa dihapus. Nonaktifkan saja." Foreign key `restrictOnDelete` menjadi pengaman terakhir.
-- **Salin tautan** menyalin `/?ref=KODE` ke clipboard dan menampilkan toast berisi tautannya (jika clipboard ditolak browser, tautan tetap terlihat di toast untuk disalin manual).
+- **Salin tautan** menyalin `/register?ref=KODE` ke clipboard dan menampilkan toast berisi tautannya (jika clipboard ditolak browser, tautan tetap terlihat di toast untuk disalin manual).
 - Di layar < 1280 px tombol aksi hanya berupa ikon (dengan `aria-label` dan `title`). Di HP kolom Status/Kirim/Diterima disembunyikan dan ringkasannya tampil di bawah nama.
 
 ## Ubah referral pendaftar (K-37)

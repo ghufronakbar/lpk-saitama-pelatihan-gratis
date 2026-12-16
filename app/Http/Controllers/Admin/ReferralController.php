@@ -32,7 +32,7 @@ class ReferralController extends Controller
             ->get()
             ->map(fn (Referral $referral) => [
                 ...$referral->summary(),
-                'link' => route('home', ['ref' => $referral->code]),
+                'link' => route('register', ['ref' => $referral->code]),
                 'users_count' => (int) $referral->users_count,
                 'submitted_count' => (int) $referral->getAttribute('submitted_count'),
                 'accepted_count' => (int) $referral->getAttribute('accepted_count'),
