@@ -12,7 +12,8 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * Admin mengubah referral seorang pendaftar (K-37), mis. peserta lupa mengisi kode.
+ * Admin mengubah referral seorang pendaftar (K-37), mis. peserta salah mengisi kode.
+ * Referral wajib (K-41), jadi hanya bisa diganti, tidak bisa dikosongkan.
  * Referral disimpan di akun (users.referral_id), jadi ikut berubah di semua tampilan.
  */
 class ApplicationReferralController extends Controller
@@ -22,15 +23,14 @@ class ApplicationReferralController extends Controller
         Gate::authorize('changeReferral', $application);
 
         $request->validate([
-            'referral_id' => ['nullable', 'integer', Rule::exists(Referral::class, 'id')],
+            'referral_id' => ['required', 'integer', Rule::exists(Referral::class, 'id')],
         ], [
+            'referral_id.required' => 'Referral wajib dipilih.',
             'referral_id.integer' => 'Referral tidak ditemukan.',
             'referral_id.exists' => 'Referral tidak ditemukan.',
         ]);
 
-        $referral = $request->filled('referral_id')
-            ? Referral::query()->whereKey($request->integer('referral_id'))->firstOrFail()
-            : null;
+        $referral = Referral::query()->whereKey($request->integer('referral_id'))->firstOrFail();
 
         $user = $application->user;
         $user->referral()->associate($referral);
@@ -38,9 +38,7 @@ class ApplicationReferralController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => $referral === null
-                ? 'Pendaftar ini sekarang tanpa referral.'
-                : "Referral diubah menjadi {$referral->label()}.",
+            'message' => "Referral diubah menjadi {$referral->label()}.",
         ]);
 
         return to_route('dashboard.applications.show', $application);

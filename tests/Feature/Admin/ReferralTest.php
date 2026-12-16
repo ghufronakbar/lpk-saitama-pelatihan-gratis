@@ -4,13 +4,15 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\Referral;
 use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /** Peserta dengan referral tertentu dan pendaftaran berstatus $status (null = belum membuka /form). */
-function referredApplicant(?Referral $referral, ?ApplicationStatus $status = null): User
+function referredApplicant(Referral $referral, ?ApplicationStatus $status = null): User
 {
-    $user = User::factory()->create(['referral_id' => $referral?->id]);
+    $user = User::factory()->create(['referral_id' => $referral->id]);
 
     if ($status !== null) {
         $factory = Application::factory()->for($user);
@@ -36,8 +38,6 @@ test('halaman referral menampilkan kode, tautan, dan jumlah pendaftar per referr
     referredApplicant($budi, ApplicationStatus::Submitted);
     referredApplicant($budi, ApplicationStatus::Accepted);
     referredApplicant($lama, ApplicationStatus::Rejected);
-    referredApplicant(null, ApplicationStatus::Accepted);
-    referredApplicant(null, ApplicationStatus::Draft);
 
     asAdmin()->get('/dashboard/referral')
         ->assertOk()
@@ -58,9 +58,7 @@ test('halaman referral menampilkan kode, tautan, dan jumlah pendaftar per referr
             ])
             ->where('referrals.2.code', 'LAMA01')
             ->where('referrals.2.is_active', false)
-            ->where('referrals.2.submitted_count', 1)
-            // Admin tidak ikut dihitung.
-            ->where('unreferred', ['users_count' => 2, 'submitted_count' => 1, 'accepted_count' => 1]));
+            ->where('referrals.2.submitted_count', 1));
 });
 
 test('admin menambah referral, kode dirapikan jadi huruf besar', function () {
@@ -142,7 +140,7 @@ test('referral yang sudah dipakai tidak bisa dihapus', function () {
 
 test('peserta tidak bisa mengelola referral', function () {
     $referral = Referral::factory()->create(['code' => 'BUDI01']);
-    $participant = User::factory()->create();
+    $participant = User::factory()->for($referral)->create();
 
     $this->actingAs($participant)->get('/dashboard/referral')->assertRedirect('/form');
     $this->actingAs($participant)->post('/dashboard/referral', ['name' => 'Saya', 'code' => 'SAYA01'])->assertForbidden();
@@ -154,7 +152,7 @@ test('peserta tidak bisa mengelola referral', function () {
 
 // Ubah referral seorang pendaftar (K-37).
 
-test('admin mengubah referral pendaftar, termasuk ke referral nonaktif atau tanpa referral', function () {
+test('admin mengubah referral pendaftar, termasuk ke referral nonaktif, tetapi tidak bisa mengosongkan', function () {
     $budi = Referral::factory()->create(['name' => 'Budi', 'code' => 'BUDI01']);
     $lama = Referral::factory()->inactive()->create(['name' => 'Lama', 'code' => 'LAMA01']);
     $application = Application::factory()->submitted()->create();
@@ -169,8 +167,8 @@ test('admin mengubah referral pendaftar, termasuk ke referral nonaktif atau tanp
     expect($application->user->fresh()->referral_id)->toBe($lama->id);
 
     asAdmin()->patch($url, ['referral_id' => null])
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Pendaftar ini sekarang tanpa referral.']);
-    expect($application->user->fresh()->referral_id)->toBeNull();
+        ->assertSessionHasErrors(['referral_id' => 'Referral wajib dipilih.']);
+    expect($application->user->fresh()->referral_id)->toBe($lama->id);
 });
 
 test('referral yang tidak ada ditolak', function () {
@@ -188,7 +186,33 @@ test('peserta tidak bisa mengubah referral, termasuk miliknya sendiri', function
         ->patch("/dashboard/pendaftar/{$application->ulid}/referral", ['referral_id' => $referral->id])
         ->assertForbidden();
 
-    expect($application->user->fresh()->referral_id)->toBeNull();
+    expect($application->user->fresh()->referral_id)->not->toBe($referral->id);
+});
+
+// Kewajiban di database (K-41).
+
+test('database menolak akun peserta tanpa referral, akun admin boleh', function () {
+    expect(User::factory()->admin()->create()->referral_id)->toBeNull();
+
+    expect(fn () => User::factory()->create(['referral_id' => null]))->toThrow(QueryException::class);
+
+    $user = User::factory()->create();
+    expect(fn () => DB::table('users')->where('id', $user->id)->update(['referral_id' => null]))->toThrow(QueryException::class);
+});
+
+test('migrasi berhenti jika masih ada peserta tanpa referral, dan jalan setelah diisi', function () {
+    $migration = require database_path('migrations/2026_12_16_090000_require_referral_for_participants.php');
+    $migration->down();
+
+    User::factory()->admin()->create();
+    $users = User::factory()->count(2)->create(['referral_id' => null]);
+
+    expect(fn () => $migration->up())->toThrow(RuntimeException::class, '2 akun peserta belum punya referral');
+
+    User::query()->whereKey($users->modelKeys())->update(['referral_id' => Referral::factory()->create()->id]);
+    $migration->up();
+
+    expect(fn () => User::factory()->create(['referral_id' => null]))->toThrow(QueryException::class);
 });
 
 test('detail pendaftar membawa referral saat ini dan semua pilihan referral', function () {
@@ -206,24 +230,27 @@ test('detail pendaftar membawa referral saat ini dan semua pilihan referral', fu
 
 // Referral di daftar pendaftar & formulir peserta.
 
-test('daftar pendaftar bisa difilter per referral atau tanpa referral', function () {
-    $budi = Referral::factory()->create(['code' => 'BUDI01']);
+test('daftar pendaftar bisa difilter per referral', function () {
+    $budi = Referral::factory()->create(['name' => 'Budi', 'code' => 'BUDI01']);
     Application::factory()->submitted()->for(User::factory()->for($budi)->state(['name' => 'Dari Budi']))->create();
-    Application::factory()->submitted()->for(User::factory()->state(['name' => 'Tanpa Kode']))->create();
+    $siti = Referral::factory()->create(['name' => 'Siti', 'code' => 'SITI02']);
+    Application::factory()->submitted()->for(User::factory()->for($siti)->state(['name' => 'Dari Siti']))->create();
 
     $names = fn (string $query) => collect(
         asAdmin()->get('/dashboard/pendaftar?'.$query)->viewData('page')['props']['applications']['data'],
     )->map(fn (array $row) => [$row['name'], $row['referral_code']])->all();
 
     expect($names("referral={$budi->id}"))->toBe([['Dari Budi', 'BUDI01']])
-        ->and($names('referral=tanpa'))->toBe([['Tanpa Kode', null]])
-        ->and($names('referral=999'))->toBe([]);
+        ->and($names('referral=999'))->toBe([])
+        // Filter lama "tanpa" sudah tidak ada: diabaikan, semua pendaftar tampil.
+        ->and($names('referral=tanpa'))->toHaveCount(2);
 
     asAdmin()->get('/dashboard/pendaftar')
         ->assertInertia(fn (Assert $page) => $page
             ->where('options.referral.0', ['value' => '', 'label' => 'Semua referral'])
-            ->where('options.referral.1', ['value' => 'tanpa', 'label' => 'Tanpa referral'])
-            ->where('options.referral.2.value', (string) $budi->id));
+            ->has('options.referral', 3)
+            ->where('options.referral.1.value', (string) $budi->id)
+            ->where('options.referral.2.value', (string) $siti->id));
 });
 
 test('formulir peserta menampilkan referral akun (read-only)', function () {
@@ -232,9 +259,6 @@ test('formulir peserta menampilkan referral akun (read-only)', function () {
     $this->actingAs(User::factory()->for($budi)->create())->get('/form')
         ->assertInertia(fn (Assert $page) => $page
             ->where('options.referral', ['id' => $budi->id, 'name' => 'Budi', 'code' => 'BUDI01', 'is_active' => true]));
-
-    $this->actingAs(User::factory()->create())->get('/form')
-        ->assertInertia(fn (Assert $page) => $page->where('options.referral', null));
 });
 
 test('peserta tidak bisa mengganti referral lewat simpan draft', function () {

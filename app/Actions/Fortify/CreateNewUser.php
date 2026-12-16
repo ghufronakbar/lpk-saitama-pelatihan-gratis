@@ -22,7 +22,9 @@ class CreateNewUser implements CreatesNewUsers
     /** Maksimal percobaan register per menit per IP. */
     private const MAX_ATTEMPTS_PER_MINUTE = 5;
 
-    public const REFERRAL_INVALID = 'Kode referral tidak ditemukan atau sudah tidak berlaku. Periksa lagi, atau kosongkan jika tidak punya kode.';
+    public const REFERRAL_INVALID = 'Kode referral tidak ditemukan atau sudah tidak berlaku. Periksa lagi, atau minta kode ke admin.';
+
+    public const REFERRAL_REQUIRED = 'Kode referral wajib diisi.';
 
     /**
      * Sanitasi, validasi, lalu buat akun peserta baru.
@@ -39,8 +41,8 @@ class CreateNewUser implements CreatesNewUsers
             'name' => Sanitizer::name(is_string($input['name'] ?? null) ? $input['name'] : null),
             'email' => Sanitizer::email(is_string($input['email'] ?? null) ? $input['email'] : null),
             'phone' => PhoneNumber::normalize(is_string($input['phone'] ?? null) ? $input['phone'] : null),
-            // Opsional (K-35): kosong = tanpa referral, diisi = harus kode aktif.
-            'referral_code' => ReferralCode::normalize($input['referral_code'] ?? null) ?: null,
+            // Wajib (K-41): harus kode yang ada dan aktif.
+            'referral_code' => ReferralCode::normalize($input['referral_code'] ?? null),
         ];
 
         Validator::make($input, [
@@ -48,13 +50,14 @@ class CreateNewUser implements CreatesNewUsers
             'phone' => $this->phoneRules(),
             'password' => $this->passwordRules(),
             'referral_code' => [
-                'nullable',
+                'required',
                 'string',
                 'regex:'.ReferralCode::PATTERN,
                 Rule::exists(Referral::class, 'code')->where('is_active', true),
             ],
         ], [
             ...$this->profileMessages(),
+            'referral_code.required' => self::REFERRAL_REQUIRED,
             'referral_code.regex' => self::REFERRAL_INVALID,
             'referral_code.exists' => self::REFERRAL_INVALID,
         ], $this->profileAttributes())->validate();
@@ -66,9 +69,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $input['password'],
         ]);
 
-        $user->referral_id = $input['referral_code'] === null
-            ? null
-            : Referral::query()->where('code', $input['referral_code'])->value('id');
+        $user->referral_id = Referral::query()->where('code', $input['referral_code'])->valueOrFail('id');
 
         $user->save();
 

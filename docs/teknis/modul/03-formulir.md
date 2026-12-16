@@ -23,7 +23,7 @@ Syarat utama dari Overview:
 | Nama lengkap | teks, **read-only** | — | Dari `users.name` |
 | Nomor WhatsApp | teks, **read-only** | — | Dari `users.phone` |
 | Email | teks, **read-only** | — | Dari `users.email` |
-| Kode referral | teks, **read-only** | — | Dari `users.referral_id`, tampil "KODE (Nama)" atau "Tidak ada" (K-36). Dikirim sebagai `options.referral` |
+| Kode referral | teks, **read-only** | — | Dari `users.referral_id`, tampil "KODE (Nama)" (K-36). Dikirim sebagai `options.referral` |
 | NIK | teks numerik (`inputmode="numeric"`), selain angka langsung dibuang, penghitung `n/16` | wajib, tepat 16 digit, belum dipakai pendaftaran terkirim (K-23) | Peringatan lunak jika tidak cocok dengan tanggal lahir/jenis kelamin (K-18), dihitung langsung di browser (`lib/nik.ts`) |
 | Tempat lahir | teks | wajib, maks. 100, hanya huruf dan `. , ' ( ) -` | Trim, spasi ganda jadi satu |
 | Tanggal lahir | 3 pilihan: tanggal, bulan (nama bulan), tahun (K-24) | wajib, format `Y-m-d`, setelah 1940, sebelum hari ini | Usia ditampilkan di bawah field. Batas usia menunggu Q-01 |

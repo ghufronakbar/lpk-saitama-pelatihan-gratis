@@ -12,7 +12,7 @@ Dasar: Laravel Fortify dari React starter kit. Bagian di bawah menjelaskan apa y
 | Nomor WhatsApp | wajib, format HP Indonesia, unique | hapus selain digit, awalan `+62`/`62`/`8` jadi **`08…`**, lalu cek regex `^08[1-9][0-9]{7,10}$` |
 | Password | wajib, min. 8 karakter, konfirmasi | — |
 | Konfirmasi password | sama dengan password | — |
-| Kode referral (opsional) | kosong, atau kode referral yang **ada dan aktif** (K-35). Selain itu ditolak: "Kode referral tidak ditemukan atau sudah tidak berlaku…" dan akun tidak dibuat | hapus spasi, **huruf besar**. Kosong disimpan sebagai tanpa referral |
+| Kode referral | **wajib** (K-41), kode referral yang ada dan aktif. Kosong: "Kode referral wajib diisi." Salah/nonaktif: "Kode referral tidak ditemukan atau sudah tidak berlaku…". Akun tidak dibuat | hapus spasi, **huruf besar** |
 
 Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-validasi-data.md).
 
@@ -22,7 +22,7 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 - Teks bantu di bawah field nomor: "Pastikan nomor aktif di WhatsApp. Admin akan menghubungi lewat nomor ini."
 - Setelah berhasil: login otomatis, lalu redirect ke `/form`. Baris `applications` (status `draft`) dibuat saat `/form` pertama kali dibuka (Fase 3, `firstOrCreate`).
 - Field `role` dan `referral_id` dari request diabaikan, karena keduanya tidak termasuk `$fillable`. Referral hanya bisa dipilih lewat `referral_code`.
-- Kolom kode referral terisi otomatis dari tautan `/?ref=KODE` atau `/register?ref=KODE` (K-36, lihat [modul 6](06-referral.md#tautan-referral)). Peserta tetap bisa mengubah atau mengosongkannya.
+- Kolom kode referral terisi otomatis dari tautan `/?ref=KODE` atau `/register?ref=KODE` (K-36, lihat [modul 6](06-referral.md#tautan-referral)). Peserta tetap bisa mengubahnya.
 - Verifikasi email **tidak diwajibkan** (sesuai Overview: cukup nama, email, nomor, password).
 - Rate limit: 5 register per menit per IP (dicek di `CreateNewUser`, karena route register milik Fortify tidak punya limiter bawaan).
 
@@ -55,7 +55,7 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 
 | Bawaan starter kit | Perubahan |
 |---|---|
-| Register: name, email, password | + `phone`, + kode referral opsional, + sanitasi, + membuat `applications` |
+| Register: name, email, password | + `phone`, + kode referral, + sanitasi, + membuat `applications` |
 | Login: email | Email **atau** nomor HP |
 | Settings: profil (ubah nama/email), password, appearance, hapus akun, 2FA, passkey | Peserta: **hanya ganti password** (K-17). Hapus akun dimatikan (data pendaftaran tidak boleh hilang sepihak). 2FA dan passkey dimatikan untuk peserta. Untuk admin bisa diaktifkan (opsional, backlog) |
 | Verifikasi email | Dimatikan |
@@ -73,7 +73,7 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 - Register dengan `+62 812-3456-7890` tersimpan sebagai `081234567890`.
 - Register dengan `Budi@Gmail.COM ` tersimpan sebagai `budi@gmail.com`.
 - Register kedua dengan nomor yang sama dalam format lain (`6281234567890`) ditolak (unique).
-- Kode referral: kosong boleh, ` budi 01 ` cocok dengan `BUDI01`, kode tidak ada/nonaktif/berkarakter aneh ditolak tanpa membuat akun, tautan `?ref=` mengisi kolom (lihat [modul 6](06-referral.md#tes)).
+- Kode referral: kosong ditolak, ` budi 01 ` cocok dengan `BUDI01`, kode tidak ada/nonaktif/berkarakter aneh ditolak tanpa membuat akun, tautan `?ref=` mengisi kolom (lihat [modul 6](06-referral.md#tes)).
 - Login berhasil memakai email (huruf besar/kecil apa pun) dan memakai nomor (format apa pun).
 - Peserta tidak bisa membuka `/dashboard`, dan admin tidak bisa membuka `/form`.
 - Percobaan login ke-6 dalam 1 menit kena throttle.

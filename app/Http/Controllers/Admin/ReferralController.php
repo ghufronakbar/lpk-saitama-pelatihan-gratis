@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ApplicationStatus;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReferralRequest;
 use App\Models\Referral;
@@ -41,17 +40,7 @@ class ReferralController extends Controller
             ])
             ->all();
 
-        $participants = fn () => User::query()->where('role', UserRole::Participant)->whereNull('referral_id');
-
-        return Inertia::render('admin/referrals/index', [
-            'referrals' => $referrals,
-            // Pembanding: peserta yang mendaftar tanpa kode.
-            'unreferred' => [
-                'users_count' => $participants()->count(),
-                'submitted_count' => self::withStatus($participants(), sent: true)->count(),
-                'accepted_count' => self::withStatus($participants(), status: ApplicationStatus::Accepted)->count(),
-            ],
-        ]);
+        return Inertia::render('admin/referrals/index', ['referrals' => $referrals]);
     }
 
     public function store(ReferralRequest $request): RedirectResponse

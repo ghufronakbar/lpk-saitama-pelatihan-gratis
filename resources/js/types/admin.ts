@@ -47,7 +47,7 @@ export type ApplicationFilterValues = {
     dari: string;
     sampai: string;
     urut: string;
-    /** '' = semua, 'tanpa' = tanpa referral, selain itu ID referral. */
+    /** '' = semua, selain itu ID referral. */
     referral: string;
 };
 
@@ -113,18 +113,14 @@ export type AdminApplicationDetail = {
     referrals: ReferralSummary[];
 };
 
-export type ReferralCounts = {
+/** Satu baris halaman Referral, sesuai ReferralController::index (PHP). */
+export type ReferralRow = ReferralSummary & {
+    /** Tautan untuk dibagikan: /?ref=KODE */
+    link: string;
     /** Akun peserta yang memakai referral ini. */
     users_count: number;
     /** Yang sudah mengirim formulir (status selain draft). */
     submitted_count: number;
     accepted_count: number;
+    created_at: string | null;
 };
-
-/** Satu baris halaman Referral, sesuai ReferralController::index (PHP). */
-export type ReferralRow = ReferralSummary &
-    ReferralCounts & {
-        /** Tautan untuk dibagikan: /?ref=KODE */
-        link: string;
-        created_at: string | null;
-    };

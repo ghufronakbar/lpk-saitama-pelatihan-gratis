@@ -161,6 +161,13 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 - [x] Uji di browser (1024 px, 375 px): tautan → register, kode salah, data akun di formulir, dialog admin, hapus, filter dari angka, ubah referral di detail
 - [x] Perbaikan tampilan yang ditemukan saat uji: ringkasan data melebar dan menimpa panel status di layar 1024 px (sekarang menyesuaikan lebar kotak)
 
+**Revisi 2026-12-16: referral wajib (K-41)**
+
+- [x] `/register`: kode wajib diisi, dengan tautan WhatsApp admin untuk yang belum punya kode
+- [x] Database: constraint `CHECK`, peserta tanpa referral ditolak
+- [x] Dashboard: pilihan dan hitungan "Tanpa referral" dihapus
+- [ ] Production: isi referral akun lama yang masih kosong (menunggu keputusan), lalu deploy
+
 **Selesai jika:** semua tes hijau, kode referral tercatat dari register sampai export, dan admin bisa mengelola serta mengoreksinya.
 
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)

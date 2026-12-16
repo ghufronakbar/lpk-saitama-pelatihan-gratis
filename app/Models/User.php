@@ -69,7 +69,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Referral yang dipakai saat register (K-34). Admin bisa mengubahnya.
+     * Referral yang dipakai saat register (K-34). Wajib untuk peserta, dijaga juga
+     * oleh CHECK di database (K-41). Hanya akun admin yang boleh kosong.
      *
      * @return BelongsTo<Referral, $this>
      */

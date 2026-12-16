@@ -30,9 +30,6 @@ final class ApplicationFilters
 
     public const PER_PAGE = 25;
 
-    /** Filter referral: pendaftar yang mendaftar tanpa kode. */
-    public const REFERRAL_NONE = 'tanpa';
-
     /**
      * @param  list<Education>  $education
      */
@@ -44,7 +41,7 @@ final class ApplicationFilters
         public readonly ?CarbonImmutable $from = null,
         public readonly ?CarbonImmutable $until = null,
         public readonly string $sort = 'terbaru',
-        /** '' = semua, REFERRAL_NONE, atau ID referral. */
+        /** '' = semua, atau ID referral. */
         public readonly string $referral = '',
     ) {}
 
@@ -77,7 +74,7 @@ final class ApplicationFilters
             from: $from,
             until: $until,
             sort: in_array($sort, self::SORTS, true) ? $sort : 'terbaru',
-            referral: $referral === self::REFERRAL_NONE || preg_match('/^[1-9]\d{0,9}$/', $referral) === 1 ? $referral : '',
+            referral: preg_match('/^[1-9]\d{0,9}$/', $referral) === 1 ? $referral : '',
         );
     }
 
@@ -107,11 +104,9 @@ final class ApplicationFilters
             $query->where('applications.gender', $this->gender->value);
         }
 
-        match ($this->referral) {
-            '' => null,
-            self::REFERRAL_NONE => $query->whereNull('users.referral_id'),
-            default => $query->where('users.referral_id', (int) $this->referral),
-        };
+        if ($this->referral !== '') {
+            $query->where('users.referral_id', (int) $this->referral);
+        }
 
         if ($this->from !== null) {
             $query->where('applications.submitted_at', '>=', $this->from->startOfDay());

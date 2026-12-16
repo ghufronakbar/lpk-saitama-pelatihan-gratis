@@ -21,7 +21,7 @@ Sebuah website tempat calon peserta **mendaftar program Pelatihan Bahasa Jepang 
 ## Bagaimana calon peserta mendaftar?
 
 1. **Buka website** → klik **"Daftar Gratis Sekarang"**.
-2. **Buat akun** cukup dengan nama, email, nomor WhatsApp, dan password. Jika mendapat **kode referral** (dari perekrut, sekolah, atau tautan promosi), kode itu diisi di sini. Kode boleh dikosongkan, tetapi kalau diisi harus benar.
+2. **Buat akun** cukup dengan nama, email, nomor WhatsApp, dan password. **Kode referral** (dari perekrut, sekolah, atau tautan promosi) **wajib diisi** di sini dan harus benar. Calon peserta yang belum punya kode diarahkan meminta ke admin lewat WhatsApp.
 3. **Isi formulir 4 langkah:**
    - **Data Pribadi:** NIK, tempat & tanggal lahir, jenis kelamin, pendidikan terakhir (minimal SMA/sederajat), asal sekolah/kampus, serta alamat KTP dan domisili. Alamat dipilih dari daftar resmi (provinsi → kabupaten/kota → kecamatan → desa/kelurahan), lalu diisi RT, RW, dan nama jalan/dusun
    - **Fisik:** tinggi, berat, dan beberapa pertanyaan kesehatan (tato/tindik, skoliosis, mata, riwayat penyakit, dll.)
@@ -37,7 +37,7 @@ Kalau sinyal putus, HP mati, atau peserta pindah ke HP lain, **isian tidak hilan
 - Melihat **daftar pendaftar**, mencari (nama, NIK, nomor), dan memfilter (status, pendidikan, jenis kelamin, tanggal).
 - Membuka **detail** pendaftar beserta semua berkasnya.
 - **Mengubah status** pendaftar. Setiap perubahan tercatat (siapa dan kapan).
-- **Mengelola referral**: membuat kode untuk perekrut, sekolah, atau kampanye, membagikan tautannya, lalu melihat berapa orang yang membuat akun, mengirim formulir, dan diterima dari tiap kode. Kode yang sudah tidak dipakai bisa dinonaktifkan. Jika peserta lupa atau salah mengisi kode, admin bisa memperbaikinya di halaman detail.
+- **Mengelola referral**: membuat kode untuk perekrut, sekolah, atau kampanye, membagikan tautannya, lalu melihat berapa orang yang membuat akun, mengirim formulir, dan diterima dari tiap kode. Kode yang sudah tidak dipakai bisa dinonaktifkan, tetapi **minimal satu kode harus tetap aktif** supaya pendaftaran bisa berjalan. Jika peserta salah mengisi kode, admin bisa memperbaikinya di halaman detail.
 - **Menghubungi** pendaftar lewat tombol WhatsApp.
 - **Mengunduh Excel** sesuai filter. NIK tetap utuh 16 digit, nomor WhatsApp dan BPJS tetap diawali 0, dan setiap baris punya link "Buka" ke berkas peserta. Desa, kecamatan, kabupaten/kota, dan provinsi ada di kolom terpisah, jadi tim bisa langsung menghitung jumlah pendaftar per daerah dengan filter atau pivot Excel. Kode dan nama referral juga punya kolom sendiri.
 - Melihat **peringatan otomatis** di halaman detail, misalnya NIK yang tidak cocok dengan tanggal lahir, untuk dicek ulang dengan KTP.

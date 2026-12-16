@@ -161,16 +161,17 @@ test('draft yang belum lengkap tetap bisa diexport tanpa error', function () {
 test('export mencatat kode dan nama referral, dan ikut filter referral', function () {
     $referral = Referral::factory()->create(['name' => 'Budi Santoso', 'code' => 'BUDI01']);
     Application::factory()->submitted()->for(User::factory()->for($referral)->state(['name' => 'Dari Budi']))->create();
-    Application::factory()->submitted()->for(User::factory()->state(['name' => 'Tanpa Kode']))->create(['submitted_at' => now()->subDay()]);
+    $siti = Referral::factory()->create(['name' => 'Siti Aminah', 'code' => 'SITI02']);
+    Application::factory()->submitted()->for(User::factory()->for($siti)->state(['name' => 'Dari Siti']))->create(['submitted_at' => now()->subDay()]);
 
     $sheet = exportSheet();
 
     expect($sheet->getCell(cell('Kode Referral', 2))->getValue())->toBe('BUDI01')
         ->and($sheet->getCell(cell('Nama Referral', 2))->getValue())->toBe('Budi Santoso')
-        ->and($sheet->getCell(cell('Kode Referral', 3))->getValue())->toBeNull();
+        ->and($sheet->getCell(cell('Kode Referral', 3))->getValue())->toBe('SITI02');
 
-    $filtered = exportSheet('referral=tanpa');
+    $filtered = exportSheet("referral={$siti->id}");
 
     expect($filtered->getHighestDataRow())->toBe(2)
-        ->and($filtered->getCell('F2')->getValue())->toBe('Tanpa Kode');
+        ->and($filtered->getCell('F2')->getValue())->toBe('Dari Siti');
 });

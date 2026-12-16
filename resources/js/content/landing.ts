@@ -63,7 +63,7 @@ export const steps: Feature[] = [
     {
         icon: UserPlus,
         title: 'Buat akun',
-        body: 'Cukup nama lengkap, email, dan nomor WhatsApp yang aktif.',
+        body: 'Siapkan nama lengkap, email, nomor WhatsApp yang aktif, dan kode referral.',
     },
     {
         icon: ClipboardList,

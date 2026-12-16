@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { normalizePhone } from '@/lib/phone';
+import { normalizePhone, whatsAppUrl } from '@/lib/phone';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
@@ -16,7 +16,12 @@ type Props = {
     referralCode: string;
 };
 
+const askReferralCode =
+    'Halo admin LPK Saitama, saya ingin mendaftar Program Pelatihan Bahasa Jepang Gratis. Boleh minta kode referral?';
+
 export default function Register({ passwordRules, referralCode }: Props) {
+    const { lpk } = usePage().props;
+
     return (
         <>
             <Head title="Daftar" />
@@ -124,14 +129,12 @@ export default function Register({ passwordRules, referralCode }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="referral_code">
-                                    Kode referral{' '}
-                                    <span className="font-normal text-muted-foreground">
-                                        (opsional)
-                                    </span>
+                                    Kode referral
                                 </Label>
                                 <Input
                                     id="referral_code"
                                     type="text"
+                                    required
                                     tabIndex={6}
                                     autoComplete="off"
                                     autoCapitalize="characters"
@@ -156,9 +159,20 @@ export default function Register({ passwordRules, referralCode }: Props) {
                                     id="referral-hint"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Isi jika kamu mendapat kode dari seseorang
-                                    atau dari LPK Saitama. Kosongkan jika tidak
-                                    punya.
+                                    Kode dari orang atau pihak yang mengajakmu
+                                    mendaftar. Belum punya?{' '}
+                                    <a
+                                        href={whatsAppUrl(
+                                            lpk.whatsapp,
+                                            askReferralCode,
+                                        )}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-foreground underline underline-offset-4"
+                                    >
+                                        Minta ke admin lewat WhatsApp
+                                    </a>
+                                    .
                                 </p>
                                 <InputError message={errors.referral_code} />
                             </div>

@@ -45,7 +45,6 @@ class ApplicationController extends Controller
                 'gender' => Gender::options(),
                 'referral' => [
                     ['value' => '', 'label' => 'Semua referral'],
-                    ['value' => ApplicationFilters::REFERRAL_NONE, 'label' => 'Tanpa referral'],
                     ...array_map(fn (array $referral) => [
                         'value' => (string) $referral['id'],
                         'label' => "{$referral['name']} ({$referral['code']})".($referral['is_active'] ? '' : ' · nonaktif'),

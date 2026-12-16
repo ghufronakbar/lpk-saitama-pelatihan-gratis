@@ -26,7 +26,7 @@ use Laravolt\Indonesia\Models\Village;
 use RuntimeException;
 
 /**
- * 50 pendaftar palsu (sebagian lewat referral demo DEMO…) untuk mencoba dashboard & export di lokal.
+ * 50 pendaftar palsu (semua lewat referral demo DEMO…) untuk mencoba dashboard & export di lokal.
  * Jalankan: php artisan db:seed --class=DemoSeeder
  *
  * Semua akun demo memakai email @demo.test. Menjalankan ulang seeder menghapus
@@ -60,8 +60,8 @@ class DemoSeeder extends Seeder
         'DEMOPAMERAN' => ['Pameran Pendidikan 2025', false],
     ];
 
-    /** Urutan referral per pendaftar (null = tanpa referral), diulang. */
-    private const REFERRAL_PATTERN = [null, 'DEMOALUMNI', 'DEMOIG', 'DEMOSMKN1', null, 'DEMOIG', 'DEMOSURYA', 'DEMOPAMERAN', 'DEMOALUMNI', 'DEMOIG'];
+    /** Urutan referral per pendaftar, diulang. */
+    private const REFERRAL_PATTERN = ['DEMOIG', 'DEMOALUMNI', 'DEMOIG', 'DEMOSMKN1', 'DEMOSURYA', 'DEMOIG', 'DEMOSURYA', 'DEMOPAMERAN', 'DEMOALUMNI', 'DEMOIG'];
 
     /** @var array<string, int> kode → id */
     private array $referralIds = [];
@@ -138,7 +138,7 @@ class DemoSeeder extends Seeder
             'email' => Str::slug($name, '.').'.'.$index.'@'.self::EMAIL_DOMAIN,
             'phone' => '08'.$faker->unique()->numerify('1#########'),
             'role' => UserRole::Participant,
-            'referral_id' => $this->referralIds[self::REFERRAL_PATTERN[$index % count(self::REFERRAL_PATTERN)] ?? ''] ?? null,
+            'referral_id' => $this->referralIds[self::REFERRAL_PATTERN[$index % count(self::REFERRAL_PATTERN)]],
             'password' => Hash::make(Str::random(32)),
             'created_at' => $registeredAt,
             'updated_at' => $registeredAt,

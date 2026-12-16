@@ -14,7 +14,7 @@ type Props = {
     referrals: ReferralSummary[];
 };
 
-/** Referral pendaftar + ubah oleh admin (K-37), mis. peserta lupa mengisi kode. */
+/** Referral pendaftar + ubah oleh admin (K-37), mis. peserta salah mengisi kode. */
 export default function ReferralPanel({
     applicationId,
     current,
@@ -36,7 +36,7 @@ export default function ReferralPanel({
 
         router.patch(
             referralRoute.url(applicationId),
-            { referral_id: value === '' ? null : Number(value) },
+            { referral_id: Number(value) },
             {
                 preserveScroll: true,
                 onStart: () => setProcessing(true),
@@ -76,7 +76,11 @@ export default function ReferralPanel({
                             aria-invalid={error ? true : undefined}
                             className="h-10"
                         >
-                            <option value="">Tanpa referral</option>
+                            {!current && (
+                                <option value="" disabled>
+                                    Pilih referral
+                                </option>
+                            )}
                             {referrals.map((referral) => (
                                 <option key={referral.id} value={referral.id}>
                                     {referral.name} ({referral.code})

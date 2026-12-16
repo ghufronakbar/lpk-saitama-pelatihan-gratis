@@ -74,7 +74,7 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 | Method | Path | Fungsi |
 |---|---|---|
 | GET | `/` | Landing page. `?ref=KODE` menyimpan kode referral di session (berlaku di semua halaman GET) |
-| GET/POST | `/register` | Buat akun peserta, dengan kode referral opsional |
+| GET/POST | `/register` | Buat akun peserta, dengan kode referral (wajib) |
 | GET/POST | `/login` | Masuk dengan email atau nomor HP |
 | POST | `/logout` | Keluar |
 | GET/POST | `/forgot-password`, `/reset-password/{token}` | Reset password via email (Fortify) |

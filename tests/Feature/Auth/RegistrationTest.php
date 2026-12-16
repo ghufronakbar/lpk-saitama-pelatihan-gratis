@@ -16,11 +16,15 @@ function registrationData(array $overrides = []): array
         'phone' => '081234567890',
         'password' => 'rahasia123',
         'password_confirmation' => 'rahasia123',
+        'referral_code' => 'UJI001',
         ...$overrides,
     ];
 }
 
-beforeEach(fn () => RateLimiter::clear('register:127.0.0.1'));
+beforeEach(function () {
+    RateLimiter::clear('register:127.0.0.1');
+    Referral::factory()->create(['code' => 'UJI001']);
+});
 
 test('halaman register bisa dibuka', function () {
     $this->get(route('register'))->assertOk();
@@ -110,16 +114,17 @@ test('peserta tidak bisa mengisi referral_id langsung', function () {
 
     $this->post(route('register.store'), registrationData(['referral_id' => $referral->id]));
 
-    expect(User::first()->referral_id)->toBeNull();
+    expect(User::first()->referral->code)->toBe('UJI001');
 });
 
-// Referral (K-34 s.d. K-36, docs/teknis/modul/06-referral.md).
+// Referral (K-34 s.d. K-36 dan K-41, docs/teknis/modul/06-referral.md).
 
-test('kode referral opsional: kosong berarti tanpa referral', function (?string $code) {
+test('kode referral wajib: kosong ditolak, akun tidak dibuat', function (?string $code) {
     $this->post(route('register.store'), registrationData(['referral_code' => $code]))
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasErrors(['referral_code' => CreateNewUser::REFERRAL_REQUIRED]);
 
-    expect(User::first()->referral_id)->toBeNull();
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
 })->with(['kosong' => [''], 'spasi' => ['   '], 'tidak dikirim' => [null]]);
 
 test('kode referral yang valid mencatat referral, huruf kecil dan spasi dirapikan', function () {

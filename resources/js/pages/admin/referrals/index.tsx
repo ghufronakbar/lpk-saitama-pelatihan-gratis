@@ -26,17 +26,16 @@ import { useClipboard } from '@/hooks/use-clipboard';
 import { cn } from '@/lib/utils';
 import { index as applicationsIndex } from '@/routes/dashboard/applications';
 import { destroy, index as referralsIndex } from '@/routes/dashboard/referrals';
-import type { ReferralCounts, ReferralRow } from '@/types';
+import type { ReferralRow } from '@/types';
 
 type Props = {
     referrals: ReferralRow[];
-    unreferred: ReferralCounts;
 };
 
 const number = new Intl.NumberFormat('id-ID');
 
 /** Kelola referral: nama + kode, dan berapa pendaftar dari tiap referral. */
-export default function ReferralsIndex({ referrals, unreferred }: Props) {
+export default function ReferralsIndex({ referrals }: Props) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editing, setEditing] = useState<ReferralRow | null>(null);
     const [deleting, setDeleting] = useState<ReferralRow | null>(null);
@@ -136,37 +135,6 @@ export default function ReferralsIndex({ referrals, unreferred }: Props) {
                                         />
                                     ))}
                                 </tbody>
-                                <tfoot className="border-t bg-muted/30 text-muted-foreground">
-                                    <tr>
-                                        <td className="px-3 py-3">
-                                            Tanpa referral
-                                            <span className="block text-xs md:hidden">
-                                                {number.format(
-                                                    unreferred.submitted_count,
-                                                )}{' '}
-                                                kirim formulir ·{' '}
-                                                {number.format(
-                                                    unreferred.accepted_count,
-                                                )}{' '}
-                                                diterima
-                                            </span>
-                                        </td>
-                                        <td className="hidden sm:table-cell" />
-                                        <Count value={unreferred.users_count} />
-                                        <Count
-                                            value={unreferred.submitted_count}
-                                            className="hidden md:table-cell"
-                                            href={applicationsIndex.url({
-                                                query: { referral: 'tanpa' },
-                                            })}
-                                        />
-                                        <Count
-                                            value={unreferred.accepted_count}
-                                            className="hidden md:table-cell"
-                                        />
-                                        <td />
-                                    </tr>
-                                </tfoot>
                             </table>
                         </div>
                     )}
@@ -395,8 +363,8 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
             <Handshake className="size-8 text-muted-foreground" aria-hidden />
             <p className="font-medium">Belum ada referral</p>
             <p className="max-w-sm text-sm text-muted-foreground">
-                Tambahkan referral, lalu bagikan kode atau tautannya. Kolom kode
-                referral di halaman daftar tetap opsional.
+                Kode referral wajib diisi saat mendaftar. Selama belum ada
+                referral aktif, calon peserta tidak bisa membuat akun.
             </p>
             <Button variant="outline" size="sm" onClick={onAdd}>
                 <Plus />

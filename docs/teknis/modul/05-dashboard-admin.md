@@ -62,7 +62,7 @@ Logika filter ada di satu tempat, `App\Support\ApplicationFilters`, dan dipakai 
 | `jk` | `L` / `P` | — |
 | `dari`, `sampai` | `YYYY-MM-DD` | Rentang tanggal kirim. Jika terbalik, ditukar otomatis |
 | `urut` | `terbaru` (default), `terlama`, `nama`, `termuda`, `tertua` | Urut usia menaruh tanggal lahir kosong (draft) di paling bawah |
-| `referral` | kosong (semua), `tanpa`, atau ID referral | Dropdown berisi semua referral, yang nonaktif ditandai "· nonaktif". Angka "Kirim formulir" di halaman Referral membuka daftar dengan filter ini |
+| `referral` | kosong (semua) atau ID referral | Dropdown berisi semua referral, yang nonaktif ditandai "· nonaktif". Angka "Kirim formulir" di halaman Referral membuka daftar dengan filter ini |
 | `page` | angka | 25 per halaman (server-side) |
 
 Nilai yang tidak dikenal **diabaikan diam-diam** (kembali ke default), bukan error, karena query string bisa diketik manual atau berasal dari bookmark lama.
@@ -81,7 +81,7 @@ Semua filter tersimpan di **query string** (`?status=accepted&pendidikan[]=smk&q
 - **Data Pribadi**, **Fisik**, **Berkas**: ditampilkan read-only memakai komponen ringkasan yang sama dengan langkah 4 formulir peserta (admin tidak mengedit data, K-08). Jawaban "Ya" pada pertanyaan kesehatan disorot. Data Pribadi memuat asal sekolah/kampus dan alamat KTP + domisili dalam 3 baris (detail + RT/RW, desa + kecamatan, kab/kota + provinsi). Kelompok Berkas berisi nomor BPJS Kesehatan.
 - **Peringatan otomatis** (`AdminApplicationPresenter::warnings()`): NIK tidak cocok dengan tanggal lahir/jenis kelamin (K-18), IMT di luar rentang 17–30 (info saja, ditulis dengan koma desimal, misalnya "IMT 33,5").
 - **Berkas**: grid thumbnail (jumlah kolom mengikuti lebar panel). Gambar dibuka di lightbox (tombol/arah panah kiri-kanan untuk pindah berkas), PDF di tab baru. Tombol unduh per berkas memberi nama file rapi, misalnya `BUDI-SANTOSO-KTP.jpg`. Berkas yang belum diupload (draft) ditandai.
-- **Panel Referral** (di bawah panel status): nama + kode referral akun, atau "Tanpa referral". Tombol "Ubah" membuka dropdown semua referral (termasuk nonaktif) dan pilihan "Tanpa referral" (K-37). Baris "Kode referral" juga ada di ringkasan Data Pribadi.
+- **Panel Referral** (di bawah panel status): nama + kode referral akun. Tombol "Ubah" membuka dropdown semua referral, termasuk nonaktif (K-37). Referral tidak bisa dikosongkan (K-41). Baris "Kode referral" juga ada di ringkasan Data Pribadi.
 - **Riwayat status**: dari `application_status_logs`, terbaru di atas (waktu, dari → ke, oleh siapa, catatan).
 
 ## Ubah status
@@ -121,7 +121,7 @@ Notifikasi ke peserta (email/WA) **belum** termasuk scope. Peserta melihat statu
 | 6 (F) | Nama Lengkap | — |
 | 7 (G) | Email | — |
 | 8 (H) | No. WhatsApp | **teks**, supaya angka 0 di depan tidak hilang |
-| 9–10 (I–J) | Kode Referral, Nama Referral | kosong jika tanpa referral. Dua kolom terpisah supaya bisa difilter/di-pivot per kode |
+| 9–10 (I–J) | Kode Referral, Nama Referral | dua kolom terpisah supaya bisa difilter/di-pivot per kode |
 | 11 (K) | NIK | **teks**, supaya tidak berubah jadi `3,27E+15` |
 | 12 (L) | No. BPJS Kesehatan | **teks** (13 digit, diawali 0) |
 | 13–14 (M–N) | Tempat Lahir, Tanggal Lahir | tanggal Excel |
@@ -158,7 +158,7 @@ php artisan db:seed --class=DemoSeeder
 
 - Membuat 50 peserta `@demo.test` (Faker `id_ID`, seed tetap) dengan sebaran status: 12 draft (berhenti di langkah berbeda), 14 menunggu, 9 diproses, 8 diterima, 7 tidak lolos.
 - Setiap pendaftar yang sudah kirim punya 5 berkas contoh (gambar JPEG bertuliskan "CONTOH …", sebagian ijazah berupa PDF) dan riwayat status yang masuk akal.
-- Membuat 5 referral demo (kode diawali `DEMO`, satu nonaktif) dan memasangnya ke 40 dari 50 pendaftar. Referral demo tidak dihapus saat seeder dijalankan ulang, hanya dipakai lagi.
+- Membuat 5 referral demo (kode diawali `DEMO`, satu nonaktif) dan memasangnya ke semua 50 pendaftar. Referral demo tidak dihapus saat seeder dijalankan ulang, hanya dipakai lagi.
 - Beberapa pendaftar sengaja punya NIK tidak cocok, IMT di luar rentang, jawaban kesehatan "Ya", atau data mata, untuk menguji peringatan dan sorotan.
 - Kata sandi akun demo acak (tidak bisa dipakai login).
 - Bisa dijalankan ulang: akun `@demo.test` lama beserta folder berkasnya dihapus dulu.
@@ -182,7 +182,7 @@ Semua tes di bawah sudah ada dan hijau (`tests/Feature/Admin/*`, `tests/Feature/
 - **Daftar**: default hanya yang sudah kirim (terbaru di atas), filter draft/semua, cari nama/email/NIK, cari `62…`/`+62…` menemukan `08…`, karakter wildcard tidak menampilkan semua data, filter pendidikan (multi)/JK/rentang tanggal, urut usia dengan tanggal lahir kosong di bawah, nilai tak dikenal diabaikan, paginasi 25 yang membawa filter. Filter referral ada di `ReferralTest`.
 - **Detail**: data, berkas versi admin, transisi, riwayat, draft tanpa pilihan status, peringatan NIK dan IMT, berkas bisa dibuka dan diunduh dengan nama rapi.
 - **Ubah status**: transisi valid menulis log + catatan, koreksi diterima → diproses, transisi tidak valid ditolak tanpa log, admin tidak bisa mengirim draft, catatan maks. 255, field lain di body diabaikan.
-- **Export**: 50 header (kolom terakhir AX), data termasuk kode + nama referral (dan filter `referral=tanpa`), alamat per tingkat wilayah, asal sekolah, dan nomor BPJS, lebar kolom alamat, domisili draft "sama dengan KTP" terisi dari KTP, freeze + autofilter, NIK 16 digit dan nomor `08…` tetap teks, teks berawalan `= + - @` tidak menjadi rumus, filter sama dengan tabel, draft yang belum lengkap tetap bisa diexport.
+- **Export**: 50 header (kolom terakhir AX), data termasuk kode + nama referral (dan filter per referral), alamat per tingkat wilayah, asal sekolah, dan nomor BPJS, lebar kolom alamat, domisili draft "sama dengan KTP" terisi dari KTP, freeze + autofilter, NIK 16 digit dan nomor `08…` tetap teks, teks berawalan `= + - @` tidak menjadi rumus, filter sama dengan tabel, draft yang belum lengkap tetap bisa diexport.
 - **DemoSeeder**: membuat 50 pendaftar beserta berkas dan 5 referral demo, bisa dijalankan ulang tanpa referral dobel, menolak di production.
 - **Referral**: lihat [modul 6](06-referral.md#tes).
 
