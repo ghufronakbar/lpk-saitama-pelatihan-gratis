@@ -1,6 +1,6 @@
 # Modul 7: Seleksi
 
-**Status:** selesai dikerjakan dan diuji di lokal (2026-12-16). Keputusan: K-44 sampai K-46 di [log keputusan](../../00-keputusan.md).
+**Status:** selesai, tayang di production sejak 2026-12-16. Keputusan: K-44 sampai K-46 di [log keputusan](../../00-keputusan.md).
 
 Kode utama:
 - Backend: `app/Models/SelectionSchedule.php`, `app/Support/SelectableSchedule.php`, `app/Http/Controllers/Admin/SelectionScheduleController.php`, `app/Http/Controllers/Admin/ApplicationSelectionController.php`, `app/Http/Controllers/Admin/ApplicationStatusController.php`, `app/Http/Requests/Admin/SelectionScheduleRequest.php`.

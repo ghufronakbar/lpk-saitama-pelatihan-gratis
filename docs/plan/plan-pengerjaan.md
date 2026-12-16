@@ -181,7 +181,7 @@ Permintaan pemilik project 2026-12-16: admin mengatur tempat dan jadwal seleksi,
 - [x] Ruang tunggu peserta: tempat, tanggal, waktu, keterangan
 - [x] Ringkasan, filter daftar, dan 3 kolom Excel (53 kolom)
 - [x] Tes otomatis dan uji di browser dengan MySQL lokal (1280 px, 375 px)
-- [ ] Deploy ke production
+- [x] Deploy ke production 2026-12-16 (satu migrasi, data lama tidak berubah)
 
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 
