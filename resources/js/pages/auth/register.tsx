@@ -7,20 +7,38 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { normalizePhone, whatsAppUrl } from '@/lib/phone';
-import { login } from '@/routes';
+import { cn } from '@/lib/utils';
+import { login, register } from '@/routes';
 import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
     /** Terisi otomatis dari tautan referral (?ref=KODE). */
     referralCode: string;
+    /** URL halaman ini membawa ?ref=KODE, jadi kodenya tidak bisa diubah. */
+    referralLocked: boolean;
 };
 
 const askReferralCode =
     'Halo admin LPK Saitama, saya ingin mendaftar Program Pelatihan Bahasa Jepang Gratis. Boleh minta kode referral?';
 
-export default function Register({ passwordRules, referralCode }: Props) {
+export default function Register({
+    passwordRules,
+    referralCode,
+    referralLocked,
+}: Props) {
     const { lpk } = usePage().props;
+
+    const askAdminLink = (
+        <a
+            href={whatsAppUrl(lpk.whatsapp, askReferralCode)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-foreground underline underline-offset-4"
+        >
+            Minta ke admin lewat WhatsApp
+        </a>
+    );
 
     return (
         <>
@@ -135,6 +153,7 @@ export default function Register({ passwordRules, referralCode }: Props) {
                                     id="referral_code"
                                     type="text"
                                     required
+                                    readOnly={referralLocked}
                                     tabIndex={6}
                                     autoComplete="off"
                                     autoCapitalize="characters"
@@ -143,7 +162,11 @@ export default function Register({ passwordRules, referralCode }: Props) {
                                     name="referral_code"
                                     defaultValue={referralCode}
                                     placeholder="Contoh: BUDI01"
-                                    className="font-mono tracking-wider uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
+                                    className={cn(
+                                        'font-mono tracking-wider uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case',
+                                        referralLocked &&
+                                            'cursor-not-allowed bg-muted',
+                                    )}
                                     aria-describedby="referral-hint"
                                     aria-invalid={
                                         errors.referral_code ? true : undefined
@@ -159,20 +182,30 @@ export default function Register({ passwordRules, referralCode }: Props) {
                                     id="referral-hint"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Kode dari orang atau pihak yang mengajakmu
-                                    mendaftar. Belum punya?{' '}
-                                    <a
-                                        href={whatsAppUrl(
-                                            lpk.whatsapp,
-                                            askReferralCode,
-                                        )}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-foreground underline underline-offset-4"
-                                    >
-                                        Minta ke admin lewat WhatsApp
-                                    </a>
-                                    .
+                                    {!referralLocked ? (
+                                        <>
+                                            Kode dari orang atau pihak yang
+                                            mengajakmu mendaftar. Belum punya?{' '}
+                                            {askAdminLink}.
+                                        </>
+                                    ) : errors.referral_code ? (
+                                        // Jalan keluar jika kode di tautan salah atau nonaktif:
+                                        // pindah ke /register tanpa ?ref=, isian lain tetap ada.
+                                        <>
+                                            Kode dari tautan ini tidak bisa
+                                            dipakai.{' '}
+                                            <TextLink
+                                                href={register()}
+                                                preserveState
+                                                preserveScroll
+                                            >
+                                                Pakai kode lain
+                                            </TextLink>
+                                            . Belum punya? {askAdminLink}.
+                                        </>
+                                    ) : (
+                                        'Terisi otomatis dari tautan yang kamu buka dan tidak bisa diubah.'
+                                    )}
                                 </p>
                                 <InputError message={errors.referral_code} />
                             </div>

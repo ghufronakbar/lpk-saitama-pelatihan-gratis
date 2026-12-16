@@ -169,6 +169,13 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 - [x] Dashboard: pilihan dan hitungan "Tanpa referral" dihapus
 - [x] Production: 3 akun lama tanpa referral diisi "Pendaftar Awal" (kode `AWAL`, nonaktif) atas persetujuan pemilik project, lalu deploy 2026-12-16
 
+**Revisi 2026-12-16: kode dari tautan terkunci (K-50)**
+
+- [x] `/register?ref=KODE`: kolom kode tidak bisa diubah. Tanpa `ref`, `?ref`, dan `?ref=` tetap bisa
+- [x] Kode di tautan salah atau nonaktif: tautan "Pakai kode lain", isian lain tetap ada
+- [x] Tes otomatis dan uji di browser dengan MySQL lokal (1024 px, 375 px)
+- [ ] Deploy ke production (tanpa migrasi)
+
 **Selesai jika:** semua tes hijau, kode referral tercatat dari register sampai export, dan admin bisa mengelola serta mengoreksinya.
 
 ## R4: Seleksi → [00-keputusan K-44–K-46](../00-keputusan.md), [modul/07](../teknis/modul/07-seleksi.md)

@@ -127,12 +127,15 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::registerView(function (Request $request) {
-            // Dari tautan referral (CaptureReferralCode). Hanya mengisi awal, peserta tetap bisa mengubah.
+            // Dari tautan referral (CaptureReferralCode), termasuk yang lewat landing page dulu.
             $referralCode = $request->session()->get(ReferralCode::SESSION_KEY);
 
             return Inertia::render('auth/register', [
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
                 'referralCode' => is_string($referralCode) ? $referralCode : '',
+                // Dikunci hanya jika ?ref= di URL ini berisi kode (K-50). "?ref", "?ref=", dan kode yang
+                // bentuknya tidak valid tetap bisa diisi, supaya kolom wajib ini tidak terkunci kosong.
+                'referralLocked' => ReferralCode::fromLink($request->query('ref')) !== null,
             ]);
         });
 

@@ -175,6 +175,32 @@ test('tanpa tautan atau dengan kode berbentuk tidak valid, kolom referral kosong
         ->assertInertia(fn (Assert $page) => $page->where('referralCode', ''));
 });
 
+test('kolom referral terkunci hanya jika URL /register membawa ?ref= berisi kode', function (string $query, string $code, bool $locked) {
+    $this->get('/register'.$query)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/register')
+            ->where('referralCode', $code)
+            ->where('referralLocked', $locked));
+})->with([
+    'berisi kode' => ['?ref=MSLMN02', 'MSLMN02', true],
+    'huruf kecil' => ['?ref=mslmn02', 'MSLMN02', true],
+    'tanpa query' => ['', '', false],
+    '?ref' => ['?ref', '', false],
+    '?ref=' => ['?ref=', '', false],
+    'spasi' => ['?ref=%20%20', '', false],
+    'bentuk tidak valid' => ['?ref=%3Cscript%3E', '', false],
+    'array' => ['?ref[]=MSLMN02', '', false],
+]);
+
+test('kode yang tersimpan dari tautan sebelumnya tetap terisi tetapi tidak terkunci', function (string $url) {
+    $this->get('/?ref=BUDI01');
+
+    $this->get($url)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('referralCode', 'BUDI01')
+            ->where('referralLocked', false));
+})->with(['/register', '/register?ref', '/register?ref=']);
+
 test('kode dari tautan dilupakan setelah akun dibuat', function () {
     Referral::factory()->create(['code' => 'BUDI01']);
 

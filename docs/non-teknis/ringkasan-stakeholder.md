@@ -21,7 +21,7 @@ Sebuah website tempat calon peserta **mendaftar program Pelatihan Bahasa Jepang 
 ## Bagaimana calon peserta mendaftar?
 
 1. **Buka website** → klik **"Daftar Gratis Sekarang"**.
-2. **Buat akun** cukup dengan nama, email, nomor WhatsApp, dan password. **Kode referral** (dari perekrut, sekolah, atau tautan promosi) **wajib diisi** di sini dan harus benar. Calon peserta yang belum punya kode diarahkan meminta ke admin lewat WhatsApp.
+2. **Buat akun** cukup dengan nama, email, nomor WhatsApp, dan password. **Kode referral** (dari perekrut, sekolah, atau tautan promosi) **wajib diisi** di sini dan harus benar. Jika pendaftar datang dari tautan referral, kodenya terisi otomatis dan tidak bisa diubah. Calon peserta yang belum punya kode diarahkan meminta ke admin lewat WhatsApp.
 3. **Isi formulir 4 langkah:**
    - **Data Pribadi:** NIK, tempat & tanggal lahir, jenis kelamin, pendidikan terakhir (minimal SMA/sederajat), asal sekolah/kampus, serta alamat KTP dan domisili. Alamat dipilih dari daftar resmi (provinsi → kabupaten/kota → kecamatan → desa/kelurahan), lalu diisi RT, RW, dan nama jalan/dusun
    - **Fisik:** tinggi, berat, dan beberapa pertanyaan kesehatan (tato/tindik, skoliosis, mata, riwayat penyakit, dll.)

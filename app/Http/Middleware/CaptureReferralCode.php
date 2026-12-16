@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Tautan referral (/register?ref=KODE atau /?ref=KODE): kode disimpan di session,
  * supaya tetap terisi di /register walaupun calon peserta membaca landing page dulu.
  * Kode tidak dicek ke database di sini; pengecekan hanya saat register (K-36).
+ * Kolomnya dikunci hanya jika ?ref= ada di URL /register itu sendiri (K-50, FortifyServiceProvider).
  */
 class CaptureReferralCode
 {

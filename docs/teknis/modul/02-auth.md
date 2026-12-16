@@ -22,7 +22,7 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 - Teks bantu di bawah field nomor: "Pastikan nomor aktif di WhatsApp. Admin akan menghubungi lewat nomor ini."
 - Setelah berhasil: login otomatis, lalu redirect ke `/form`. Baris `applications` (status `draft`) dibuat bersama akunnya dalam satu transaksi, jadi setiap akun langsung muncul di daftar Pendaftar (K-49). `/form` tetap memanggil `ensureApplication()` untuk akun lama yang belum punya.
 - Field `role` dan `referral_id` dari request diabaikan, karena keduanya tidak termasuk `$fillable`. Referral hanya bisa dipilih lewat `referral_code`.
-- Kolom kode referral terisi otomatis dari tautan `/register?ref=KODE` atau `/?ref=KODE` (K-36, K-43, lihat [modul 6](06-referral.md#tautan-referral)). Peserta tetap bisa mengubahnya.
+- Kolom kode referral terisi otomatis dari tautan `/register?ref=KODE` atau `/?ref=KODE` (K-36, K-43, lihat [modul 6](06-referral.md#tautan-referral)). Jika URL `/register` itu sendiri membawa `?ref=KODE`, kolomnya terkunci (K-50). Selain itu peserta tetap bisa mengubahnya.
 - Verifikasi email **tidak diwajibkan** (sesuai Overview: cukup nama, email, nomor, password).
 - Rate limit: 5 register per menit per IP (dicek di `CreateNewUser`, karena route register milik Fortify tidak punya limiter bawaan).
 

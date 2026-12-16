@@ -1,6 +1,6 @@
 # Modul 6: Referral
 
-**Status:** selesai (fitur baru setelah Revisi 1), **wajib untuk peserta** sejak 2026-12-16. Keputusan: K-34 sampai K-37 dan K-41 di [log keputusan](../../00-keputusan.md).
+**Status:** selesai (fitur baru setelah Revisi 1), **wajib untuk peserta** sejak 2026-12-16. Keputusan: K-34 sampai K-37, K-41, K-43, dan K-50 di [log keputusan](../../00-keputusan.md).
 
 Kode utama:
 - Backend: `app/Models/Referral.php`, `app/Support/ReferralCode.php`, `app/Http/Middleware/CaptureReferralCode.php`, `app/Actions/Fortify/CreateNewUser.php`, `app/Http/Controllers/Admin/ReferralController.php`, `app/Http/Controllers/Admin/ApplicationReferralController.php`, `app/Http/Requests/Admin/ReferralRequest.php`.
@@ -18,7 +18,7 @@ Melacak dari mana seorang pendaftar datang: perekrut, alumni, sekolah, atau kamp
 flowchart LR
     A[Admin membuat referral<br/>nama + kode] --> B["Bagikan kode atau<br/>tautan /register?ref=KODE"]
     B --> C[Calon peserta membuka tautan<br/>kode disimpan di session]
-    C --> D["/register: kolom kode<br/>sudah terisi"]
+    C --> D["/register: kolom kode<br/>sudah terisi, terkunci jika<br/>URL membawa ?ref=KODE"]
     B --> D
     D -->|kode valid & aktif| F[Akun tercatat<br/>users.referral_id]
     D -->|kode kosong / salah / nonaktif| G[Ditolak, muncul peringatan<br/>akun tidak dibuat]
@@ -77,7 +77,21 @@ Kode tidak ada dan kode nonaktif memakai **satu pesan yang sama**, jadi form tid
 - Middleware `CaptureReferralCode` (grup `web`) menyimpan kode ke session (`referral_code`) jika: request `GET`, ada `?ref=`, pengunjung belum login, dan bentuk kodenya valid. Kode **tidak** dicek ke database di sini.
 - Halaman `/register` mengisi kolom kode dari session. Jadi calon peserta boleh membaca landing page dulu, lalu menekan "Daftar", dan kodenya tetap terisi.
 - Kode di session dihapus setelah akun berhasil dibuat.
-- Tautan hanya mengisi awal. Pengecekan tetap terjadi saat tombol "Buat akun" ditekan.
+- Kode dari tautan tetap dicek saat tombol "Buat akun" ditekan.
+
+### Kolom terkunci
+
+Kolom kode dikunci (`readonly`) hanya jika URL `/register` yang sedang dibuka membawa `?ref=` berisi kode (K-50). Server menentukannya lewat prop `referralLocked` di `FortifyServiceProvider`.
+
+| URL | Kolom kode |
+|---|---|
+| `/register?ref=BUDI01` | Terisi `BUDI01`, **terkunci** |
+| `/register`, `/register?ref`, `/register?ref=` | Bisa diubah. Kosong, atau terisi kode dari tautan yang dibuka sebelumnya |
+| `/?ref=BUDI01`, lalu tombol "Daftar" | Terisi `BUDI01`, bisa diubah (URL-nya menjadi `/register` tanpa `ref`) |
+| `/register?ref=<bentuk tidak valid>` | Bisa diubah, supaya kolom wajib ini tidak terkunci dalam keadaan kosong |
+
+- Kode yang tidak ada atau nonaktif tetap terkunci saat halaman dibuka, karena kode tidak dicek ke database di tahap ini. Setelah ditolak, muncul tautan **"Pakai kode lain"** yang membuka `/register` tanpa `ref` tanpa menghapus isian lain.
+- Kunci ini hanya di tampilan, bukan pengaman: siapa pun bisa membuka `/register` tanpa `ref` dan mengetik kode lain. Server tetap menerima kode aktif mana pun.
 
 ## Formulir peserta (`/form`)
 
@@ -141,6 +155,7 @@ UI-nya panel **Referral** di kolom kanan detail pendaftar (di bawah panel status
 - kode tidak ada, nonaktif, berkarakter aneh, dan terlalu panjang ditolak tanpa membuat akun;
 - `referral_id` dari request diabaikan;
 - tautan `/?ref=` lalu `/register` mengisi kolom, `/register?ref=` menimpa kode sebelumnya, kode berbentuk tidak valid diabaikan;
+- kolom terkunci hanya untuk `/register?ref=KODE`, tidak untuk tanpa query, `?ref`, `?ref=`, spasi, bentuk tidak valid, atau kode yang tersimpan dari tautan sebelumnya;
 - kode di session dihapus setelah register, dan user yang sudah login tidak menyimpan kode.
 
 `tests/Feature/Admin/ReferralTest.php`:
@@ -156,7 +171,7 @@ UI-nya panel **Referral** di kolom kanan detail pendaftar (di bawah panel status
 
 `tests/Feature/Admin/ExportTest.php`: kolom kode + nama referral dan filter per referral. `tests/Feature/Admin/AdminAccessTest.php`: `/dashboard/referral` khusus admin. `tests/Feature/DemoSeederTest.php`: 5 referral demo, tidak dobel saat dijalankan ulang.
 
-Uji manual di browser (1024 px, 375 px): tautan `/?ref=demoig` lalu tombol Daftar mengisi `DEMOIG`, kode salah memunculkan peringatan tanpa menghapus isian lain, kode huruf kecil diterima, Data akun di formulir menampilkan referral, tambah referral dengan kode duplikat ditolak di dialog, hapus referral, angka "Kirim formulir" membuka daftar terfilter, ubah referral dari detail pendaftar.
+Uji manual di browser (1024 px, 375 px): tautan `/?ref=demoig` lalu tombol Daftar mengisi `DEMOIG`, kolom terkunci di `/register?ref=KODE` menolak ketikan, kode nonaktif dari tautan memunculkan "Pakai kode lain" yang membuka kuncinya, kode salah memunculkan peringatan tanpa menghapus isian lain, kode huruf kecil diterima, Data akun di formulir menampilkan referral, tambah referral dengan kode duplikat ditolak di dialog, hapus referral, angka "Kirim formulir" membuka daftar terfilter, ubah referral dari detail pendaftar.
 
 ## Backlog
 
