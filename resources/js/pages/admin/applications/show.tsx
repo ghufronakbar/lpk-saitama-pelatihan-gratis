@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Mail, MessageCircle, TriangleAlert } from 'lucide-react';
+import DeleteApplicantPanel from '@/components/admin/delete-applicant-panel';
 import DocumentGallery from '@/components/admin/document-gallery';
 import ReferralPanel from '@/components/admin/referral-panel';
 import SelectionPanel from '@/components/admin/selection-panel';
@@ -165,6 +166,14 @@ export default function ApplicationShow({
                             referrals={referrals}
                         />
                         <StatusHistory logs={logs} />
+                        <DeleteApplicantPanel
+                            application={application}
+                            name={applicant.name}
+                            documentCount={
+                                documents.filter((slot) => slot.file !== null)
+                                    .length
+                            }
+                        />
                     </aside>
                 </div>
             </div>

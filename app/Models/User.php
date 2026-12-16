@@ -60,7 +60,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Pendaftaran milik peserta. Dibuat saat /form pertama kali dibuka.
+     * Pendaftaran milik peserta. Dibuat bersama akunnya (CreateNewUser).
      *
      * @return HasOne<Application, $this>
      */

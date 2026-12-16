@@ -13,9 +13,9 @@ use Illuminate\Console\Command;
 class PruneOrphanDocuments extends Command
 {
     /**
-     * File yatim muncul jika upload gagal di tengah jalan, atau akun peserta
-     * dihapus (baris database ikut terhapus, file tidak). File yang masih
-     * sangat baru dilewati supaya upload yang sedang berjalan tidak terhapus.
+     * File yatim muncul jika upload gagal di tengah jalan, atau file gagal
+     * terhapus saat pesertanya dihapus. File yang masih sangat baru dilewati
+     * supaya upload yang sedang berjalan tidak terhapus.
      */
     public function handle(DocumentStorage $storage): int
     {

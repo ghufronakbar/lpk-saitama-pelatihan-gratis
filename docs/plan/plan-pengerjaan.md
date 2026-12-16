@@ -183,6 +183,16 @@ Permintaan pemilik project 2026-12-16: admin mengatur tempat dan jadwal seleksi,
 - [x] Tes otomatis dan uji di browser dengan MySQL lokal (1280 px, 375 px)
 - [x] Deploy ke production 2026-12-16 (satu migrasi, data lama tidak berubah)
 
+## R5: Hapus peserta → [00-keputusan K-49](../00-keputusan.md), [modul/05](../teknis/modul/05-dashboard-admin.md#hapus-peserta)
+
+Permintaan pemilik project 2026-12-16: membersihkan data percobaan di production, termasuk referralnya.
+
+- [x] Hapus permanen peserta dari halaman detail, dengan konfirmasi ketik HAPUS
+- [x] Referral yang masih dipakai: dialog penjelasan dan tautan ke pesertanya
+- [x] Pendaftaran dibuat bersama akun, supaya semua akun terlihat di daftar
+- [x] Tes otomatis dan uji di browser dengan MySQL lokal (1280 px, 1024 px, 375 px)
+- [ ] Deploy ke production (tanpa migrasi)
+
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 
 - [ ] Jalankan seluruh checklist keamanan

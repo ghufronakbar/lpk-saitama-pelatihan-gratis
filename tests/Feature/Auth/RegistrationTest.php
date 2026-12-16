@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Enums\ApplicationStatus;
 use App\Enums\UserRole;
 use App\Models\Referral;
 use App\Models\User;
@@ -38,7 +39,9 @@ test('peserta baru bisa mendaftar lalu diarahkan ke formulir', function () {
 
     $user = User::firstWhere('email', 'budi@example.com');
     expect($user->role)->toBe(UserRole::Participant)
-        ->and($user->phone)->toBe('081234567890');
+        ->and($user->phone)->toBe('081234567890')
+        // Langsung punya pendaftaran: muncul di dashboard walaupun /form belum dibuka (K-49).
+        ->and($user->application?->status)->toBe(ApplicationStatus::Draft);
 });
 
 test('nomor HP dinormalisasi ke format 08…', function () {

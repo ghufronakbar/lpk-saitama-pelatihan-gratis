@@ -132,7 +132,7 @@ test('referral yang sudah dipakai tidak bisa dihapus', function () {
         ->assertRedirect('/dashboard/referral')
         ->assertInertiaFlash('toast', [
             'type' => 'error',
-            'message' => 'Referral BUDI01 sudah dipakai 1 akun, jadi tidak bisa dihapus. Nonaktifkan saja.',
+            'message' => 'Referral BUDI01 masih dipakai 1 akun, jadi tidak bisa dihapus. Hapus pesertanya dulu, atau nonaktifkan saja.',
         ]);
 
     expect(Referral::count())->toBe(1);

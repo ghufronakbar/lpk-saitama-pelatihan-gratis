@@ -64,7 +64,7 @@ Middleware `SecurityHeaders` untuk semua respons:
 | Transparansi tujuan | Halaman `/kebijakan-privasi`: data apa yang dikumpulkan, untuk apa, berapa lama disimpan, kontak |
 | Pembatasan tujuan & minimisasi | Hanya field yang dibutuhkan seleksi. Tidak ada pelacak iklan pihak ketiga di halaman formulir |
 | Keamanan pemrosesan | Seluruh checklist di atas |
-| Hak subjek data (akses, koreksi, hapus) | Akses: ringkasan di ruang tunggu. Koreksi dan hapus: lewat admin (prosedur manual, didokumentasikan untuk tim LPK) |
+| Hak subjek data (akses, koreksi, hapus) | Akses: ringkasan di ruang tunggu. Koreksi: lewat admin (manual). Hapus: tombol "Hapus peserta" di detail pendaftar ([modul 5](modul/05-dashboard-admin.md#hapus-peserta)). Salinan di backup database dan file Excel yang sudah diunduh tidak ikut terhapus |
 | Retensi | Menunggu Q-08. Rencana: perintah `app:purge-applications --before=YYYY-MM-DD` untuk menghapus data dan berkas lama sesuai kebijakan |
 | Pemberitahuan kegagalan pelindungan | Prosedur insiden (di bawah) |
 

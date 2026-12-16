@@ -167,6 +167,18 @@ final class DocumentStorage
     }
 
     /**
+     * Hapus semua file milik satu pendaftaran. Dipakai saat pesertanya dihapus,
+     * jadi tidak memeriksa status dan tidak menyentuh database.
+     *
+     * @param  list<string>  $paths  path yang tercatat di application_documents
+     */
+    public function deleteAll(Application $application, array $paths): void
+    {
+        $this->disk()->delete($paths);
+        $this->disk()->deleteDirectory('berkas/'.$application->ulid);
+    }
+
+    /**
      * Sajikan berkas dengan header aman. Tipe konten diambil dari database,
      * bukan ditebak browser (nosniff).
      */

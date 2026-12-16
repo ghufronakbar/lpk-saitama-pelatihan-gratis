@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\PhoneNumber;
 use App\Support\ReferralCode;
 use App\Support\Sanitizer;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -71,7 +72,12 @@ class CreateNewUser implements CreatesNewUsers
 
         $user->referral_id = Referral::query()->where('code', $input['referral_code'])->valueOrFail('id');
 
-        $user->save();
+        // Pendaftaran langsung dibuat supaya setiap akun muncul di daftar Pendaftar dan bisa
+        // dihapus admin. Tanpa itu, akun yang belum membuka /form menahan hapus referral (K-49).
+        DB::transaction(function () use ($user) {
+            $user->save();
+            $user->ensureApplication();
+        });
 
         // Kode dari tautan ?ref= sudah terpakai.
         if (request()->hasSession()) {

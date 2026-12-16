@@ -131,7 +131,7 @@ erDiagram
 - Jadwal yang masih dipakai pendaftar tidak bisa dihapus (dicek di controller, dan dijaga foreign key `restrict`).
 
 ### `applications`
-- Satu baris per peserta. Dibuat saat peserta **pertama kali membuka `/form`** (`User::ensureApplication()`, `firstOrCreate`) dengan `status = draft` dan `current_step = 1`. Admin tidak pernah punya baris ini.
+- Satu baris per peserta. Dibuat **bersama akunnya** saat register (`CreateNewUser` → `User::ensureApplication()`, `firstOrCreate`) dengan `status = draft` dan `current_step = 1`. Admin tidak pernah punya baris ini.
 - Nama, email, dan nomor **tidak diduplikasi** ke tabel ini. Nilainya dibaca dari `users`, karena peserta tidak bisa mengubahnya (K-17).
 - Semua field isian bersifat `nullable`, karena draft boleh belum lengkap. Kelengkapan dicek oleh validasi ketat saat "Lanjut" dan "Kirim".
 - Kolom Ya/Tidak (`has_*`) bernilai `null` selama belum dijawab, supaya "Tidak" berbeda dari "belum diisi".
@@ -173,7 +173,7 @@ Kolom enum di MySQL dibuat sebagai `string` + validasi `Rule::enum()`, bukan tip
 
 ```mermaid
 stateDiagram-v2
-    [*] --> draft: /form pertama kali dibuka
+    [*] --> draft: akun dibuat
     draft --> submitted: peserta klik Kirim
     submitted --> in_review: admin
     submitted --> selection: admin (pilih jadwal)

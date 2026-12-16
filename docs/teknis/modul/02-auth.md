@@ -20,7 +20,7 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 - Sanitasi dijalankan **sebelum validasi** (di `CreateNewUser` / `prepareForValidation`). Dengan begitu `628123…` dan `08123…` dianggap nomor yang sama oleh aturan `unique`.
 - Field nomor di frontend menampilkan hasil normalisasi saat kolom ditinggalkan (blur), misalnya peserta mengetik `+62 812-3456-7890` dan kolom berubah menjadi `081234567890`. Ini hanya kenyamanan, karena server tetap menormalisasi ulang.
 - Teks bantu di bawah field nomor: "Pastikan nomor aktif di WhatsApp. Admin akan menghubungi lewat nomor ini."
-- Setelah berhasil: login otomatis, lalu redirect ke `/form`. Baris `applications` (status `draft`) dibuat saat `/form` pertama kali dibuka (Fase 3, `firstOrCreate`).
+- Setelah berhasil: login otomatis, lalu redirect ke `/form`. Baris `applications` (status `draft`) dibuat bersama akunnya dalam satu transaksi, jadi setiap akun langsung muncul di daftar Pendaftar (K-49). `/form` tetap memanggil `ensureApplication()` untuk akun lama yang belum punya.
 - Field `role` dan `referral_id` dari request diabaikan, karena keduanya tidak termasuk `$fillable`. Referral hanya bisa dipilih lewat `referral_code`.
 - Kolom kode referral terisi otomatis dari tautan `/register?ref=KODE` atau `/?ref=KODE` (K-36, K-43, lihat [modul 6](06-referral.md#tautan-referral)). Peserta tetap bisa mengubahnya.
 - Verifikasi email **tidak diwajibkan** (sesuai Overview: cukup nama, email, nomor, password).

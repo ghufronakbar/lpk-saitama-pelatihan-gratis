@@ -14,7 +14,7 @@ use Inertia\Response;
 
 /**
  * Kelola referral: nama + kode (docs/teknis/modul/06-referral.md).
- * Referral yang sudah dipakai tidak bisa dihapus, hanya dinonaktifkan.
+ * Referral yang masih dipakai tidak bisa dihapus: hapus pesertanya dulu (K-49), atau nonaktifkan.
  */
 class ReferralController extends Controller
 {
@@ -68,7 +68,7 @@ class ReferralController extends Controller
         if ($used > 0) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => "Referral {$referral->code} sudah dipakai {$used} akun, jadi tidak bisa dihapus. Nonaktifkan saja.",
+                'message' => "Referral {$referral->code} masih dipakai {$used} akun, jadi tidak bisa dihapus. Hapus pesertanya dulu, atau nonaktifkan saja.",
             ]);
 
             return to_route('dashboard.referrals.index');

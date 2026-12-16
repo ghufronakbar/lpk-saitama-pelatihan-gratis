@@ -1,6 +1,6 @@
 # Modul 5: Dashboard Admin (`/dashboard/**`)
 
-**Status:** selesai di Fase 5, ditambah referral (K-34–K-37) dan seleksi (K-44–K-46). Kode utama: `app/Http/Controllers/Admin/*`, `app/Support/ApplicationFilters.php`, `app/Presenters/AdminApplicationPresenter.php`, `app/Exports/ApplicationsExport.php`, `resources/js/pages/admin/**`, `resources/js/components/admin/*`.
+**Status:** selesai di Fase 5, ditambah referral (K-34–K-37), seleksi (K-44–K-46), dan hapus peserta (K-49). Kode utama: `app/Http/Controllers/Admin/*`, `app/Support/ApplicationFilters.php`, `app/Presenters/AdminApplicationPresenter.php`, `app/Exports/ApplicationsExport.php`, `resources/js/pages/admin/**`, `resources/js/components/admin/*`.
 
 Hanya untuk `role = admin`. Layout memakai sidebar dari starter kit (shadcn/ui), dengan warna navy/kuning yang sama.
 
@@ -14,6 +14,7 @@ Semua di dalam grup middleware `auth` + `role:admin`. Peserta yang membuka `/das
 | GET | `/dashboard/pendaftar` | `dashboard.applications.index` | `Admin\ApplicationController@index` |
 | GET | `/dashboard/pendaftar/export` | `dashboard.applications.export` | `Admin\ApplicationExportController` (throttle 10/menit) |
 | GET | `/dashboard/pendaftar/{ulid}` | `dashboard.applications.show` | `Admin\ApplicationController@show` |
+| DELETE | `/dashboard/pendaftar/{ulid}` | `dashboard.applications.destroy` | `Admin\ApplicationController@destroy`, lihat [Hapus peserta](#hapus-peserta) |
 | PATCH | `/dashboard/pendaftar/{ulid}/status` | `dashboard.applications.status` | `Admin\ApplicationStatusController` |
 | GET | `/dashboard/pendaftar/{ulid}/berkas/{type}` | `dashboard.applications.documents.show` | `Admin\ApplicationDocumentController` |
 | PATCH | `/dashboard/pendaftar/{ulid}/referral` | `dashboard.applications.referral` | `Admin\ApplicationReferralController` |
@@ -89,6 +90,25 @@ Semua filter tersimpan di **query string** (`?status=accepted&pendidikan[]=smk&q
 - **Berkas**: grid thumbnail (jumlah kolom mengikuti lebar panel). Gambar dibuka di lightbox (tombol/arah panah kiri-kanan untuk pindah berkas), PDF di tab baru. Tombol unduh per berkas memberi nama file rapi, misalnya `BUDI-SANTOSO-KTP.jpg`. Berkas yang belum diupload (draft) ditandai.
 - **Panel Referral** (di bawah panel status): nama + kode referral akun. Tombol "Ubah" membuka dropdown semua referral, termasuk nonaktif (K-37). Referral tidak bisa dikosongkan (K-41). Baris "Kode referral" juga ada di ringkasan Data Pribadi.
 - **Riwayat status**: dari `application_status_logs`, terbaru di atas (waktu, dari → ke, jadwal seleksi jika ada, oleh siapa, catatan).
+- **Panel Hapus peserta** (paling bawah): lihat [Hapus peserta](#hapus-peserta).
+
+## Hapus peserta
+
+Untuk data percobaan atau peserta yang meminta datanya dihapus (K-49). Tersedia untuk semua status, termasuk yang belum mengirim formulir.
+
+`DELETE /dashboard/pendaftar/{ulid}`, dikerjakan `App\Actions\DeleteParticipant`:
+1. Izin: `ApplicationPolicy::delete`. Hanya admin, dan hanya jika pemilik pendaftarannya peserta, jadi akun admin tidak bisa terhapus lewat sini.
+2. Dalam satu transaksi dengan `lockForUpdate`: hapus sesi login, token reset kata sandi, lalu akun. Pendaftaran, data berkas, dan riwayat status ikut terhapus (`cascadeOnDelete`).
+3. Setelah transaksi berhasil, folder `berkas/{ulid}` dihapus. Jika transaksi gagal, berkas tetap ada. File yang gagal dihapus dibersihkan `app:prune-orphan-documents`.
+4. Dicatat di log aplikasi (`Hapus peserta`: id admin, nomor pendaftaran, status) tanpa data pribadi. Levelnya `warning`, karena `info` tidak tersimpan di production (`LOG_LEVEL=warning`).
+5. Kembali ke daftar pendaftar dengan filter yang terakhir dipakai (disimpan di session, tanpa nomor halaman).
+
+Dialognya menampilkan nomor pendaftaran, status, dan apa saja yang dihapus. Tombol "Hapus permanen" baru aktif setelah admin mengetik `HAPUS` (huruf kecil juga diterima).
+
+- **Tidak bisa dibatalkan.** Data hanya bisa kembali dari [backup database](../05-deploy.md#backup-database-sebelum-migrasi), dan backup itu tidak berisi berkas.
+- Email, nomor WhatsApp, dan NIK-nya bisa dipakai mendaftar lagi.
+- Referral dan jadwal seleksi yang dipakainya tidak ikut terhapus, tetapi hitungannya berkurang.
+- Peserta yang sedang login otomatis keluar.
 
 ## Ubah status
 
@@ -191,6 +211,7 @@ Semua tes di bawah sudah ada dan hijau (`tests/Feature/Admin/*`, `tests/Feature/
 - **Daftar**: default hanya yang sudah kirim (terbaru di atas), filter draft/semua, cari nama/email/NIK, cari `62…`/`+62…` menemukan `08…`, karakter wildcard tidak menampilkan semua data, filter pendidikan (multi)/JK/rentang tanggal, urut usia dengan tanggal lahir kosong di bawah, nilai tak dikenal diabaikan, paginasi 25 yang membawa filter. Filter referral ada di `ReferralTest`.
 - **Detail**: data, berkas versi admin, transisi, riwayat, draft tanpa pilihan status, peringatan NIK dan IMT, berkas bisa dibuka dan diunduh dengan nama rapi.
 - **Ubah status**: transisi valid menulis log + catatan, koreksi diterima → diproses, transisi tidak valid ditolak tanpa log, admin tidak bisa mengirim draft, catatan maks. 255, field lain di body diabaikan.
+- **Hapus peserta** (`DeleteParticipantTest`): akun, pendaftaran, riwayat, berkas, sesi, dan token terhapus, peserta lain tidak terpengaruh, draft bisa dihapus, kembali ke filter terakhir, referral bisa dihapus setelah kosong, data bisa dipakai mendaftar lagi, peserta/tamu ditolak, akun admin ditolak, berkas tetap ada jika database gagal, catatan log.
 - **Export**: 53 header (kolom terakhir BA), data termasuk kode + nama referral (dan filter per referral), alamat per tingkat wilayah, asal sekolah, dan nomor BPJS, lebar kolom alamat, domisili draft "sama dengan KTP" terisi dari KTP, freeze + autofilter, NIK 16 digit dan nomor `08…` tetap teks, teks berawalan `= + - @` tidak menjadi rumus, filter sama dengan tabel, draft yang belum lengkap tetap bisa diexport.
 - **DemoSeeder**: membuat 50 pendaftar beserta berkas dan 5 referral demo, bisa dijalankan ulang tanpa referral dobel, menolak di production.
 - **Referral**: lihat [modul 6](06-referral.md#tes).

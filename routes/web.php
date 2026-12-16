@@ -48,6 +48,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard')->group(function (
         Route::get('/', [ApplicationController::class, 'index'])->name('index');
         Route::get('export', ApplicationExportController::class)->middleware('throttle:10,1')->name('export');
         Route::get('{application}', [ApplicationController::class, 'show'])->name('show');
+        Route::delete('{application}', [ApplicationController::class, 'destroy'])->name('destroy');
         Route::patch('{application}/status', ApplicationStatusController::class)->name('status');
         Route::patch('{application}/jadwal-seleksi', ApplicationSelectionController::class)->name('selection');
         Route::patch('{application}/referral', ApplicationReferralController::class)->name('referral');

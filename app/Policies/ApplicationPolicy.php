@@ -25,6 +25,12 @@ class ApplicationPolicy
         return $user->isAdmin();
     }
 
+    /** Hapus peserta hanya oleh admin (K-49). Akun admin tidak pernah bisa dihapus lewat sini. */
+    public function delete(User $user, Application $application): bool
+    {
+        return $user->isAdmin() && $application->user->isParticipant();
+    }
+
     /**
      * Peserta hanya boleh mengubah miliknya sendiri, dan hanya selama draft (K-09).
      */

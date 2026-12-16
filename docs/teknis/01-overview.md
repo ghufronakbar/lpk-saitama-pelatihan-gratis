@@ -100,6 +100,7 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 | GET | `/dashboard/pendaftar` | Daftar pendaftar dengan cari, filter, dan paginasi |
 | GET | `/dashboard/pendaftar/export` | Unduh `.xlsx` sesuai filter aktif |
 | GET | `/dashboard/pendaftar/{ulid}` | Detail pendaftar dan pratinjau berkas |
+| DELETE | `/dashboard/pendaftar/{ulid}` | Hapus permanen peserta, akun, dan berkasnya |
 | PATCH | `/dashboard/pendaftar/{ulid}/status` | Ubah status (dicatat di log) |
 | GET | `/dashboard/pendaftar/{ulid}/berkas/{type}` | Lihat atau unduh berkas (`?download=1`) |
 | PATCH | `/dashboard/pendaftar/{ulid}/referral` | Ubah referral pendaftar |

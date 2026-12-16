@@ -38,13 +38,20 @@ const number = new Intl.NumberFormat('id-ID');
 export default function ReferralsIndex({ referrals }: Props) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editing, setEditing] = useState<ReferralRow | null>(null);
+    // Barisnya tetap disimpan saat dialog ditutup supaya isinya tidak berubah di tengah animasi.
     const [deleting, setDeleting] = useState<ReferralRow | null>(null);
+    const [deleteOpen, setDeleteOpen] = useState(false);
     const [processing, setProcessing] = useState(false);
     const [, copy] = useClipboard();
 
     const openForm = (referral: ReferralRow | null) => {
         setEditing(referral);
         setDialogOpen(true);
+    };
+
+    const openDelete = (referral: ReferralRow) => {
+        setDeleting(referral);
+        setDeleteOpen(true);
     };
 
     const copyLink = async (referral: ReferralRow) => {
@@ -69,7 +76,7 @@ export default function ReferralsIndex({ referrals }: Props) {
             onStart: () => setProcessing(true),
             onFinish: () => {
                 setProcessing(false);
-                setDeleting(null);
+                setDeleteOpen(false);
             },
         });
     };
@@ -130,7 +137,7 @@ export default function ReferralsIndex({ referrals }: Props) {
                                             onCopy={() => copyLink(referral)}
                                             onEdit={() => openForm(referral)}
                                             onDelete={() =>
-                                                setDeleting(referral)
+                                                openDelete(referral)
                                             }
                                         />
                                     ))}
@@ -143,8 +150,8 @@ export default function ReferralsIndex({ referrals }: Props) {
                 <p className="text-xs text-muted-foreground">
                     &ldquo;Akun&rdquo; = sudah membuat akun. &ldquo;Kirim
                     formulir&rdquo; = sudah menekan Kirim (status apa pun selain
-                    Belum Dikirim). Referral yang sudah dipakai tidak bisa
-                    dihapus, nonaktifkan saja.
+                    Belum Dikirim). Referral hanya bisa dihapus jika tidak ada
+                    akun yang memakainya.
                 </p>
             </div>
 
@@ -154,39 +161,71 @@ export default function ReferralsIndex({ referrals }: Props) {
                 referral={editing}
             />
 
-            <Dialog
-                open={deleting !== null}
-                onOpenChange={(open) => !open && setDeleting(null)}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>
-                            Hapus referral {deleting?.code}?
-                        </DialogTitle>
-                        <DialogDescription>
-                            Belum ada akun yang memakai kode ini. Setelah
-                            dihapus, kode dan tautannya tidak bisa dipakai lagi.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <DialogClose asChild>
-                            <Button variant="outline" disabled={processing}>
-                                Batal
+            <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+                {deleting && deleting.users_count > 0 ? (
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>
+                                {deleting.code} belum bisa dihapus
+                            </DialogTitle>
+                            <DialogDescription>
+                                Masih dipakai{' '}
+                                {number.format(deleting.users_count)} akun
+                                peserta. Hapus dulu pesertanya dari halaman
+                                detail, atau pindahkan ke referral lain. Jika
+                                datanya asli, nonaktifkan saja referral ini.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button variant="outline">Tutup</Button>
+                            </DialogClose>
+                            <Button asChild>
+                                <Link href={accountsUrl(deleting)}>
+                                    Lihat pesertanya
+                                </Link>
                             </Button>
-                        </DialogClose>
-                        <Button
-                            variant="destructive"
-                            onClick={confirmDelete}
-                            disabled={processing}
-                        >
-                            {processing && <Spinner />}
-                            Ya, hapus
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
+                        </DialogFooter>
+                    </DialogContent>
+                ) : (
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>
+                                Hapus referral {deleting?.code}?
+                            </DialogTitle>
+                            <DialogDescription>
+                                Tidak ada akun yang memakai kode ini. Setelah
+                                dihapus, kode dan tautannya tidak bisa dipakai
+                                lagi.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button variant="outline" disabled={processing}>
+                                    Batal
+                                </Button>
+                            </DialogClose>
+                            <Button
+                                variant="destructive"
+                                onClick={confirmDelete}
+                                disabled={processing}
+                            >
+                                {processing && <Spinner />}
+                                Ya, hapus
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                )}
             </Dialog>
         </>
     );
+}
+
+/** Semua pendaftar dengan referral ini, termasuk yang belum mengirim formulir. */
+function accountsUrl(referral: ReferralRow): string {
+    return applicationsIndex.url({
+        query: { status: 'semua', referral: String(referral.id) },
+    });
 }
 
 function Row({
@@ -207,7 +246,7 @@ function Row({
                 !referral.is_active && 'text-muted-foreground',
             )}
         >
-            <td className="max-w-64 px-3 py-3">
+            <td className="w-full max-w-0 px-3 py-3 sm:w-auto sm:max-w-64">
                 <span className="block truncate font-medium text-foreground">
                     {referral.name}
                 </span>
@@ -226,7 +265,7 @@ function Row({
             <td className="hidden px-3 py-3 sm:table-cell">
                 <ActiveBadge active={referral.is_active} />
             </td>
-            <Count value={referral.users_count} />
+            <Count value={referral.users_count} href={accountsUrl(referral)} />
             <Count
                 value={referral.submitted_count}
                 className="hidden md:table-cell"
@@ -239,7 +278,7 @@ function Row({
                 className="hidden md:table-cell"
             />
             <td className="py-2 pr-2 pl-0">
-                <div className="flex justify-end gap-1">
+                <div className="flex justify-end sm:gap-1">
                     <Button
                         variant="ghost"
                         size="sm"
@@ -262,25 +301,22 @@ function Row({
                         <Pencil />
                         <span className="hidden xl:inline">Ubah</span>
                     </Button>
-                    {referral.users_count === 0 ? (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={onDelete}
-                            className="px-2 text-destructive hover:text-destructive"
-                            aria-label={`Hapus ${referral.code}`}
-                            title="Hapus"
-                        >
-                            <Trash2 />
-                        </Button>
-                    ) : (
-                        // Sudah dipakai: tidak bisa dihapus. Ruangnya tetap disisakan
-                        // supaya ikon aksi sejajar di semua baris.
-                        <span
-                            aria-hidden
-                            className="hidden w-8 shrink-0 sm:block"
-                        />
-                    )}
+                    {/* Masih dipakai: dialognya menjelaskan cara menghapus pesertanya dulu. */}
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={onDelete}
+                        className={cn(
+                            'px-2',
+                            referral.users_count === 0
+                                ? 'text-destructive hover:text-destructive dark:text-red-400 dark:hover:text-red-400'
+                                : 'text-muted-foreground',
+                        )}
+                        aria-label={`Hapus ${referral.code}`}
+                        title="Hapus"
+                    >
+                        <Trash2 />
+                    </Button>
                 </div>
             </td>
         </tr>

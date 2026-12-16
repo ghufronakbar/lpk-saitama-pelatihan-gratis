@@ -39,11 +39,12 @@ Kalau sinyal putus, HP mati, atau peserta pindah ke HP lain, **isian tidak hilan
 - **Mengubah status** pendaftar. Setiap perubahan tercatat (siapa dan kapan).
 - **Mengatur seleksi**: menambah tempat dan jadwal seleksi (misalnya "Magelang, 25 Desember 2026", dengan waktu dan keterangan jika perlu), lalu memilih jadwal itu saat mengubah status peserta menjadi Seleksi. Jumlah peserta per jadwal terlihat di menu Seleksi, dan daftarnya bisa diunduh ke Excel. Seleksi tidak wajib: peserta tetap bisa langsung diterima. Website **belum mengirim pemberitahuan otomatis**, jadi peserta perlu dikabari lewat WhatsApp.
 - **Mengelola referral**: membuat kode untuk perekrut, sekolah, atau kampanye, membagikan tautannya, lalu melihat berapa orang yang membuat akun, mengirim formulir, dan diterima dari tiap kode. Kode yang sudah tidak dipakai bisa dinonaktifkan, tetapi **minimal satu kode harus tetap aktif** supaya pendaftaran bisa berjalan. Jika peserta salah mengisi kode, admin bisa memperbaikinya di halaman detail.
+- **Menghapus peserta** secara permanen (akun, isian, dan berkasnya), misalnya data percobaan atau peserta yang meminta datanya dihapus. Admin harus mengetik "HAPUS" dulu karena datanya tidak bisa dikembalikan. Kode referral juga bisa dihapus, asalkan tidak ada lagi peserta yang memakainya.
 - **Menghubungi** pendaftar lewat tombol WhatsApp.
 - **Mengunduh Excel** sesuai filter. NIK tetap utuh 16 digit, nomor WhatsApp dan BPJS tetap diawali 0, dan setiap baris punya link "Buka" ke berkas peserta. Desa, kecamatan, kabupaten/kota, dan provinsi ada di kolom terpisah, jadi tim bisa langsung menghitung jumlah pendaftar per daerah dengan filter atau pivot Excel. Kode dan nama referral, serta tempat dan jadwal seleksi, juga punya kolom sendiri.
 - Melihat **peringatan otomatis** di halaman detail, misalnya NIK yang tidak cocok dengan tanggal lahir, untuk dicek ulang dengan KTP.
 
-Untuk tahap ini admin **tidak mengubah isi data peserta**. Admin hanya mengubah status. Pendaftar yang belum menekan "Kirim" tidak bisa dikirimkan oleh admin; mereka diingatkan lewat WhatsApp.
+Untuk tahap ini admin **tidak mengubah isi data peserta**. Admin hanya mengubah status, atau menghapus pesertanya. Pendaftar yang belum menekan "Kirim" tidak bisa dikirimkan oleh admin; mereka diingatkan lewat WhatsApp.
 
 ## Keamanan data
 

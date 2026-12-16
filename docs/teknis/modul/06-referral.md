@@ -104,7 +104,7 @@ Tabel:
 |---|---|
 | Referral | nama + kode |
 | Status | Aktif / Nonaktif (ikon + label) |
-| Akun | jumlah akun peserta dengan referral ini |
+| Akun | jumlah akun peserta dengan referral ini. Angkanya membuka daftar pendaftar dengan filter `?status=semua&referral={id}`, termasuk yang belum mengirim |
 | Kirim formulir | yang sudah menekan Kirim (status selain draft). Angkanya membuka daftar pendaftar dengan filter `?referral={id}` |
 | Diterima | status `accepted` |
 | Aksi | Salin tautan, Ubah, Hapus |
@@ -112,7 +112,7 @@ Tabel:
 - Urutan: aktif dulu, lalu nama.
 - **Tambah/Ubah** lewat dialog: Nama (3–100 karakter), Kode (unik, tidak peka huruf besar/kecil), Aktif (checkbox, default dicentang). Saat mengubah kode referral yang sudah dipakai, dialog mengingatkan bahwa kode dan tautan lama tidak berlaku lagi. Akun yang sudah tercatat tetap terhubung karena relasinya memakai ID, bukan kode.
 - **Nonaktif**: kode ditolak saat register. Akun yang sudah tercatat tidak berubah dan tetap terhitung.
-- **Hapus** hanya muncul untuk referral yang belum dipakai satu akun pun, dengan dialog konfirmasi. Jika dipaksa lewat request, server menolak dengan toast "…sudah dipakai N akun, jadi tidak bisa dihapus. Nonaktifkan saja." Foreign key `restrictOnDelete` menjadi pengaman terakhir.
+- **Hapus** hanya untuk referral yang tidak dipakai satu akun pun, dengan dialog konfirmasi. Jika masih dipakai, ikon hapusnya abu-abu dan dialognya menjelaskan bahwa pesertanya harus [dihapus](05-dashboard-admin.md#hapus-peserta) atau dipindahkan dulu (K-49), dengan tombol "Lihat pesertanya". Jika dipaksa lewat request, server menolak dengan toast "…masih dipakai N akun, jadi tidak bisa dihapus. Hapus pesertanya dulu, atau nonaktifkan saja." Foreign key `restrictOnDelete` menjadi pengaman terakhir.
 - **Salin tautan** menyalin `/register?ref=KODE` ke clipboard dan menampilkan toast berisi tautannya (jika clipboard ditolak browser, tautan tetap terlihat di toast untuk disalin manual).
 - Di layar < 1280 px tombol aksi hanya berupa ikon (dengan `aria-label` dan `title`). Di HP kolom Status/Kirim/Diterima disembunyikan dan ringkasannya tampil di bawah nama.
 
