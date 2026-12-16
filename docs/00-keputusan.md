@@ -49,6 +49,7 @@ Status: **Disepakati** = sudah dikonfirmasi pemilik project. **Usulan** = defaul
 | K-39 | 2026-12-15 | Document root subdomain berupa **symlink** `public_html/pelatihangratis/public` → `~/pelatihangratis/public`. Kode dan berkas tetap di luar `public_html` | Usulan | Hosting memaksa document root di dalam `public_html`, yang juga document root ptsaitama.com. Tanpa symlink, berkas KTP di `storage/` bisa dibuka lewat domain utama. Lihat [infra](teknis/03-infra-cpanel.md#1-struktur-folder) |
 | K-40 | 2026-12-16 | **Tidak ada staging**: dikerjakan di lokal, lalu langsung ke production. Data production diperlakukan sebagai **data asli**. Jika migrasi bentrok dengan data lama atau butuh backfill, **tanyakan dulu** baru eksekusi | Disepakati | Aturan dari pemilik project. Ditulis juga di `AGENTS.md`. Lihat [deploy](teknis/05-deploy.md#migrasi-database) |
 | K-41 | 2026-12-16 | **Referral wajib** untuk peserta, di form register maupun di database. Tanpa kode yang aktif, akun tidak bisa dibuat. Admin hanya bisa mengganti referral, tidak bisa mengosongkannya | Disepakati (wajib) · Usulan (bentuk aturan di database) | Permintaan pemilik project, menggantikan bagian "opsional" di K-35. Akun admin berada di tabel `users` yang sama dan tidak punya referral, jadi dipakai `CHECK (role = 'admin' OR referral_id IS NOT NULL)`, bukan `NOT NULL`. Lihat [modul/06](teknis/modul/06-referral.md#wajib-di-database) |
+| K-42 | 2026-12-16 | Nomor WhatsApp kontak di semua tautan: **0851-8188-3503** (`6285181883503`), menggantikan 0821-8994-8297 | Disepakati | Permintaan pemilik project, menjawab Q-05. Diatur lewat `LPK_WHATSAPP` di `.env`. Nilai di `.env` server mengalahkan nilai bawaan kode, jadi keduanya harus diubah. Nomor akun admin hasil seed (`ADMIN_PHONE`) disamakan, dan bisa dipakai untuk login admin |
 
 ## Pertanyaan terbuka
 
@@ -60,7 +61,7 @@ Selama belum dijawab, yang berlaku adalah default di kolom kanan.
 | Q-02 | Data mata (minus/silinder/plus): satu nilai, atau **per mata (kanan/kiri)**? | Satu nilai untuk masing-masing minus, silinder, plus, sesuai Overview |
 | Q-03 | Berapa **kuota disk** hosting cPanel? (perkiraan 2–5 MB per pendaftar, lihat [infra](teknis/03-infra-cpanel.md#kapasitas-disk)) | **Terjawab** (2026-12-16): disk tidak dibatasi menurut cPanel. Yang terbatas adalah jumlah file, 250.000 untuk seluruh akun |
 | Q-04 | Alamat **email pengirim** untuk reset password (misalnya `no-reply@ptsaitama.com`)? | Dibuat di cPanel Email Accounts |
-| Q-05 | **Nomor WhatsApp kontak** untuk landing page dan ruang tunggu? | 0821-8994-8297 (kontak HRD di ptsaitama.com/kontak). Perlu konfirmasi |
+| Q-05 | **Nomor WhatsApp kontak** untuk landing page dan ruang tunggu? | **Terjawab** (2026-12-16): 0851-8188-3503, lihat K-42 |
 | Q-06 | Konten program: lokasi dan jadwal pelatihan, kuota peserta, durasi, benefit, syarat peserta, FAQ | Ditulis sebagai placeholder yang ditandai `TODO-KONTEN` |
 | Q-07 | Jika berkas buram atau salah setelah dikirim, apakah admin boleh **mengembalikan ke draft** supaya peserta upload ulang? | Belum ada (backlog). Sementara peserta dihubungi lewat WA |
 | Q-08 | Berapa lama data dan berkas pendaftar **disimpan** (retensi)? | Disimpan sampai ada kebijakan. Dibahas sebelum go-live |

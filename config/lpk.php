@@ -7,7 +7,7 @@
 |
 | Nilai yang tampil di landing page, footer, ruang tunggu, dan email.
 | Sumber: ptsaitama.com (lihat docs/riset/05-profil-lpk-saitama.md).
-| Nomor WhatsApp masih menunggu konfirmasi tim LPK (Q-05).
+| Nomor WhatsApp ditetapkan pemilik project (K-42).
 |
 */
 
@@ -20,7 +20,7 @@ return [
     'since' => 2013,
 
     // Format 08… (lihat App\Support\PhoneNumber). Link wa.me dibuat dari nilai ini.
-    'whatsapp' => env('LPK_WHATSAPP', '082189948297'),
+    'whatsapp' => env('LPK_WHATSAPP', '085181883503'),
 
     'address' => 'Jl. Pahlawan, Jl. Prajenan No. 9, Mangunan, Mertoyudan, Kab. Magelang, Jawa Tengah 56172',
 

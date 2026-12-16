@@ -61,7 +61,7 @@ ADMIN_EMAIL=admin@example.test
 ADMIN_PHONE=081200000000
 ADMIN_PASSWORD=ganti-password-panjang-ini
 
-LPK_WHATSAPP=082189948297
+LPK_WHATSAPP=085181883503
 ```
 
 > Catatan: Laravel 13 meletakkan timezone di `config/app.php`. Jika `APP_TIMEZONE` tidak dibaca dari env, set `'timezone' => 'Asia/Jakarta'` langsung di config.

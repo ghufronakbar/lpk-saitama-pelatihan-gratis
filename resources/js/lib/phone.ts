@@ -43,7 +43,7 @@ export function whatsAppUrl(normalized: string, text?: string): string {
     return `https://wa.me/${international}${query}`;
 }
 
-/** 082189948297 → 0821-8994-8297 (untuk ditampilkan). */
+/** 085181883503 → 0851-8188-3503 (untuk ditampilkan). */
 export function formatPhone(normalized: string): string {
     return normalized.replace(/^(\d{4})(\d{4})(\d+)$/, '$1-$2-$3');
 }
