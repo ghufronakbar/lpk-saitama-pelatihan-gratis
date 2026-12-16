@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploy ke cPanel lewat SSH. Penjelasan: docs/teknis/03-infra-cpanel.md#deploy
+# Deploy ke cPanel lewat SSH. Penjelasan: docs/teknis/05-deploy.md
 #
 #   ./deploy.sh             deploy commit terakhir (HEAD)
 #   ./deploy.sh --seed      sekaligus isi data wilayah + akun admin (deploy pertama)

@@ -7,9 +7,9 @@
 | URL | `http://localhost:8000` | `https://pelatihangratis.ptsaitama.com` |
 | PHP | 8.4 (Herd / Homebrew) | 8.4 (cPanel MultiPHP) |
 | Node | 20+ (untuk `npm run dev`/`build`) | **tidak perlu** |
-| DB | MySQL di Docker (milik pengguna) | MySQL cPanel |
+| DB | MySQL di Docker (milik pengguna) | MariaDB 10.11 di cPanel |
 | Berkas | `storage/app/private` lokal | `storage/app/private` di home cPanel |
-| Email | `MAIL_MAILER=log` | SMTP cPanel |
+| Email | `MAIL_MAILER=log` | Belum aktif (`MAIL_MAILER=log`), rencana SMTP cPanel |
 | Cron | Dijalankan manual bila perlu | cron cPanel harian, memanggil perintah langsung |
 
 ## Development lokal
@@ -66,7 +66,44 @@ LPK_WHATSAPP=082189948297
 
 > Catatan: Laravel 13 meletakkan timezone di `config/app.php`. Jika `APP_TIMEZONE` tidak dibaca dari env, set `'timezone' => 'Asia/Jakarta'` langsung di config.
 
-## Setup server cPanel (sekali)
+## Server production
+
+Terpasang sejak 2026-12-15 di shared hosting Rumahweb (LiteSpeed, cPanel). **Data di sini adalah data asli**, dan tidak ada staging (K-40).
+
+| Hal | Kondisi |
+|---|---|
+| Kode | `~/pelatihangratis`, di luar `public_html` |
+| Document root | Symlink `~/public_html/pelatihangratis/public` → `~/pelatihangratis/public` |
+| PHP | 8.4, `/usr/local/bin/ea-php84`, semua ekstensi yang dibutuhkan aktif |
+| Batas PHP bawaan | `upload_max_filesize` dan `post_max_size` 10M, `memory_limit` 256M |
+| Fungsi PHP yang dimatikan | `proc_open`, `exec`, `symlink`, `mail`, dan lainnya. Akibatnya `schedule:run` dan `storage:link` tidak bisa dipakai |
+| Database | MariaDB 10.11, database dan user `<cpuser>_pelatihan`, `utf8mb4` |
+| SSL | AutoSSL, `http://` dialihkan ke `https://` |
+| Email | **Belum aktif** (`MAIL_MAILER=log`): email lupa kata sandi tidak terkirim |
+| Cron | Harian pukul 02:00 |
+| Backup otomatis | **Belum ada** |
+| Yang tidak tersedia | `rsync`, `composer`, Node.js |
+
+Akun cPanel ini dipakai bersama website utama dan beberapa situs lain. Pekerjaan untuk aplikasi ini hanya menyentuh `~/pelatihangratis`, `~/public_html/pelatihangratis`, `~/backups/db`, dan database `<cpuser>_pelatihan`.
+
+### Akses SSH
+
+Port SSH Rumahweb adalah **2223** (port 22 ditolak). Kunci publik didaftarkan di cPanel → **SSH Access → Manage SSH Keys**, lalu di-*Authorize*. Alias di `~/.ssh/config`:
+
+```
+Host saitama
+    HostName ptsaitama.com
+    User <cpuser>
+    Port 2223
+    IdentityFile ~/.ssh/saitama_cpanel
+    IdentitiesOnly yes
+```
+
+Setelah itu cukup `ssh saitama`.
+
+## Setup server cPanel
+
+Semua langkah di bawah sudah dikerjakan, kecuali email pengirim (bagian 5). Dicatat untuk perbaikan atau pindah hosting.
 
 ### 1. Struktur folder
 
@@ -98,12 +135,12 @@ Zona DNS dikelola cPanel yang sama, jadi record subdomain dibuat otomatis (aktif
 ### 3. PHP
 - **MultiPHP Manager**: set subdomain ke **PHP 8.4** (`ea-php84`).
 - Pastikan ekstensi aktif (cek via **Select PHP Version** di CloudLinux, atau `php -m` via SSH): `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_mysql`, `tokenizer`, `xml`, `zip`.
-- **MultiPHP INI Editor**: `upload_max_filesize=10M`, `post_max_size=12M`, `memory_limit=256M`, `max_execution_time=60`.
+- Batas bawaan server (upload 10M, memori 256M) sudah cukup untuk batas aplikasi 5 MB per berkas, jadi tidak diubah. Jika perlu, ubah lewat **MultiPHP INI Editor**.
 
 ### 4. Database
 cPanel → **MySQL Databases**: buat DB `<cpuser>_pelatihan` dan user `<cpuser>_pelatihan` dengan password kuat, lalu beri **ALL PRIVILEGES** ke DB tersebut. Default server adalah `latin1`, jadi ubah: `ALTER DATABASE ... CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`.
 
-### 5. Email pengirim
+### 5. Email pengirim (belum dikerjakan)
 cPanel → **Email Accounts**: buat `no-reply@ptsaitama.com` (Q-04). Data SMTP ada di "Connect Devices".
 
 ### 6. SSL
@@ -120,7 +157,7 @@ ssh -t saitama nano pelatihangratis/.env
 - Rahasia (password DB, admin, SMTP) tidak masuk git. Salinan `.env` server disimpan di laptop pengelola sebagai `.env.production` (diabaikan git). Jika `.env` server diubah, perbarui salinannya: `scp saitama:pelatihangratis/.env .env.production`.
 - Nilai yang memuat spasi atau `#` harus diapit tanda kutip.
 - Selama `MAIL_MAILER=log`, email lupa kata sandi **tidak terkirim**. Nilai SMTP-nya tertulis sebagai komentar di templat.
-- Setelah mengubah `.env`, jalankan `/usr/local/bin/ea-php84 artisan optimize` di server, karena konfigurasi di-cache.
+- Setelah mengubah `.env`, perbarui cache konfigurasi: `ssh saitama 'cd pelatihangratis && /usr/local/bin/ea-php84 artisan optimize'`.
 
 ### 8. Cron
 cPanel → **Cron Jobs** → sekali sehari pukul 02:00 (`0 2 * * *`):
@@ -142,79 +179,7 @@ Session kedaluwarsa di tabel `sessions` dibersihkan otomatis oleh driver `databa
 
 ## Deploy
 
-React di-build **sebelum** upload, sehingga server hanya menerima file PHP + `public/build`.
-
-### Akses SSH
-
-Port SSH Rumahweb adalah **2223** (port 22 ditolak). Kunci publik didaftarkan di cPanel → **SSH Access → Manage SSH Keys**, lalu di-*Authorize*. Alias di `~/.ssh/config`:
-
-```
-Host saitama
-    HostName ptsaitama.com
-    User <cpuser>
-    Port 2223
-    IdentityFile ~/.ssh/saitama_cpanel
-    IdentitiesOnly yes
-```
-
-Kondisi server (dicek 2026-12-15): PHP 8.4 di `/usr/local/bin/ea-php84` dengan semua ekstensi, `mysqldump` dan `uapi` tersedia, **tanpa** `rsync`, `composer`, dan Node.js. Fungsi PHP `proc_open`, `exec`, `symlink`, dan `mail` dimatikan, jadi `storage:link` juga tidak bisa dipakai (aplikasi ini memang tidak membutuhkannya).
-
-### Opsi A: `deploy.sh` (rekomendasi)
-
-```bash
-./deploy.sh
-```
-
-| Opsi | Fungsi |
-|---|---|
-| `--seed` | Sekaligus isi data wilayah dan akun admin. Hanya untuk deploy pertama |
-| `--dry-run` | Build dan kemas saja, server tidak disentuh |
-| `--yes` | Tanpa pertanyaan konfirmasi |
-
-Yang dilakukan:
-
-1. Mengambil isi **commit terakhir** (perubahan yang belum di-commit tidak ikut), lalu build di folder sementara. `vendor/` dan `node_modules/` kerja tidak berubah.
-2. Mengirim satu arsip lewat SSH (±12 MB) dan mencocokkan checksum-nya.
-3. Menyalakan mode pemeliharaan, menukar folder kode, lalu menjalankan `migrate --force` dan `optimize`.
-4. Membuka situs lagi, lalu mengecek `/up` (harus 200) dan `/.env` (tidak boleh 200).
-
-Yang dijaga:
-
-- `.env` dan `storage/` (berkas peserta, log) tidak pernah ditimpa.
-- File milik cPanel di `public/` dipertahankan: blok versi PHP di `.htaccess`, `.user.ini`, `php.ini`, `cgi-bin`, dan `.well-known` (validasi SSL).
-- Jika migrasi gagal, kode versi sebelumnya dipasang lagi otomatis. **Perubahan database tidak dibatalkan**, jadi backup database dulu sebelum deploy yang memuat migrasi berisiko.
-- Jika koneksi putus di tengah jalan, jalankan `./deploy.sh` lagi. Jika muncul "Deploy lain sedang berjalan", hapus folder `~/pelatihangratis/.deploy/lock` setelah yakin tidak ada deploy lain.
-
-Riwayat deploy dicatat di `~/pelatihangratis/.deploy/history.log`.
-
-### Deploy pertama dan data wilayah
-
-1. Siapkan subdomain, PHP, dan database (bagian [Setup server](#setup-server-cpanel-sekali)).
-2. Jalankan `./deploy.sh`. Script memasang kode, membuat `.env`, lalu berhenti dengan daftar nilai yang harus diisi. Situs tetap dalam mode pemeliharaan.
-3. Isi `.env` di server (lihat [bagian 7](#7-env-production)).
-4. Jalankan `./deploy.sh --seed` untuk migrasi, mengisi data wilayah (±84 ribu baris), dan membuat akun admin.
-
-`--seed` menyetel ulang password admin ke nilai di `.env`, jadi jangan dipakai lagi setelah password admin diganti lewat aplikasi.
-
-- Data wilayah (±20 MB di MySQL) wajib ada sebelum formulir dibuka: tanpa data ini dropdown alamat kosong dan langkah 1 tidak bisa dilanjutkan.
-- Seeder wilayah memakai upsert, jadi aman dijalankan ulang. Di laptop selesai ±7 detik. Di shared hosting perkirakan 15–30 detik.
-- Deploy berikutnya **tidak perlu** seeding ulang, kecuali saat memperbarui data wilayah (lihat [riset/06](../riset/06-data-wilayah.md#5-memperbarui-data-wilayah)). Setelah seeding ulang, jalankan `artisan cache:clear`.
-- **Tanpa SSH/Terminal**: ekspor 4 tabel `indonesia_*` dari database lokal (`mysqldump ... indonesia_provinces indonesia_cities indonesia_districts indonesia_villages | gzip`, ±3 MB setelah gzip), lalu impor lewat **phpMyAdmin → Import** di cPanel. Tabelnya sendiri dibuat oleh migrasi.
-
-### Opsi B: Upload manual (jika tidak ada SSH)
-
-1. Di lokal: jalankan `composer install --no-dev -o` dan `npm run build`, lalu zip project **tanpa** `.env`, `storage/`, `node_modules/`, `.git/`.
-2. cPanel **File Manager**: upload zip ke `~/pelatihangratis`, lalu Extract (timpa).
-3. Migrasi tanpa SSH: lewat **Terminal** cPanel jika tersedia. Jika tidak, buat route darurat sekali pakai yang dilindungi token. Ini tidak direkomendasikan, jadi minta akses SSH/Terminal ke penyedia hosting.
-
-### Checklist setelah deploy
-- [ ] `https://pelatihangratis.ptsaitama.com` terbuka dengan SSL valid
-- [ ] Dropdown alamat menampilkan 38 provinsi (data wilayah sudah di-seed)
-- [ ] Register, autosave, upload, dan kirim berjalan
-- [ ] Admin bisa login, melihat detail, membuka berkas, dan export
-- [ ] `/.env` dan `/composer.json` menghasilkan 403 atau 404, baik di subdomain maupun lewat `https://ptsaitama.com/pelatihangratis/...` (bukti document root sudah benar)
-- [ ] `http://` dialihkan ke `https://`
-- [ ] Log `storage/logs/laravel-*.log` tidak berisi error baru
+Lihat [05-deploy.md](05-deploy.md): langkah deploy, aturan migrasi, backup sebelum migrasi, dan penanganan masalah.
 
 ## Kapasitas disk
 
@@ -232,14 +197,16 @@ Setelah kompresi, perkiraannya adalah sebagai berikut.
 | 1.000 | 2–5 GB |
 | 5.000 | 10–25 GB |
 
-Menurut cPanel (2026-12-15) kuota disk akun tidak dibatasi, tetapi **jumlah file (inode) dibatasi 250.000** dengan sisa ±85.000. Aplikasi memakai ±12.000, dan tiap pendaftar menambah ±5 file. Pantau lewat cPanel → **Disk Usage** dan **Statistics**.
+Menurut cPanel (2026-12-16) kuota disk akun tidak dibatasi, tetapi **jumlah file (inode) dibatasi 250.000** untuk semua situs di akun ini, dengan sisa ±73.000. Aplikasi memakai ±12.000, dan tiap pendaftar menambah ±5 file. Pantau lewat cPanel → **Disk Usage** dan **Statistics**.
 
 ## Backup
 
+> Tabel ini masih **rencana**. Sampai 2026-12-16 belum ada backup otomatis. Yang ada hanya backup penuh cPanel tanggal 2026-12-15, dibuat **sebelum** aplikasi ini dipasang, jadi tidak memuat data pendaftar.
+
 | Data | Cara | Frekuensi |
 |---|---|---|
-| Database | cPanel **Backup** / JetBackup (jika ada). Tambahan: `mysqldump` via cron ke `~/backups/db/` dengan retensi 14 hari | harian |
-| Berkas peserta | Ikut backup home directory cPanel | harian/mingguan (sesuai hosting) |
+| Database | `mysqldump` via cron ke `~/backups/db/` dengan retensi 14 hari. Backup manual: [05-deploy.md](05-deploy.md#backup-database-sebelum-migrasi) | harian |
+| Berkas peserta | Backup **Home Directory** di cPanel (manual) | mingguan |
 | Salinan di luar server | Unduh backup secara berkala ke penyimpanan milik LPK yang aman (terenkripsi) | mingguan |
 
 Backup berisi data pribadi, sehingga diperlakukan sama ketatnya dengan data utama (lihat [keamanan](04-keamanan.md)).

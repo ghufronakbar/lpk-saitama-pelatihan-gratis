@@ -174,9 +174,10 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 - [ ] Lighthouse mobile untuk `/`: Performance ≥ 85, Accessibility ≥ 95
 - [ ] Review semua teks UI (bahasa Indonesia konsisten, ramah, jelas)
 
-## Fase 7: Deploy & UAT → [teknis/03-infra-cpanel](../teknis/03-infra-cpanel.md)
+## Fase 7: Deploy & UAT → [teknis/05-deploy](../teknis/05-deploy.md), [teknis/03-infra-cpanel](../teknis/03-infra-cpanel.md)
 
-- [ ] Setup cPanel: subdomain + document root, PHP 8.4 + ekstensi + INI, DB, email, AutoSSL, cron
+- [x] Setup cPanel: subdomain + document root, PHP 8.4, DB, AutoSSL, cron
+- [ ] Email pengirim (SMTP) untuk lupa kata sandi
 - [x] Akses SSH cPanel dan `deploy.sh` (arsip lewat SSH)
 - [x] Deploy pertama, `migrate --force`, `db:seed --force` (data wilayah + admin), 2026-12-15
 - [ ] Checklist pasca-deploy (termasuk `/.env` → 404)

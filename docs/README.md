@@ -13,8 +13,9 @@ Sumber kebutuhan awal: [`../Overview.md`](../Overview.md).
 | Plan | [plan/plan-pengerjaan.md](plan/plan-pengerjaan.md): fase, estimasi, checklist | Semua |
 | Teknis | [teknis/01-overview.md](teknis/01-overview.md): arsitektur, stack, routing, struktur kode | Developer |
 | | [teknis/02-database.md](teknis/02-database.md): skema dan relasi | Developer |
-| | [teknis/03-infra-cpanel.md](teknis/03-infra-cpanel.md): dev lokal, server cPanel, deploy, cron, backup | Developer / pengelola hosting |
+| | [teknis/03-infra-cpanel.md](teknis/03-infra-cpanel.md): dev lokal, kondisi server cPanel, akses SSH, cron, backup | Developer / pengelola hosting |
 | | [teknis/04-keamanan.md](teknis/04-keamanan.md): checklist keamanan dan perlindungan data | Developer |
+| | [teknis/05-deploy.md](teknis/05-deploy.md): cara deploy, aturan migrasi, penanganan masalah | Developer / pengelola hosting |
 | Modul | [teknis/modul/01-landing.md](teknis/modul/01-landing.md): halaman `/` | Developer |
 | | [teknis/modul/02-auth.md](teknis/modul/02-auth.md): `/register`, `/login`, lupa password, role | Developer |
 | | [teknis/modul/03-formulir.md](teknis/modul/03-formulir.md): `/form` multi-step, autosave, review, ruang tunggu | Developer |
