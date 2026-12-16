@@ -174,7 +174,7 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 - [x] `/register?ref=KODE`: kolom kode tidak bisa diubah. Tanpa `ref`, `?ref`, dan `?ref=` tetap bisa
 - [x] Kode di tautan salah atau nonaktif: tautan "Pakai kode lain", isian lain tetap ada
 - [x] Tes otomatis dan uji di browser dengan MySQL lokal (1024 px, 375 px)
-- [ ] Deploy ke production (tanpa migrasi)
+- [x] Deploy ke production 2026-12-16 (`4e61768`, tanpa migrasi)
 
 **Selesai jika:** semua tes hijau, kode referral tercatat dari register sampai export, dan admin bisa mengelola serta mengoreksinya.
 
