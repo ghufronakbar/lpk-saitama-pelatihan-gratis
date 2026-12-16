@@ -199,7 +199,8 @@ Permintaan pemilik project 2026-12-16: admin mengatur tempat dan jadwal seleksi,
 - [x] Setup cPanel: subdomain + document root, PHP 8.4, DB, AutoSSL, cron
 - [x] Kode lupa kata sandi: template email, batas permintaan, penanganan SMTP gagal (2026-12-16)
 - [x] SMTP Gmail dan `MAIL_*` di `.env` server ([rincian](../teknis/03-infra-cpanel.md#5-email-pengirim)), 2026-12-16
-- [ ] Deploy kode lupa kata sandi, lalu uji satu email sampai ke kotak masuk
+- [x] Deploy kode lupa kata sandi (`844662e`), 2026-12-16
+- [ ] Uji satu email lupa kata sandi dari production sampai ke kotak masuk (bukan spam)
 - [x] Akses SSH cPanel dan `deploy.sh` (arsip lewat SSH)
 - [x] Deploy pertama, `migrate --force`, `db:seed --force` (data wilayah + admin), 2026-12-15
 - [ ] Checklist pasca-deploy (termasuk `/.env` → 404)
