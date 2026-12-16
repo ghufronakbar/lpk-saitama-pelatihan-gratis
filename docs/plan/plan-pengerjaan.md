@@ -166,7 +166,7 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 - [x] `/register`: kode wajib diisi, dengan tautan WhatsApp admin untuk yang belum punya kode
 - [x] Database: constraint `CHECK`, peserta tanpa referral ditolak
 - [x] Dashboard: pilihan dan hitungan "Tanpa referral" dihapus
-- [ ] Production: isi referral akun lama yang masih kosong (menunggu keputusan), lalu deploy
+- [x] Production: 3 akun lama tanpa referral diisi "Pendaftar Awal" (kode `AWAL`, nonaktif) atas persetujuan pemilik project, lalu deploy 2026-12-16
 
 **Selesai jika:** semua tes hijau, kode referral tercatat dari register sampai export, dan admin bisa mengelola serta mengoreksinya.
 
