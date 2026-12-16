@@ -6,10 +6,12 @@ Website ini menyimpan **data pribadi**: NIK, nomor BPJS Kesehatan, alamat, tangg
 
 ### Autentikasi & sesi
 - [ ] Password di-hash dengan bcrypt (bawaan Laravel), minimal 8 karakter
-- [ ] Rate limit login (5/menit/identitas+IP), register (5/menit/IP), lupa password (bawaan Fortify). Limit register juga membatasi percobaan menebak kode referral
+- [ ] Rate limit login (5/menit/identitas+IP), register (5/menit/IP), lupa password (5/menit/IP, 5/jam/email, jeda 1 menit per email). Limit register juga membatasi percobaan menebak kode referral
 - [ ] Pesan gagal login tidak membedakan "akun tidak ada" dan "password salah"
 - [ ] `SESSION_SECURE_COOKIE=true`, cookie `HttpOnly`, `SameSite=Lax`
 - [ ] Session di-regenerate setelah login (bawaan)
+- [ ] Sesi di perangkat lain keluar setelah kata sandi diganti (`authenticateSessions`)
+- [ ] Tautan reset kata sandi memakai `APP_URL`, bukan header `Host` dari request
 - [ ] Password admin ≥ 12 karakter. Seeder menolak password lemah di production
 
 ### Otorisasi

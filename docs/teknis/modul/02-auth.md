@@ -39,8 +39,17 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 
 ## Lupa password
 
-- Memakai bawaan Fortify (`/forgot-password`). Peserta memasukkan **email**, lalu tautan reset dikirim lewat SMTP cPanel (K-16, Q-04).
-- Template email berbahasa Indonesia dengan logo LPK.
+Alur: `/login` → "Lupa kata sandi?" → `/forgot-password` (isi **email**) → email berisi tautan → `/reset-password/{token}` → kata sandi baru → kembali ke `/login`. Berlaku untuk peserta dan admin.
+
+- Dasarnya Fortify, email dikirim lewat SMTP Gmail (K-16, K-48). Nilai `.env` ada di [infra bagian 5](../03-infra-cpanel.md#5-email-pengirim).
+- Tautan berlaku **60 menit**, sekali pakai, dan hanya tautan terbaru yang berlaku (`config/auth.php`).
+- Email: `App\Notifications\ResetPasswordNotification`, tema di `resources/views/vendor/mail/html/`. Dikirim langsung tanpa antrean, karena tidak ada queue worker di hosting.
+- Alamat tautan selalu memakai `APP_URL`, bukan header `Host`, supaya token tidak bisa dibelokkan ke domain lain.
+- Email yang belum terdaftar **diberi tahu** (K-47).
+- Batas permintaan (`App\Http\Controllers\Auth\PasswordResetLinkController`): 5 per menit per IP, 5 per jam per email, dan jeda 1 menit untuk email yang sama.
+- Jika server email bermasalah (batas tunggu 15 detik), peserta melihat pesan "Email gagal dikirim…" dan bisa langsung mencoba lagi. Error dicatat di log Laravel.
+- Setelah kata sandi diganti dengan cara apa pun, **semua perangkat lain otomatis keluar** (`authenticateSessions` di `bootstrap/app.php`).
+- Di lokal dengan `MAIL_MAILER=log`, isi email dan tautannya ada di `storage/logs/laravel.log`.
 - Jika peserta tidak punya akses ke email, jalur cadangannya adalah menghubungi admin via WA. Admin mereset lewat `php artisan app:reset-password {email|hp}` (fitur reset di UI masuk backlog).
 
 ## Peran & middleware
@@ -77,3 +86,4 @@ Rincian aturan dan contoh kasus ada di [riset/04](../../riset/04-normalisasi-val
 - Login berhasil memakai email (huruf besar/kecil apa pun) dan memakai nomor (format apa pun).
 - Peserta tidak bisa membuka `/dashboard`, dan admin tidak bisa membuka `/form`.
 - Percobaan login ke-6 dalam 1 menit kena throttle.
+- Lupa kata sandi (`PasswordResetTest`): isi email, tautan sekali pakai dan kedaluwarsa, batas permintaan, SMTP gagal, header `Host` palsu, dan sesi perangkat lain keluar.

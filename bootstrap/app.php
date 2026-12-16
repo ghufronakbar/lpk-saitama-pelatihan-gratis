@@ -23,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
         ]);
 
+        // Kata sandi diganti (lupa kata sandi, pengaturan, atau app:reset-password) →
+        // sesi di perangkat lain otomatis keluar.
+        $middleware->authenticateSessions();
+
         // User yang sudah login dan membuka /login atau /register diarahkan ke halaman perannya.
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->homePath() ?? '/');
 

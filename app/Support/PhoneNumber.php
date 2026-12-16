@@ -58,6 +58,14 @@ final class PhoneNumber
         return str_starts_with($normalized, '0') ? '62'.substr($normalized, 1) : $normalized;
     }
 
+    /**
+     * 085181883503 → 0851-8188-3503 (untuk ditampilkan).
+     */
+    public static function format(string $normalized): string
+    {
+        return preg_replace('/^(\d{4})(\d{4})(\d+)$/', '$1-$2-$3', $normalized) ?? $normalized;
+    }
+
     public static function whatsAppUrl(string $normalized): string
     {
         return 'https://wa.me/'.self::toInternational($normalized);

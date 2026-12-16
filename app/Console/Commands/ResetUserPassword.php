@@ -42,7 +42,7 @@ class ResetUserPassword extends Command
             'remember_token' => Str::random(60),
         ])->save();
 
-        $this->components->info('Kata sandi diperbarui. Semua sesi "ingat saya" lama tidak berlaku lagi.');
+        $this->components->info('Kata sandi diperbarui. Semua perangkat yang sedang masuk otomatis keluar.');
 
         if ($this->option('generate')) {
             $this->line("Kata sandi baru: <comment>{$newPassword}</comment> (sampaikan langsung ke pemilik akun, jangan disimpan).");

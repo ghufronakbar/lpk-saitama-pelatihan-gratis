@@ -9,7 +9,7 @@
 | Node | 20+ (untuk `npm run dev`/`build`) | **tidak perlu** |
 | DB | MySQL di Docker (milik pengguna) | MariaDB 10.11 di cPanel |
 | Berkas | `storage/app/private` lokal | `storage/app/private` di home cPanel |
-| Email | `MAIL_MAILER=log` | Belum aktif (`MAIL_MAILER=log`), rencana SMTP cPanel |
+| Email | `MAIL_MAILER=log`, atau SMTP Gmail untuk uji kirim | SMTP Gmail dengan app password (K-48) |
 | Cron | Dijalankan manual bila perlu | cron cPanel harian, memanggil perintah langsung |
 
 ## Development lokal
@@ -79,7 +79,7 @@ Terpasang sejak 2026-12-15 di shared hosting Rumahweb (LiteSpeed, cPanel). **Dat
 | Fungsi PHP yang dimatikan | `proc_open`, `exec`, `symlink`, `mail`, dan lainnya. Akibatnya `schedule:run` dan `storage:link` tidak bisa dipakai |
 | Database | MariaDB 10.11, database dan user `<cpuser>_pelatihan`, `utf8mb4` |
 | SSL | AutoSSL, `http://` dialihkan ke `https://` |
-| Email | **Belum aktif** (`MAIL_MAILER=log`): email lupa kata sandi tidak terkirim |
+| Email | SMTP Gmail `smtp.gmail.com:465`, aktif sejak 2026-12-16. Login dari server sudah diuji |
 | Cron | Harian pukul 02:00 |
 | Backup otomatis | **Belum ada** |
 | Yang tidak tersedia | `rsync`, `composer`, Node.js |
@@ -103,7 +103,7 @@ Setelah itu cukup `ssh saitama`.
 
 ## Setup server cPanel
 
-Semua langkah di bawah sudah dikerjakan, kecuali email pengirim (bagian 5). Dicatat untuk perbaikan atau pindah hosting.
+Semua langkah di bawah sudah dikerjakan. Dicatat untuk perbaikan atau pindah hosting.
 
 ### 1. Struktur folder
 
@@ -140,8 +140,33 @@ Zona DNS dikelola cPanel yang sama, jadi record subdomain dibuat otomatis (aktif
 ### 4. Database
 cPanel → **MySQL Databases**: buat DB `<cpuser>_pelatihan` dan user `<cpuser>_pelatihan` dengan password kuat, lalu beri **ALL PRIVILEGES** ke DB tersebut. Default server adalah `latin1`, jadi ubah: `ALTER DATABASE ... CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`.
 
-### 5. Email pengirim (belum dikerjakan)
-cPanel → **Email Accounts**: buat `no-reply@ptsaitama.com` (Q-04). Data SMTP ada di "Connect Devices".
+### 5. Email pengirim
+Email lupa kata sandi dikirim lewat **SMTP Gmail** milik LPK dengan *app password* (K-48). Terpasang di server sejak 2026-12-16.
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=465
+MAIL_USERNAME=alamat-gmail-lpk
+MAIL_PASSWORD="app password 16 karakter"
+MAIL_FROM_ADDRESS=alamat-gmail-lpk
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+- `smtps` harus dengan port **465**. Pasangan `smtps` + `587` gagal tersambung (587 memakai `MAIL_SCHEME=smtp`).
+- App password dibuat di akun Google → Security → **App passwords** (perlu verifikasi 2 langkah). Jika password akun Google diganti, app password ikut dicabut dan harus dibuat ulang.
+- `MAIL_FROM_ADDRESS` harus sama dengan akun Gmail-nya. Gmail mengganti alamat pengirim lain.
+- Gmail membatasi ±500 email per hari.
+- **Email terkirim tersimpan di folder Terkirim akun Gmail itu, termasuk tautan reset yang masih berlaku 60 menit.** Siapa pun yang bisa membuka kotak email itu bisa mengambil alih akun peserta maupun admin, jadi batasi aksesnya.
+
+Jika nilainya diubah, perbarui cache: `ssh saitama 'cd pelatihangratis && /usr/local/bin/ea-php84 artisan optimize'`. Uji kirim ke alamat sendiri (ganti `EMAIL_TUJUAN`), tanpa pesan error berarti terkirim:
+
+```bash
+ssh saitama 'cd pelatihangratis && /usr/local/bin/ea-php84 artisan tinker --execute="Mail::raw(\"Tes email\", fn (\$m) => \$m->to(\"EMAIL_TUJUAN\")->subject(\"Tes email\"));"'
+```
+
+Alternatif jika ingin memakai alamat `@ptsaitama.com`: buat akun di cPanel → **Email Accounts**, lalu pakai `MAIL_HOST=mail.ptsaitama.com` port 465. MX, SPF, dan DKIM domain sudah ada. `sendmail` dan `mail` tidak bisa dipakai, karena hosting mematikan `proc_open` dan `mail`.
 
 ### 6. SSL
 cPanel → **SSL/TLS Status** → jalankan **AutoSSL** untuk subdomain. Pastikan sertifikat aktif sebelum go-live. Lalu nyalakan **Force HTTPS Redirect** di cPanel → **Domains**, karena cookie login hanya dikirim lewat https (`SESSION_SECURE_COOKIE=true`).
@@ -156,7 +181,7 @@ ssh -t saitama nano pelatihangratis/.env
 
 - Rahasia (password DB, admin, SMTP) tidak masuk git. Salinan `.env` server disimpan di laptop pengelola sebagai `.env.production` (diabaikan git). Jika `.env` server diubah, perbarui salinannya: `scp saitama:pelatihangratis/.env .env.production`.
 - Nilai yang memuat spasi atau `#` harus diapit tanda kutip.
-- Selama `MAIL_MAILER=log`, email lupa kata sandi **tidak terkirim**. Nilai SMTP-nya tertulis sebagai komentar di templat.
+- Email lupa kata sandi hanya terkirim jika `MAIL_*` benar, lihat [bagian 5](#5-email-pengirim).
 - Setelah mengubah `.env`, perbarui cache konfigurasi: `ssh saitama 'cd pelatihangratis && /usr/local/bin/ea-php84 artisan optimize'`.
 
 ### 8. Cron

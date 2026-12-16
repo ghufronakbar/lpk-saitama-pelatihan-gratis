@@ -45,7 +45,7 @@ flowchart LR
 
     DB[(MySQL)]
     FS[("storage/app/private<br/>berkas peserta")]
-    SMTP[[SMTP cPanel]]
+    SMTP[[SMTP Gmail]]
 
     L & A & F & D -- "Inertia (XHR + JSON props)" --> R
     R --> C --> S
@@ -121,6 +121,7 @@ app/
   Exports/                    ApplicationsExport
   Http/
     Controllers/
+      Auth/                   PasswordResetLinkController (menggantikan milik Fortify)
       PublicPageController.php  (landing + kebijakan privasi)
       Participant/            FormController, DraftController, StepController, SubmitController,
                               DocumentController, RegionController
@@ -134,6 +135,7 @@ app/
                               Admin/SelectionScheduleRequest
   Models/                     User, Application, ApplicationDocument, ApplicationStatusLog, Referral,
                               SelectionSchedule
+  Notifications/              ResetPasswordNotification (email lupa kata sandi)
   Policies/                   ApplicationPolicy (juga dipakai untuk berkas)
   Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
   Presenters/                 ApplicationPresenter (Application → props Inertia),
