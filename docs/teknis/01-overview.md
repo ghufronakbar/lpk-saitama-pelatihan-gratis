@@ -103,10 +103,13 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 | PATCH | `/dashboard/pendaftar/{ulid}/status` | Ubah status (dicatat di log) |
 | GET | `/dashboard/pendaftar/{ulid}/berkas/{type}` | Lihat atau unduh berkas (`?download=1`) |
 | PATCH | `/dashboard/pendaftar/{ulid}/referral` | Ubah referral pendaftar |
+| PATCH | `/dashboard/pendaftar/{ulid}/jadwal-seleksi` | Ganti jadwal seleksi pendaftar |
+| GET/POST | `/dashboard/seleksi` | Daftar dan tambah jadwal seleksi |
+| PUT/DELETE | `/dashboard/seleksi/{id}` | Ubah atau hapus jadwal seleksi (hapus hanya jika belum dipakai) |
 | GET/POST | `/dashboard/referral` | Daftar dan tambah referral |
 | PUT/DELETE | `/dashboard/referral/{id}` | Ubah atau hapus referral (hapus hanya jika belum dipakai) |
 
-Nama route dan rinciannya ada di [modul/05](modul/05-dashboard-admin.md#route) dan [modul/06](modul/06-referral.md).
+Nama route dan rinciannya ada di [modul/05](modul/05-dashboard-admin.md#route), [modul/06](modul/06-referral.md), dan [modul/07](modul/07-seleksi.md).
 
 ## Struktur kode
 
@@ -124,10 +127,13 @@ app/
       Admin/                  DashboardController, ApplicationController (index/show),
                               ApplicationStatusController, ApplicationDocumentController,
                               ApplicationExportController, ApplicationReferralController,
-                              ReferralController
+                              ApplicationSelectionController, ReferralController,
+                              SelectionScheduleController
     Middleware/               EnsureRole, CaptureReferralCode (?ref= ke session)
-    Requests/                 Admin/UpdateStatusRequest, Admin/ReferralRequest
-  Models/                     User, Application, ApplicationDocument, ApplicationStatusLog, Referral
+    Requests/                 Admin/UpdateStatusRequest, Admin/ReferralRequest,
+                              Admin/SelectionScheduleRequest
+  Models/                     User, Application, ApplicationDocument, ApplicationStatusLog, Referral,
+                              SelectionSchedule
   Policies/                   ApplicationPolicy (juga dipakai untuk berkas)
   Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
   Presenters/                 ApplicationPresenter (Application → props Inertia),
@@ -136,7 +142,8 @@ app/
                               ApplicationInput (rapikan input), ApplicationRules (validasi longgar/ketat),
                               ApplicationFilters (cari/filter/urut untuk tabel dan export),
                               Region (data wilayah + format nama), AddressFormatter,
-                              ReferralCode (format kode referral)
+                              ReferralCode (format kode referral),
+                              SelectableSchedule (jadwal seleksi yang boleh dipilih)
   Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan)
 database/
   migrations/                 (termasuk 4 migrasi wilayah Laravolt 2016_08_03_*)
@@ -152,20 +159,21 @@ resources/js/
     auth/login.tsx, register.tsx, ...
     form/index.tsx            (stepper + 4 langkah + ruang tunggu)
     admin/dashboard.tsx, admin/applications/index.tsx, admin/applications/show.tsx,
-    admin/referrals/index.tsx
+    admin/referrals/index.tsx, admin/selections/index.tsx
   components/form/            Stepper, StepPersonal, StepPhysical, StepDocuments, StepReview,
                               ApplicationSummary, WaitingRoom, YesNoField, EyeField, BirthDateField,
                               AutosaveIndicator, DocumentUploader, AddressFields, RegionCombobox
   components/admin/           StatusBadge, DailyChart, BarList, ApplicationFilters, Pagination,
                               DocumentGallery (lightbox), StatusPanel, StatusHistory,
-                              ReferralDialog, ReferralPanel
+                              ReferralDialog, ReferralPanel, SelectionDialog,
+                              SelectionPanel, ScheduleSelect
   hooks/use-autosave.ts
   lib/phone.ts, lib/nik.ts    (cermin aturan server, untuk UX)
   lib/application-form.ts     (daftar field per langkah, pertanyaan kondisi fisik)
   lib/documents.ts            (kompres foto, upload XHR dengan progress, hapus)
   lib/regions.ts              (ambil daftar wilayah + cache di memori)
   lib/chart.ts                (tick sumbu Y, persentase)
-tests/Feature/                Auth, Form, Admin (akses, ringkasan, daftar, detail, status, export, referral)
+tests/Feature/                Auth, Form, Admin (akses, ringkasan, daftar, detail, status, export, referral, seleksi)
 ```
 
 ## Alur utama

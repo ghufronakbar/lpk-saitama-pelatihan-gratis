@@ -9,6 +9,7 @@ use App\Enums\Gender;
 use App\Enums\UserRole;
 use App\Models\Application;
 use App\Models\Referral;
+use App\Models\SelectionSchedule;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Factories\ApplicationFactory;
@@ -41,7 +42,8 @@ class DemoSeeder extends Seeder
     private const STATUSES = [
         'draft' => 12,
         'submitted' => 14,
-        'in_review' => 9,
+        'in_review' => 5,
+        'selection' => 4,
         'accepted' => 8,
         'rejected' => 7,
     ];
@@ -60,11 +62,28 @@ class DemoSeeder extends Seeder
         'DEMOPAMERAN' => ['Pameran Pendidikan 2025', false],
     ];
 
+    /** Awalan keterangan jadwal demo, untuk mengenali jadwal yang boleh dihapus saat seeder diulang. */
+    private const SCHEDULE_MARK = 'Data demo.';
+
+    /**
+     * Jadwal seleksi demo: [tempat, selisih hari dari hari ini, waktu, keterangan]. Yang pertama sudah lewat.
+     *
+     * @var list<array{0: string, 1: int, 2: string|null, 3: string}>
+     */
+    private const SCHEDULES = [
+        ['Magelang', -10, '09:00', 'Kantor LPK Saitama. Bawa KTP asli dan alat tulis.'],
+        ['Magelang', 9, '09:00', 'Kantor LPK Saitama. Bawa KTP asli dan alat tulis.'],
+        ['Yogyakarta', 16, null, 'Waktu dan alamat lengkap menyusul lewat WhatsApp.'],
+    ];
+
     /** Urutan referral per pendaftar, diulang. */
     private const REFERRAL_PATTERN = ['DEMOIG', 'DEMOALUMNI', 'DEMOIG', 'DEMOSMKN1', 'DEMOSURYA', 'DEMOIG', 'DEMOSURYA', 'DEMOPAMERAN', 'DEMOALUMNI', 'DEMOIG'];
 
     /** @var array<string, int> kode → id */
     private array $referralIds = [];
+
+    /** @var list<SelectionSchedule> */
+    private array $schedules = [];
 
     private Generator $faker;
 
@@ -91,6 +110,7 @@ class DemoSeeder extends Seeder
 
         $this->deleteOldDemo();
         $this->createReferrals();
+        $this->createSchedules();
 
         $index = 0;
 
@@ -114,6 +134,35 @@ class DemoSeeder extends Seeder
 
             $user->delete();
         }
+
+        // Jadwal demo yang sudah dipakai pendaftar lain (bukan demo) dibiarkan.
+        SelectionSchedule::query()
+            ->where('description', 'like', self::SCHEDULE_MARK.'%')
+            ->whereDoesntHave('applications')
+            ->delete();
+    }
+
+    private function createSchedules(): void
+    {
+        $this->schedules = array_map(fn (array $schedule) => SelectionSchedule::create([
+            'place' => $schedule[0],
+            'date' => CarbonImmutable::today()->addDays($schedule[1])->toDateString(),
+            'time' => $schedule[2],
+            'description' => self::SCHEDULE_MARK.' '.$schedule[3],
+        ]), self::SCHEDULES);
+    }
+
+    /** Jadwal seleksi seorang pendaftar demo; null = tidak lewat tahap seleksi. */
+    private function scheduleFor(ApplicationStatus $status, CarbonImmutable $sentAt, int $index): ?SelectionSchedule
+    {
+        return match ($status) {
+            ApplicationStatus::Selection => $this->schedules[$index % 2 + 1],
+            // Sebagian yang sudah ada hasilnya ikut seleksi yang lewat (kirim jauh sebelum tanggalnya).
+            ApplicationStatus::Accepted, ApplicationStatus::Rejected => $sentAt->lessThan(CarbonImmutable::now()->subDays(20))
+                ? $this->schedules[0]
+                : null,
+            default => null,
+        };
     }
 
     private function createReferrals(): void
@@ -145,6 +194,7 @@ class DemoSeeder extends Seeder
         ]);
 
         $isDraft = $status === ApplicationStatus::Draft;
+        $schedule = $this->scheduleFor($status, $sentAt, $index);
         // Draft berhenti di langkah yang berbeda-beda: 1 (baru isi sebagian), 2, 3 (upload berkas), 4.
         $step = $isDraft ? [1, 1, 2, 2, 3, 3, 3, 4][$index % 8] : Application::LAST_STEP;
 
@@ -152,6 +202,7 @@ class DemoSeeder extends Seeder
         $application->forceFill([
             'user_id' => $user->id,
             'status' => $status,
+            'selection_schedule_id' => $schedule?->id,
             'current_step' => $step,
             'created_at' => $registeredAt,
             'updated_at' => $isDraft ? $registeredAt->addMinutes(20) : $sentAt,
@@ -200,7 +251,7 @@ class DemoSeeder extends Seeder
         }
 
         if (! $isDraft) {
-            $this->createLogs($application, $status, $sentAt, $user->id, $index);
+            $this->createLogs($application, $status, $schedule, $sentAt, $user->id, $index);
         }
     }
 
@@ -342,12 +393,16 @@ class DemoSeeder extends Seeder
         ]);
     }
 
-    private function createLogs(Application $application, ApplicationStatus $status, CarbonImmutable $sentAt, int $userId, int $index): void
+    private function createLogs(Application $application, ApplicationStatus $status, ?SelectionSchedule $schedule, CarbonImmutable $sentAt, int $userId, int $index): void
     {
         $steps = [[ApplicationStatus::Draft, ApplicationStatus::Submitted, $userId, null]];
 
-        if ($status === ApplicationStatus::InReview || ($index % 2 === 0 && $status !== ApplicationStatus::Submitted)) {
+        if ($status === ApplicationStatus::InReview || $schedule !== null || ($index % 2 === 0 && $status !== ApplicationStatus::Submitted)) {
             $steps[] = [ApplicationStatus::Submitted, ApplicationStatus::InReview, $this->adminId, 'Berkas lengkap, lanjut wawancara.'];
+        }
+
+        if ($schedule !== null) {
+            $steps[] = [ApplicationStatus::InReview, ApplicationStatus::Selection, $this->adminId, null];
         }
 
         if ($status === ApplicationStatus::Accepted || $status === ApplicationStatus::Rejected) {
@@ -368,7 +423,18 @@ class DemoSeeder extends Seeder
                 $at = min($at->addHours($this->faker->numberBetween(5, 72)), CarbonImmutable::now());
             }
 
-            $log = $application->statusLogs()->make(['from_status' => $from, 'to_status' => $to, 'changed_by' => $by, 'note' => $note]);
+            if ($from === ApplicationStatus::Selection && $schedule !== null) {
+                // Hasil seleksi dicatat sehari setelah tanggal seleksi.
+                $at = $schedule->date->addDay()->setTime(10, 0);
+            }
+
+            $log = $application->statusLogs()->make([
+                'from_status' => $from,
+                'to_status' => $to,
+                'selection_label' => $to === ApplicationStatus::Selection ? $schedule?->label() : null,
+                'changed_by' => $by,
+                'note' => $note,
+            ]);
             $log->created_at = $at;
             $log->save();
         }

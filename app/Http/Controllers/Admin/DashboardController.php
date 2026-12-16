@@ -49,7 +49,7 @@ class DashboardController extends Controller
             'education' => $this->composition('education', Education::cases()),
             'gender' => $this->composition('gender', Gender::cases()),
             'recent' => Application::query()
-                ->with('user.referral')
+                ->with(['user.referral', 'selectionSchedule'])
                 ->where('status', '!=', ApplicationStatus::Draft)
                 ->latest('submitted_at')
                 ->latest('id')

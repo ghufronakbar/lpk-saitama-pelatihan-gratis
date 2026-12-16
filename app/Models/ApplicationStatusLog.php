@@ -13,11 +13,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $application_id
  * @property ApplicationStatus|null $from_status
  * @property ApplicationStatus $to_status
+ * @property string|null $selection_label Teks jadwal seleksi saat status/jadwal diubah.
  * @property int|null $changed_by
  * @property string|null $note
  * @property CarbonImmutable|null $created_at
  */
-#[Fillable(['from_status', 'to_status', 'changed_by', 'note'])]
+#[Fillable(['from_status', 'to_status', 'selection_label', 'changed_by', 'note'])]
 class ApplicationStatusLog extends Model
 {
     public const UPDATED_AT = null;

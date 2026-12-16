@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    CalendarClock,
     ChevronDown,
     CircleCheck,
     Hourglass,
@@ -12,7 +13,7 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { formatDateTime } from '@/lib/date';
+import { formatDate, formatDateTime } from '@/lib/date';
 import { whatsAppUrl } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 import type {
@@ -20,6 +21,7 @@ import type {
     ApplicationStatus,
     DocumentSlot,
     FormOptions,
+    SelectionSchedule,
 } from '@/types';
 import ApplicationSummary from './application-summary';
 
@@ -27,6 +29,8 @@ type Props = {
     application: ApplicationProps;
     documents: DocumentSlot[];
     options: FormOptions;
+    /** Terisi hanya selama status Seleksi (K-46). */
+    selection: SelectionSchedule | null;
 };
 
 const CONTENT: Record<
@@ -44,6 +48,12 @@ const CONTENT: Record<
         title: 'Pendaftaran kamu sedang diproses',
         body: 'Tim kami sedang menilai pendaftaranmu. Kami akan menghubungimu lewat WhatsApp. Pastikan nomormu tetap aktif.',
         tone: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-300',
+    },
+    selection: {
+        icon: CalendarClock,
+        title: 'Kamu masuk ke tahap seleksi',
+        body: 'Datanglah sesuai tempat dan jadwal di bawah ini. Jika berhalangan hadir, segera hubungi admin lewat WhatsApp.',
+        tone: 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-300',
     },
     accepted: {
         icon: CircleCheck,
@@ -64,6 +74,7 @@ export default function WaitingRoom({
     application,
     documents,
     options,
+    selection,
 }: Props) {
     const { auth, lpk } = usePage().props;
     const status =
@@ -91,6 +102,8 @@ export default function WaitingRoom({
                         {content.body}
                     </p>
                 </div>
+
+                {selection && <SelectionInfo selection={selection} />}
 
                 <dl className="grid w-full gap-3 rounded-lg bg-muted/60 p-4 text-sm sm:grid-cols-3">
                     <div className="grid gap-0.5">
@@ -145,5 +158,45 @@ export default function WaitingRoom({
                 </CollapsibleContent>
             </Collapsible>
         </div>
+    );
+}
+
+/** Tempat, tanggal, waktu, dan keterangan seleksi yang diatur admin. */
+function SelectionInfo({ selection }: { selection: SelectionSchedule }) {
+    return (
+        <dl className="grid w-full gap-4 rounded-lg border border-violet-200 bg-violet-50 p-4 text-left text-sm sm:grid-cols-2 dark:border-violet-900 dark:bg-violet-950/40">
+            <div className="grid content-start gap-0.5 sm:col-span-2">
+                <dt className="text-xs text-muted-foreground">
+                    Tempat seleksi
+                </dt>
+                <dd className="text-base font-semibold break-words">
+                    {selection.place}
+                </dd>
+            </div>
+            <div className="grid content-start gap-0.5">
+                <dt className="text-xs text-muted-foreground">Tanggal</dt>
+                <dd className="text-base font-semibold">
+                    {formatDate(selection.date)}
+                </dd>
+            </div>
+            {selection.time && (
+                <div className="grid content-start gap-0.5">
+                    <dt className="text-xs text-muted-foreground">Waktu</dt>
+                    <dd className="text-base font-semibold">
+                        Pukul {selection.time.replace(':', '.')}
+                    </dd>
+                </div>
+            )}
+            {selection.description && (
+                <div className="grid content-start gap-0.5 sm:col-span-2">
+                    <dt className="text-xs text-muted-foreground">
+                        Keterangan
+                    </dt>
+                    <dd className="break-words whitespace-pre-line">
+                        {selection.description}
+                    </dd>
+                </div>
+            )}
+        </dl>
     );
 }

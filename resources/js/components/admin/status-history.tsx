@@ -30,10 +30,15 @@ export default function StatusHistory({ logs }: { logs: StatusLog[] }) {
                                 />
                                 {log.from_label && (
                                     <span className="text-xs text-muted-foreground">
-                                        dari {log.from_label}
+                                        {log.from_label === log.to_label
+                                            ? 'jadwal diganti'
+                                            : `dari ${log.from_label}`}
                                     </span>
                                 )}
                             </div>
+                            {log.selection && (
+                                <p className="font-medium">{log.selection}</p>
+                            )}
                             <p className="text-xs text-muted-foreground">
                                 {formatDateTime(log.at)} ·{' '}
                                 {log.by_participant

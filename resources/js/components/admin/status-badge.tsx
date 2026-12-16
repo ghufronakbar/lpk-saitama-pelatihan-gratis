@@ -1,4 +1,5 @@
 import {
+    CalendarClock,
     CircleCheck,
     CircleDashed,
     CircleX,
@@ -25,6 +26,10 @@ export const STATUS_META: Record<
     in_review: {
         icon: SearchCheck,
         tone: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-300',
+    },
+    selection: {
+        icon: CalendarClock,
+        tone: 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-300',
     },
     accepted: {
         icon: CircleCheck,

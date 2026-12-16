@@ -7,6 +7,7 @@ use App\Enums\Education;
 use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\SelectionSchedule;
 use App\Presenters\AdminApplicationPresenter;
 use App\Support\ApplicationFilters;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class ApplicationController extends Controller
     {
         $filters = ApplicationFilters::fromRequest($request);
 
-        $applications = $filters->apply(Application::query()->with('user.referral'))
+        $applications = $filters->apply(Application::query()->with(['user.referral', 'selectionSchedule']))
             ->paginate(ApplicationFilters::PER_PAGE)
             ->withQueryString()
             ->through(AdminApplicationPresenter::row(...));
@@ -49,6 +50,13 @@ class ApplicationController extends Controller
                         'value' => (string) $referral['id'],
                         'label' => "{$referral['name']} ({$referral['code']})".($referral['is_active'] ? '' : ' · nonaktif'),
                     ], AdminApplicationPresenter::referralChoices()),
+                ],
+                'selection' => [
+                    ['value' => '', 'label' => 'Semua jadwal'],
+                    ...array_map(fn (SelectionSchedule $schedule) => [
+                        'value' => (string) $schedule->id,
+                        'label' => $schedule->label().($schedule->isPast() ? ' · sudah lewat' : ''),
+                    ], SelectionSchedule::ordered(SelectionSchedule::query())),
                 ],
             ],
         ]);

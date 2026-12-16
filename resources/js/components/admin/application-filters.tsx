@@ -23,6 +23,7 @@ export const DEFAULT_FILTERS: ApplicationFilterValues = {
     sampai: '',
     urut: 'terbaru',
     referral: '',
+    seleksi: '',
 };
 
 const SORTS = [
@@ -210,6 +211,22 @@ export default function ApplicationFilters({
                         className={cn(selectClass, 'sm:max-w-56')}
                     >
                         {options.referral.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Labeled>
+
+                <Labeled label="Jadwal seleksi">
+                    <NativeSelect
+                        value={values.seleksi}
+                        onChange={(event) =>
+                            onChange({ seleksi: event.target.value })
+                        }
+                        className={cn(selectClass, 'sm:max-w-56')}
+                    >
+                        {options.selection.map((option) => (
                             <option key={option.value} value={option.value}>
                                 {option.label}
                             </option>

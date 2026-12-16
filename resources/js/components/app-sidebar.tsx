@@ -1,5 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardList, Handshake, LayoutGrid, UsersRound } from 'lucide-react';
+import {
+    CalendarClock,
+    ClipboardList,
+    Handshake,
+    LayoutGrid,
+    UsersRound,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -15,6 +21,7 @@ import {
 import { dashboard, form } from '@/routes';
 import { index as applicationsIndex } from '@/routes/dashboard/applications';
 import { index as referralsIndex } from '@/routes/dashboard/referrals';
+import { index as selectionsIndex } from '@/routes/dashboard/selections';
 import type { NavItem } from '@/types';
 
 const adminNavItems: NavItem[] = [
@@ -28,6 +35,11 @@ const adminNavItems: NavItem[] = [
         href: applicationsIndex(),
         icon: UsersRound,
         matchChildren: true,
+    },
+    {
+        title: 'Seleksi',
+        href: selectionsIndex(),
+        icon: CalendarClock,
     },
     {
         title: 'Referral',

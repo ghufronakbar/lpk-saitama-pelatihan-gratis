@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Mail, MessageCircle, TriangleAlert } from 'lucide-react';
 import DocumentGallery from '@/components/admin/document-gallery';
 import ReferralPanel from '@/components/admin/referral-panel';
+import SelectionPanel from '@/components/admin/selection-panel';
 import StatusBadge from '@/components/admin/status-badge';
 import StatusHistory from '@/components/admin/status-history';
 import StatusPanel from '@/components/admin/status-panel';
@@ -24,6 +25,8 @@ export default function ApplicationShow({
     transitions,
     logs,
     referrals,
+    selection,
+    schedules,
 }: AdminApplicationDetail) {
     return (
         <>
@@ -145,7 +148,17 @@ export default function ApplicationShow({
                             application={application}
                             transitions={transitions}
                             whatsappUrl={applicant.whatsapp_url}
+                            schedules={schedules}
+                            currentSchedule={selection}
                         />
+                        {selection && (
+                            <SelectionPanel
+                                applicationId={application.id}
+                                current={selection}
+                                schedules={schedules}
+                                canChange={application.status === 'selection'}
+                            />
+                        )}
                         <ReferralPanel
                             applicationId={application.id}
                             current={options.referral}

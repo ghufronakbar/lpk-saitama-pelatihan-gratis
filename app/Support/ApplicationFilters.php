@@ -43,6 +43,8 @@ final class ApplicationFilters
         public readonly string $sort = 'terbaru',
         /** '' = semua, atau ID referral. */
         public readonly string $referral = '',
+        /** '' = semua, atau ID jadwal seleksi. */
+        public readonly string $selection = '',
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -64,7 +66,6 @@ final class ApplicationFilters
         }
 
         $sort = self::string($request, 'urut');
-        $referral = self::string($request, 'referral');
 
         return new self(
             search: Str::limit(Str::squish(self::string($request, 'q')), 100, ''),
@@ -74,7 +75,8 @@ final class ApplicationFilters
             from: $from,
             until: $until,
             sort: in_array($sort, self::SORTS, true) ? $sort : 'terbaru',
-            referral: preg_match('/^[1-9]\d{0,9}$/', $referral) === 1 ? $referral : '',
+            referral: self::id($request, 'referral'),
+            selection: self::id($request, 'seleksi'),
         );
     }
 
@@ -106,6 +108,10 @@ final class ApplicationFilters
 
         if ($this->referral !== '') {
             $query->where('users.referral_id', (int) $this->referral);
+        }
+
+        if ($this->selection !== '') {
+            $query->where('applications.selection_schedule_id', (int) $this->selection);
         }
 
         if ($this->from !== null) {
@@ -147,6 +153,7 @@ final class ApplicationFilters
             'sampai' => $this->until?->toDateString() ?? '',
             'urut' => $this->sort,
             'referral' => $this->referral,
+            'seleksi' => $this->selection,
         ];
     }
 
@@ -159,7 +166,8 @@ final class ApplicationFilters
             || $this->gender !== null
             || $this->from !== null
             || $this->until !== null
-            || $this->referral !== '';
+            || $this->referral !== ''
+            || $this->selection !== '';
     }
 
     /**
@@ -199,6 +207,14 @@ final class ApplicationFilters
         $value = $request->query($key);
 
         return is_string($value) ? trim($value) : '';
+    }
+
+    /** ID dari query string, atau '' jika bukan angka. */
+    private static function id(Request $request, string $key): string
+    {
+        $value = self::string($request, $key);
+
+        return preg_match('/^[1-9]\d{0,9}$/', $value) === 1 ? $value : '';
     }
 
     private static function date(string $value): ?CarbonImmutable

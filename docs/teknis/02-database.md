@@ -11,6 +11,7 @@ erDiagram
     applications ||--o{ application_status_logs : "riwayat status"
     users ||--o{ application_status_logs : "diubah oleh (admin)"
     indonesia_villages ||--o{ applications : "desa KTP / domisili (kode)"
+    selection_schedules |o--o{ applications : "jadwal seleksi (opsional)"
     referrals |o--o{ users : "referral akun (wajib untuk peserta)"
 
     users {
@@ -32,11 +33,20 @@ erDiagram
         boolean is_active "default true"
         timestamps
     }
+    selection_schedules {
+        bigint id PK
+        string place "maks. 100"
+        date date
+        time time "nullable"
+        string description "nullable, maks. 500, terlihat peserta"
+        timestamps
+    }
     applications {
         bigint id PK
         char ulid UK "ID publik di URL/folder"
         bigint user_id FK,UK
-        enum status "draft|submitted|in_review|accepted|rejected"
+        enum status "draft|submitted|in_review|selection|accepted|rejected"
+        bigint selection_schedule_id FK "nullable"
         tinyint current_step "1..4"
         string nik "16 digit, nullable, index"
         string submitted_nik UK "generated: nik jika status bukan draft"
@@ -94,6 +104,7 @@ erDiagram
         bigint application_id FK
         enum from_status "nullable"
         enum to_status
+        string selection_label "nullable, teks jadwal saat itu"
         bigint changed_by FK "nullable = sistem"
         string note "nullable, internal"
         timestamp created_at
@@ -114,6 +125,11 @@ erDiagram
 - `is_active = false`: kode ditolak saat register, akun yang sudah tercatat tetap terhubung.
 - Referral yang masih dipakai akun tidak bisa dihapus (dicek di controller, dan dijaga foreign key `restrict`).
 
+### `selection_schedules`
+- Dikelola admin di `/dashboard/seleksi` ([modul 7](modul/07-seleksi.md)). Migrasi: `2026_12_16_140000_create_selection_schedules_table` (sekaligus menambah `applications.selection_schedule_id` dan `application_status_logs.selection_label`, keduanya nullable).
+- Jadwal kembar (tempat, tanggal, dan waktu sama) dicegah di validasi, bukan dengan index unique, karena `time` boleh kosong.
+- Jadwal yang masih dipakai pendaftar tidak bisa dihapus (dicek di controller, dan dijaga foreign key `restrict`).
+
 ### `applications`
 - Satu baris per peserta. Dibuat saat peserta **pertama kali membuka `/form`** (`User::ensureApplication()`, `firstOrCreate`) dengan `status = draft` dan `current_step = 1`. Admin tidak pernah punya baris ini.
 - Nama, email, dan nomor **tidak diduplikasi** ke tabel ini. Nilainya dibaca dari `users`, karena peserta tidak bisa mengubahnya (K-17).
@@ -126,6 +142,7 @@ erDiagram
 - RT/RW disimpan 3 digit (`001`). `bpjs_number` disimpan tanpa spasi/titik.
 - Saat "Lanjut" di langkah Fisik, keterangan (`*_note`) untuk jawaban "Tidak" dikosongkan. Saat "Lanjut" di langkah 1 dengan `domicile_same_as_ktp = true`, kolom domisili dikosongkan. Saat dikirim, ketujuh kolom alamat KTP disalin ke kolom domisili, supaya export Excel dan tampilan admin tidak perlu logika tambahan.
 - Kolom `*_note` wajib diisi jika boolean pasangannya `true`, untuk luka/tato/tindik dan skoliosis/kaki X-O (sesuai Overview). Untuk boolean lain, keterangan bersifat opsional.
+- `selection_schedule_id` diisi saat status menjadi `selection`, dan tetap disimpan setelah ada hasil. Dikosongkan hanya saat `selection → in_review` (K-45). Tidak termasuk `$fillable`.
 - `status_changed_at` mempercepat sort/filter di dashboard tanpa join ke log.
 
 Index tambahan: `(status, submitted_at)`, `education`, `gender`, `nik`.
@@ -139,12 +156,13 @@ Index tambahan: `(status, submitted_at)`, `education`, `gender`, `nik`.
 ### `application_status_logs`
 - Ditulis setiap status berubah, termasuk `draft → submitted` oleh peserta (`changed_by` = id peserta).
 - Dipakai sebagai jejak audit: siapa mengubah, dari status apa ke status apa, dan kapan.
+- Penggantian jadwal seleksi tanpa perubahan status ditulis sebagai `selection → selection`. `selection_label` berisi teks jadwal saat itu, supaya riwayat tidak berubah jika jadwalnya diubah.
 
 ## Enum
 
 | Enum | Nilai (disimpan) → Label |
 |---|---|
-| `ApplicationStatus` | `draft` → Belum Dikirim, `submitted` → Menunggu Verifikasi, `in_review` → Sedang Diproses, `accepted` → Diterima, `rejected` → Tidak Lolos |
+| `ApplicationStatus` | `draft` → Belum Dikirim, `submitted` → Menunggu Verifikasi, `in_review` → Sedang Diproses, `selection` → Seleksi, `accepted` → Diterima, `rejected` → Tidak Lolos |
 | `Education` | `sma` → SMA/MA, `smk` → SMK, `d1`, `d2`, `d3`, `d4`, `s1`, `s2` (K-30; `sd` dan `smp` dihapus di Revisi 1, dan nilai lama dikosongkan oleh migrasi) |
 | `Gender` | `L` → Laki-laki, `P` → Perempuan |
 | `DocumentType` | `ktp` → KTP, `kk` → Kartu Keluarga, `akta` → Akta Kelahiran, `bpjs` → Kartu BPJS Kesehatan, `ijazah` → Ijazah Pendidikan Terakhir |
@@ -158,10 +176,15 @@ stateDiagram-v2
     [*] --> draft: /form pertama kali dibuka
     draft --> submitted: peserta klik Kirim
     submitted --> in_review: admin
+    submitted --> selection: admin (pilih jadwal)
     submitted --> accepted: admin
     submitted --> rejected: admin
+    in_review --> selection: admin (pilih jadwal)
     in_review --> accepted: admin
     in_review --> rejected: admin
+    selection --> accepted: admin
+    selection --> rejected: admin
+    selection --> in_review: admin (batal seleksi)
     accepted --> in_review: admin (koreksi)
     rejected --> in_review: admin (koreksi)
 ```
@@ -184,5 +207,5 @@ Tabel `indonesia_provinces`, `indonesia_cities`, `indonesia_districts`, dan `ind
 - `DatabaseSeeder` mengisi data wilayah Laravolt (`Laravolt\Indonesia\Seeds\DatabaseSeeder`, upsert, aman diulang), lalu `AdminSeeder`.
 - `AdminSeeder` membuat 1 admin dari `.env`: `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD`. Seeder menolak jalan di production jika `ADMIN_PASSWORD` kosong atau kurang dari 12 karakter.
 - `DemoSeeder` membuat 50 peserta palsu (`@demo.test`) dengan berbagai status, berkas contoh, dan riwayat status, untuk mencoba dashboard dan export. Alamatnya dipilih acak dari data wilayah (±70% Jawa Tengah), jadi **data wilayah harus sudah di-seed**. Jika belum, seeder berhenti dengan pesan yang menyebut `php artisan laravolt:indonesia:seed`. Dijalankan terpisah (`php artisan db:seed --class=DemoSeeder`), bisa diulang, dan menolak berjalan di production.
-- `DemoSeeder` juga membuat 5 referral demo (kode `DEMO…`, satu nonaktif) dan memasangnya ke semua 50 pendaftar demo. Referral demo dipakai ulang saat seeder diulang (tidak dobel). Production tidak punya referral bawaan: admin membuatnya sendiri, dan minimal satu harus aktif supaya peserta bisa mendaftar.
+- `DemoSeeder` juga membuat 5 referral demo (kode `DEMO…`, satu nonaktif) dan memasangnya ke semua 50 pendaftar demo. Referral demo dipakai ulang saat seeder diulang (tidak dobel). Ada juga 3 jadwal seleksi demo (satu sudah lewat), dikenali dari keterangan yang diawali "Data demo.". Production tidak punya referral bawaan: admin membuatnya sendiri, dan minimal satu harus aktif supaya peserta bisa mendaftar.
 - `RegionSampleSeeder` hanya untuk tes: 2 provinsi (Jawa Tengah, DIY), 2 kab/kota, 2 kecamatan, dan 3 desa. Dijalankan sebelum setiap tes Feature (`tests/Pest.php`), sehingga tes tidak perlu memuat 84 ribu baris. Rincian di [modul/05](modul/05-dashboard-admin.md#data-demo-demoseeder).

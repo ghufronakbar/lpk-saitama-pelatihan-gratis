@@ -8,6 +8,7 @@ dataset('admin pages', [
     '/dashboard/pendaftar',
     '/dashboard/pendaftar/export',
     '/dashboard/referral',
+    '/dashboard/seleksi',
 ]);
 
 test('tamu diarahkan ke login', function (string $url) {
@@ -33,7 +34,7 @@ test('peserta tidak bisa membuka detail, berkas, atau mengubah status pendaftar 
 
 test('admin bisa membuka semua halaman admin', function (string $url) {
     $this->actingAs(User::factory()->admin()->create())->get($url)->assertOk();
-})->with(['/dashboard', '/dashboard/pendaftar', '/dashboard/referral']);
+})->with(['/dashboard', '/dashboard/pendaftar', '/dashboard/referral', '/dashboard/seleksi']);
 
 test('detail memakai ULID, bukan ID berurutan', function () {
     $application = Application::factory()->submitted()->create();

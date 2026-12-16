@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\ApplicationStatus;
 use App\Enums\Education;
 use App\Exports\ApplicationsExport;
 use App\Models\Application;
 use App\Models\Referral;
+use App\Models\SelectionSchedule;
 use App\Models\User;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -14,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Font;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-/** Alamat sel berdasarkan judul kolom, mis. cell('NIK', 2) = 'K2'. */
+/** Alamat sel berdasarkan judul kolom, mis. cell('NIK', 2) = 'N2'. */
 function cell(string $heading, int $row): string
 {
     return ApplicationsExport::column($heading).$row;
@@ -54,12 +56,13 @@ test('export berisi header lengkap, data, dan header yang dibekukan + autofilter
         ->and($sheet->getCell('A1')->getValue())->toBe('No')
         ->and($sheet->getCell('I1')->getValue())->toBe('Kode Referral')
         ->and($sheet->getCell('J1')->getValue())->toBe('Nama Referral')
-        ->and($sheet->getCell('K1')->getValue())->toBe('NIK')
+        ->and($sheet->getCell('K1')->getValue())->toBe('Tempat Seleksi')
+        ->and($sheet->getCell('N1')->getValue())->toBe('NIK')
         ->and($sheet->getCell(cell('Berkas KTP', 1))->getValue())->toBe('Berkas KTP')
         ->and($sheet->getCell($lastColumn.'1')->getValue())->toBe('Berkas Ijazah Pendidikan Terakhir')
-        // 45 kolom data + 5 kolom berkas.
-        ->and($lastColumn)->toBe('AX')
-        ->and($sheet->getCell('AY1')->getValue())->toBeNull()
+        // 48 kolom data + 5 kolom berkas.
+        ->and($lastColumn)->toBe('BA')
+        ->and($sheet->getCell('BB1')->getValue())->toBeNull()
         ->and($sheet->getHighestDataRow())->toBe(2)
         ->and($sheet->getFreezePane())->toBe('A2')
         ->and($sheet->getAutoFilter()->getRange())->toBe("A1:{$lastColumn}2")
@@ -174,4 +177,20 @@ test('export mencatat kode dan nama referral, dan ikut filter referral', functio
 
     expect($filtered->getHighestDataRow())->toBe(2)
         ->and($filtered->getCell('F2')->getValue())->toBe('Dari Siti');
+});
+
+test('export mencatat tempat, tanggal, dan waktu seleksi, dan ikut filter jadwal', function () {
+    $schedule = SelectionSchedule::factory()->create(['place' => 'Magelang', 'date' => '2026-12-25', 'time' => '09:00']);
+    Application::factory()->submitted()->create(['status' => ApplicationStatus::Selection, 'selection_schedule_id' => $schedule->id]);
+    Application::factory()->submitted()->create();
+
+    $sheet = exportSheet("seleksi={$schedule->id}");
+
+    expect($sheet->getHighestDataRow())->toBe(2)
+        ->and($sheet->getCell('C2')->getValue())->toBe('Seleksi')
+        ->and($sheet->getCell(cell('Tempat Seleksi', 2))->getValue())->toBe('Magelang')
+        ->and($sheet->getCell(cell('Tanggal Seleksi', 2))->getFormattedValue())->toBe('25/12/2026')
+        ->and($sheet->getCell(cell('Waktu Seleksi', 2))->getValue())->toBe('09.00');
+
+    expect(exportSheet()->getHighestDataRow())->toBe(3);
 });

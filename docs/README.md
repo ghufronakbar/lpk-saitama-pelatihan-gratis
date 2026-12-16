@@ -22,6 +22,7 @@ Sumber kebutuhan awal: [`../Overview.md`](../Overview.md).
 | | [teknis/modul/04-berkas.md](teknis/modul/04-berkas.md): upload dan penyajian berkas | Developer |
 | | [teknis/modul/05-dashboard-admin.md](teknis/modul/05-dashboard-admin.md): `/dashboard/**`, status, export Excel | Developer |
 | | [teknis/modul/06-referral.md](teknis/modul/06-referral.md): kode referral saat register, menu Referral admin | Developer |
+| | [teknis/modul/07-seleksi.md](teknis/modul/07-seleksi.md): menu Seleksi (tempat dan jadwal), status Seleksi | Developer |
 | Riset | [riset/01-cpanel-laravel-inertia.md](riset/01-cpanel-laravel-inertia.md) | Developer |
 | | [riset/02-export-excel.md](riset/02-export-excel.md) | Developer |
 | | [riset/03-keamanan-berkas-dan-pdp.md](riset/03-keamanan-berkas-dan-pdp.md) | Developer / manajemen |
@@ -31,4 +32,4 @@ Sumber kebutuhan awal: [`../Overview.md`](../Overview.md).
 
 ## Ringkasan satu paragraf
 
-Calon peserta membuat akun (nama, email, nomor WhatsApp, password, dan kode referral), lalu mengisi formulir 4 langkah: Data Pribadi, Fisik, Berkas, Periksa & Kirim. Isian **tersimpan otomatis di server**, sehingga aman saat halaman di-refresh dan bisa dilanjutkan di perangkat lain. Setelah dikirim, data **dikunci** dan peserta melihat halaman ruang tunggu berisi status pendaftaran. Admin memantau pendaftar di `/dashboard`, membuka detail dan berkas, mengubah status, mengelola kode referral, dan mengunduh data ke Excel. Aplikasi dibangun dengan Laravel 13 + Inertia + React dan di-hosting di cPanel (PHP 8.4, MySQL). Berkas disimpan di disk cPanel pada folder privat.
+Calon peserta membuat akun (nama, email, nomor WhatsApp, password, dan kode referral), lalu mengisi formulir 4 langkah: Data Pribadi, Fisik, Berkas, Periksa & Kirim. Isian **tersimpan otomatis di server**, sehingga aman saat halaman di-refresh dan bisa dilanjutkan di perangkat lain. Setelah dikirim, data **dikunci** dan peserta melihat halaman ruang tunggu berisi status pendaftaran. Admin memantau pendaftar di `/dashboard`, membuka detail dan berkas, mengubah status, mengatur jadwal seleksi, mengelola kode referral, dan mengunduh data ke Excel. Aplikasi dibangun dengan Laravel 13 + Inertia + React dan di-hosting di cPanel (PHP 8.4, MySQL). Berkas disimpan di disk cPanel pada folder privat.

@@ -41,12 +41,14 @@ import type {
     DocumentSlot,
     FormErrors,
     FormOptions,
+    SelectionSchedule,
 } from '@/types';
 
 type Props = {
     application: ApplicationProps;
     documents: DocumentSlot[];
     options: FormOptions;
+    selection: SelectionSchedule | null;
 };
 
 export default function FormIndex(props: Props) {

@@ -189,6 +189,7 @@ function Row({ row }: { row: ApplicationRow }) {
                     label={row.status_label}
                     className="mt-1 sm:hidden"
                 />
+                <SelectionLabel row={row} className="sm:hidden" />
             </td>
             <td className="px-3 py-3 whitespace-nowrap">
                 {row.phone && row.whatsapp_url ? (
@@ -217,6 +218,7 @@ function Row({ row }: { row: ApplicationRow }) {
             </td>
             <td className="hidden px-3 py-3 sm:table-cell">
                 <StatusBadge status={row.status} label={row.status_label} />
+                <SelectionLabel row={row} />
             </td>
             <td className="hidden px-3 py-3 font-mono text-xs tracking-wider xl:table-cell">
                 {row.referral_code ?? <Empty />}
@@ -251,6 +253,26 @@ function Th({
             {children}
         </th>
     );
+}
+
+/** Jadwal seleksi di bawah status, jika sudah dipilih admin. */
+function SelectionLabel({
+    row,
+    className,
+}: {
+    row: ApplicationRow;
+    className?: string;
+}) {
+    return row.selection ? (
+        <span
+            className={cn(
+                'mt-1 block max-w-52 text-xs text-pretty text-muted-foreground lg:min-w-44',
+                className,
+            )}
+        >
+            {row.selection}
+        </span>
+    ) : null;
 }
 
 function Empty() {

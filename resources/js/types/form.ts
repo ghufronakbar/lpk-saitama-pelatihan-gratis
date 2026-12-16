@@ -2,6 +2,7 @@ export type ApplicationStatus =
     | 'draft'
     | 'submitted'
     | 'in_review'
+    | 'selection'
     | 'accepted'
     | 'rejected';
 
@@ -90,6 +91,21 @@ export type ReferralSummary = {
     name: string;
     code: string;
     is_active: boolean;
+};
+
+/** Tempat + jadwal seleksi, sesuai SelectionSchedule::summary (PHP). */
+export type SelectionSchedule = {
+    id: number;
+    /** "Magelang, 25 Desember 2026" (+ ", pukul 09.00" jika ada waktunya). */
+    label: string;
+    place: string;
+    /** "2026-12-25" */
+    date: string;
+    /** "09:00" */
+    time: string | null;
+    /** Keterangan, terlihat oleh peserta. */
+    description: string | null;
+    is_past: boolean;
 };
 
 export type FormOptions = {

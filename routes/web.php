@@ -4,9 +4,11 @@ use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\ApplicationDocumentController;
 use App\Http\Controllers\Admin\ApplicationExportController;
 use App\Http\Controllers\Admin\ApplicationReferralController;
+use App\Http\Controllers\Admin\ApplicationSelectionController;
 use App\Http\Controllers\Admin\ApplicationStatusController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReferralController;
+use App\Http\Controllers\Admin\SelectionScheduleController;
 use App\Http\Controllers\Participant\DocumentController;
 use App\Http\Controllers\Participant\DraftController;
 use App\Http\Controllers\Participant\FormController;
@@ -47,6 +49,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard')->group(function (
         Route::get('export', ApplicationExportController::class)->middleware('throttle:10,1')->name('export');
         Route::get('{application}', [ApplicationController::class, 'show'])->name('show');
         Route::patch('{application}/status', ApplicationStatusController::class)->name('status');
+        Route::patch('{application}/jadwal-seleksi', ApplicationSelectionController::class)->name('selection');
         Route::patch('{application}/referral', ApplicationReferralController::class)->name('referral');
         Route::get('{application}/berkas/{type}', ApplicationDocumentController::class)->name('documents.show');
     });
@@ -57,6 +60,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard')->group(function (
         Route::post('/', [ReferralController::class, 'store'])->name('store');
         Route::put('{referral}', [ReferralController::class, 'update'])->name('update');
         Route::delete('{referral}', [ReferralController::class, 'destroy'])->name('destroy');
+    });
+
+    // Tempat & jadwal seleksi (docs/teknis/modul/07-seleksi.md).
+    Route::name('dashboard.selections.')->prefix('seleksi')->group(function () {
+        Route::get('/', [SelectionScheduleController::class, 'index'])->name('index');
+        Route::post('/', [SelectionScheduleController::class, 'store'])->name('store');
+        Route::put('{schedule}', [SelectionScheduleController::class, 'update'])->name('update');
+        Route::delete('{schedule}', [SelectionScheduleController::class, 'destroy'])->name('destroy');
     });
 });
 

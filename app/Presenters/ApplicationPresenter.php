@@ -2,6 +2,7 @@
 
 namespace App\Presenters;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\DocumentType;
 use App\Enums\Education;
 use App\Enums\Gender;
@@ -22,7 +23,7 @@ final class ApplicationPresenter
      */
     public static function page(Application $application): array
     {
-        $application->loadMissing(['user.referral', 'documents', ...Application::REGION_RELATIONS]);
+        $application->loadMissing(['user.referral', 'selectionSchedule', 'documents', ...Application::REGION_RELATIONS]);
 
         return [
             'application' => [
@@ -36,6 +37,10 @@ final class ApplicationPresenter
             ],
             'documents' => self::documents($application),
             'options' => self::options($application),
+            // Tempat & jadwal hanya ditampilkan selama peserta di tahap Seleksi (K-46).
+            'selection' => $application->status === ApplicationStatus::Selection
+                ? $application->selectionSchedule?->summary()
+                : null,
         ];
     }
 

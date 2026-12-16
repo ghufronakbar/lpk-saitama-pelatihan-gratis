@@ -10,6 +10,7 @@ enum ApplicationStatus: string
     case Draft = 'draft';
     case Submitted = 'submitted';
     case InReview = 'in_review';
+    case Selection = 'selection';
     case Accepted = 'accepted';
     case Rejected = 'rejected';
 
@@ -19,6 +20,7 @@ enum ApplicationStatus: string
             self::Draft => 'Belum Dikirim',
             self::Submitted => 'Menunggu Verifikasi',
             self::InReview => 'Sedang Diproses',
+            self::Selection => 'Seleksi',
             self::Accepted => 'Diterima',
             self::Rejected => 'Tidak Lolos',
         };
@@ -37,8 +39,10 @@ enum ApplicationStatus: string
     {
         return match ($this) {
             self::Draft => [self::Submitted],
-            self::Submitted => [self::InReview, self::Accepted, self::Rejected],
-            self::InReview => [self::Accepted, self::Rejected],
+            // Seleksi tidak wajib: admin tetap bisa langsung menerima atau menolak (K-45).
+            self::Submitted => [self::InReview, self::Selection, self::Accepted, self::Rejected],
+            self::InReview => [self::Selection, self::Accepted, self::Rejected],
+            self::Selection => [self::Accepted, self::Rejected, self::InReview],
             // Koreksi oleh admin. Kembali ke draft belum didukung (Q-07).
             self::Accepted, self::Rejected => [self::InReview],
         };

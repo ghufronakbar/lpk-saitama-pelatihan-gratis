@@ -32,6 +32,7 @@ const STATUS_TILES: { status: ApplicationStatus; label: string }[] = [
     { status: 'draft', label: 'Belum dikirim' },
     { status: 'submitted', label: 'Menunggu verifikasi' },
     { status: 'in_review', label: 'Sedang diproses' },
+    { status: 'selection', label: 'Seleksi' },
     { status: 'accepted', label: 'Diterima' },
     { status: 'rejected', label: 'Tidak lolos' },
 ];
@@ -73,7 +74,7 @@ export default function AdminDashboard({
 
                 <section
                     aria-label="Jumlah per status"
-                    className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
+                    className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-7"
                 >
                     <Tile
                         label="Akun peserta"

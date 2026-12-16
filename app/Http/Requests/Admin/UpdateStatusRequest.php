@@ -4,6 +4,8 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
+use App\Models\SelectionSchedule;
+use App\Support\SelectableSchedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -31,6 +33,14 @@ class UpdateStatusRequest extends FormRequest
         return [
             'status' => ['required', Rule::enum(ApplicationStatus::class)],
             'note' => ['nullable', 'string', 'max:255'],
+            // Hanya dipakai jika status tujuannya Seleksi (K-45); selain itu diabaikan.
+            'selection_schedule_id' => [
+                'exclude_unless:status,'.ApplicationStatus::Selection->value,
+                'bail',
+                'required',
+                'integer',
+                new SelectableSchedule($this->application()),
+            ],
         ];
     }
 
@@ -59,12 +69,22 @@ class UpdateStatusRequest extends FormRequest
             'status.required' => 'Pilih status tujuan.',
             'status.enum' => 'Status tidak dikenal.',
             'note.max' => 'Catatan maksimal 255 karakter.',
+            'selection_schedule_id.required' => 'Pilih jadwal seleksi.',
+            'selection_schedule_id.integer' => 'Jadwal seleksi tidak ditemukan.',
         ];
     }
 
     public function targetStatus(): ApplicationStatus
     {
         return ApplicationStatus::from((string) $this->validated('status'));
+    }
+
+    /** Jadwal yang dipilih, atau null jika status tujuannya bukan Seleksi. */
+    public function schedule(): ?SelectionSchedule
+    {
+        $id = $this->validated('selection_schedule_id');
+
+        return $id === null ? null : SelectionSchedule::query()->whereKey((int) $id)->firstOrFail();
     }
 
     public function note(): ?string

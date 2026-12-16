@@ -16,6 +16,7 @@ Asumsi: 1 developer (dibantu Claude Code), hari kerja penuh, konten dan akses da
 | 5 | Dashboard admin + export Excel | 2–3 hari | 3, 4 |
 | R1 | Revisi 1: alamat berjenjang, asal sekolah, nomor BPJS, pendidikan min. SMA | 1 hari | 3, 4, 5 |
 | R2 | Fitur referral: kode di register, menu Referral admin | 1 hari | 1, 5 |
+| R4 | Seleksi: menu tempat dan jadwal, status Seleksi | 1 hari | 5 |
 | 6 | QA, keamanan, polish | 1–1,5 hari | 1–5, R1, R2 |
 | 7 | Deploy cPanel, UAT, go-live | 1–1,5 hari | 6 + akses cPanel |
 
@@ -169,6 +170,18 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 - [x] Production: 3 akun lama tanpa referral diisi "Pendaftar Awal" (kode `AWAL`, nonaktif) atas persetujuan pemilik project, lalu deploy 2026-12-16
 
 **Selesai jika:** semua tes hijau, kode referral tercatat dari register sampai export, dan admin bisa mengelola serta mengoreksinya.
+
+## R4: Seleksi → [00-keputusan K-44–K-46](../00-keputusan.md), [modul/07](../teknis/modul/07-seleksi.md)
+
+Permintaan pemilik project 2026-12-16: admin mengatur tempat dan jadwal seleksi, lalu memilihnya saat mengubah status peserta menjadi Seleksi.
+
+- [x] Tabel `selection_schedules`, kolom `applications.selection_schedule_id` dan `application_status_logs.selection_label` (nullable, tanpa backfill)
+- [x] Menu Seleksi: tambah/ubah/hapus jadwal (tempat, tanggal, waktu opsional, keterangan), jumlah peserta per jadwal
+- [x] Status Seleksi dengan dropdown jadwal, ganti jadwal tanpa mengubah status, tercatat di riwayat
+- [x] Ruang tunggu peserta: tempat, tanggal, waktu, keterangan
+- [x] Ringkasan, filter daftar, dan 3 kolom Excel (53 kolom)
+- [x] Tes otomatis dan uji di browser dengan MySQL lokal (1280 px, 375 px)
+- [ ] Deploy ke production
 
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 

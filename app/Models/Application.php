@@ -26,6 +26,7 @@ use Laravolt\Indonesia\Models\Village;
  * @property string $ulid
  * @property int $user_id
  * @property ApplicationStatus $status
+ * @property int|null $selection_schedule_id Jadwal seleksi yang dipilih admin (K-45).
  * @property int $current_step
  * @property string|null $nik
  * @property string|null $birth_place
@@ -73,6 +74,7 @@ use Laravolt\Indonesia\Models\Village;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User $user
+ * @property-read SelectionSchedule|null $selectionSchedule
  * @property-read Province|null $ktpProvince
  * @property-read City|null $ktpCity
  * @property-read District|null $ktpDistrict
@@ -82,7 +84,7 @@ use Laravolt\Indonesia\Models\Village;
  * @property-read District|null $domicileDistrict
  * @property-read Village|null $domicileVillage
  */
-// Hanya kolom isian peserta yang fillable. Status, langkah, dan waktu kirim
+// Hanya kolom isian peserta yang fillable. Status, jadwal seleksi, langkah, dan waktu kirim
 // diubah lewat forceFill di controller supaya tidak bisa disusupkan dari request.
 #[Fillable([
     'nik', 'birth_place', 'birth_date', 'gender', 'education', 'school_name',
@@ -198,6 +200,14 @@ class Application extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<SelectionSchedule, $this>
+     */
+    public function selectionSchedule(): BelongsTo
+    {
+        return $this->belongsTo(SelectionSchedule::class);
     }
 
     /**

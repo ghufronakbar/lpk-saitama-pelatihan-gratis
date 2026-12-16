@@ -7,8 +7,10 @@ use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationStatusLog;
 use App\Models\Referral;
+use App\Models\SelectionSchedule;
 use App\Support\NikInspector;
 use App\Support\PhoneNumber;
+use App\Support\SelectableSchedule;
 
 /**
  * Props Inertia untuk dashboard admin (docs/teknis/modul/05-dashboard-admin.md).
@@ -21,7 +23,7 @@ final class AdminApplicationPresenter
     public const BMI_MAX = 30.0;
 
     /**
-     * Satu baris tabel pendaftar. Relasi `user.referral` harus sudah dimuat.
+     * Satu baris tabel pendaftar. Relasi `user.referral` dan `selectionSchedule` harus sudah dimuat.
      *
      * @return array<string, mixed>
      */
@@ -43,6 +45,7 @@ final class AdminApplicationPresenter
             'submitted_at' => $application->submitted_at?->toIso8601String(),
             'created_at' => $application->created_at?->toIso8601String(),
             'referral_code' => $user->referral?->code,
+            'selection' => $application->selectionSchedule?->label(),
         ];
     }
 
@@ -53,7 +56,7 @@ final class AdminApplicationPresenter
      */
     public static function detail(Application $application): array
     {
-        $application->loadMissing(['user.referral', 'documents', 'statusLogs.changedBy', ...Application::REGION_RELATIONS]);
+        $application->loadMissing(['user.referral', 'selectionSchedule', 'documents', 'statusLogs.changedBy', ...Application::REGION_RELATIONS]);
         $user = $application->user;
 
         return [
@@ -100,6 +103,7 @@ final class AdminApplicationPresenter
                     'from_label' => $log->from_status?->label(),
                     'to' => $log->to_status->value,
                     'to_label' => $log->to_status->label(),
+                    'selection' => $log->selection_label,
                     'by' => $log->changedBy === null ? null : $log->changedBy->name,
                     'by_participant' => $log->changed_by !== null && $log->changed_by === $application->user_id,
                     'note' => $log->note,
@@ -107,6 +111,12 @@ final class AdminApplicationPresenter
                 ->all(),
             // Semua referral, termasuk nonaktif: admin boleh memilih yang mana saja (K-37).
             'referrals' => self::referralChoices(),
+            'selection' => $application->selectionSchedule?->summary(),
+            // Jadwal yang belum lewat + jadwal pendaftar ini sendiri (K-45).
+            'schedules' => array_map(
+                fn (SelectionSchedule $schedule) => $schedule->summary(),
+                SelectableSchedule::for($application),
+            ),
         ];
     }
 

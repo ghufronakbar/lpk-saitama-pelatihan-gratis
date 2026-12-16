@@ -5,6 +5,7 @@ import type {
     FormOptions,
     Option,
     ReferralSummary,
+    SelectionSchedule,
 } from './form';
 
 /** Satu baris tabel pendaftar, sesuai AdminApplicationPresenter::row (PHP). */
@@ -22,6 +23,8 @@ export type ApplicationRow = {
     submitted_at: string | null;
     created_at: string | null;
     referral_code: string | null;
+    /** Label jadwal seleksi, mis. "Magelang, 25 Desember 2026". */
+    selection: string | null;
 };
 
 /** Paginator Laravel (LengthAwarePaginator::toArray). */
@@ -49,6 +52,8 @@ export type ApplicationFilterValues = {
     urut: string;
     /** '' = semua, selain itu ID referral. */
     referral: string;
+    /** '' = semua, selain itu ID jadwal seleksi. */
+    seleksi: string;
 };
 
 export type ApplicationFilterOptions = {
@@ -56,6 +61,7 @@ export type ApplicationFilterOptions = {
     education: Option[];
     gender: Option[];
     referral: Option[];
+    selection: Option[];
 };
 
 export type DashboardStats = {
@@ -74,6 +80,8 @@ export type StatusLog = {
     from_label: string | null;
     to: ApplicationStatus;
     to_label: string;
+    /** Jadwal seleksi yang dipilih saat itu. */
+    selection: string | null;
     by: string | null;
     by_participant: boolean;
     note: string | null;
@@ -111,11 +119,21 @@ export type AdminApplicationDetail = {
     logs: StatusLog[];
     /** Semua referral (termasuk nonaktif) untuk dropdown ubah referral. */
     referrals: ReferralSummary[];
+    /** Jadwal seleksi pendaftar ini. */
+    selection: SelectionSchedule | null;
+    /** Jadwal yang bisa dipilih: belum lewat + jadwal pendaftar ini sendiri. */
+    schedules: SelectionSchedule[];
+};
+
+/** Satu baris halaman Seleksi, sesuai SelectionScheduleController::index (PHP). */
+export type SelectionScheduleRow = SelectionSchedule & {
+    /** Pendaftar yang memakai jadwal ini. */
+    applications_count: number;
 };
 
 /** Satu baris halaman Referral, sesuai ReferralController::index (PHP). */
 export type ReferralRow = ReferralSummary & {
-    /** Tautan untuk dibagikan: /?ref=KODE */
+    /** Tautan untuk dibagikan: /register?ref=KODE */
     link: string;
     /** Akun peserta yang memakai referral ini. */
     users_count: number;

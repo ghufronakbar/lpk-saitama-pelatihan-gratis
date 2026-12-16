@@ -1,7 +1,8 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Info, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import StatusBadge, { STATUS_META } from '@/components/admin/status-badge';
+import ScheduleSelect from '@/components/admin/schedule-select';
 import { controlClassName } from '@/components/form/fields';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,7 +17,13 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { status as statusRoute } from '@/routes/dashboard/applications';
-import type { AdminApplication, ApplicationStatus, Option } from '@/types';
+import { index as selectionsIndex } from '@/routes/dashboard/selections';
+import type {
+    AdminApplication,
+    ApplicationStatus,
+    Option,
+    SelectionSchedule,
+} from '@/types';
 
 const NOTE_MAX = 255;
 
@@ -27,6 +34,9 @@ type Props = {
     application: AdminApplication;
     transitions: Option[];
     whatsappUrl: string | null;
+    /** Jadwal yang bisa dipilih untuk status Seleksi (K-45). */
+    schedules: SelectionSchedule[];
+    currentSchedule: SelectionSchedule | null;
 };
 
 /** Ubah status + catatan internal (K-08). Pilihan hanya transisi yang valid. */
@@ -34,8 +44,14 @@ export default function StatusPanel({
     application,
     transitions,
     whatsappUrl,
+    schedules,
+    currentSchedule,
 }: Props) {
     const [target, setTarget] = useState('');
+    // null = belum dipilih di sini, ikuti jadwal pendaftar saat ini (jika ada).
+    const [pickedSchedule, setPickedSchedule] = useState<string | null>(null);
+    const scheduleId =
+        pickedSchedule ?? (currentSchedule ? String(currentSchedule.id) : '');
     const [note, setNote] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
@@ -54,7 +70,13 @@ export default function StatusPanel({
     const save = () => {
         router.patch(
             statusRoute.url(application.id),
-            { status: target, note },
+            {
+                status: target,
+                note,
+                ...(target === 'selection' && {
+                    selection_schedule_id: Number(scheduleId),
+                }),
+            },
             {
                 preserveScroll: true,
                 onStart: () => setProcessing(true),
@@ -64,6 +86,7 @@ export default function StatusPanel({
                 },
                 onSuccess: () => {
                     setTarget('');
+                    setPickedSchedule(null);
                     setNote('');
                     setErrors({});
                 },
@@ -77,6 +100,12 @@ export default function StatusPanel({
 
         if (!target) {
             setErrors({ status: 'Pilih status tujuan.' });
+
+            return;
+        }
+
+        if (target === 'selection' && !scheduleId) {
+            setErrors({ selection_schedule_id: 'Pilih jadwal seleksi.' });
 
             return;
         }
@@ -194,6 +223,36 @@ export default function StatusPanel({
                     )}
                 </fieldset>
 
+                {target === 'selection' &&
+                    (schedules.length === 0 ? (
+                        <p className="flex gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
+                            <Info
+                                className="mt-0.5 size-4 shrink-0"
+                                aria-hidden
+                            />
+                            <span>
+                                Belum ada jadwal seleksi yang akan datang.{' '}
+                                <Link
+                                    href={selectionsIndex()}
+                                    className="font-medium underline underline-offset-2"
+                                >
+                                    Tambah jadwal di menu Seleksi
+                                </Link>
+                            </span>
+                        </p>
+                    ) : (
+                        <ScheduleSelect
+                            id="status-schedule"
+                            schedules={schedules}
+                            value={scheduleId}
+                            error={errors.selection_schedule_id}
+                            onChange={(value) => {
+                                setPickedSchedule(value);
+                                setErrors({});
+                            }}
+                        />
+                    ))}
+
                 <div className="grid gap-1.5">
                     <label
                         htmlFor="status-note"
@@ -222,7 +281,14 @@ export default function StatusPanel({
                     </div>
                 </div>
 
-                <Button type="submit" disabled={processing || !target}>
+                <Button
+                    type="submit"
+                    disabled={
+                        processing ||
+                        !target ||
+                        (target === 'selection' && schedules.length === 0)
+                    }
+                >
                     {processing && <Spinner />}
                     Simpan status
                 </Button>

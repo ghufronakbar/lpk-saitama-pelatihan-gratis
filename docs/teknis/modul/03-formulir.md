@@ -98,6 +98,7 @@ Lima slot upload (KTP, KK, Akta Kelahiran, BPJS, Ijazah). Di kartu BPJS ada isia
 - Ilustrasi + judul sesuai status:
   - `submitted`: "Pendaftaran kamu sudah kami terima. Tim kami sedang memeriksa data dan berkasmu."
   - `in_review`: "Pendaftaran kamu sedang diproses."
+  - `selection`: "Kamu masuk ke tahap seleksi". Di bawahnya ada kotak tempat, tanggal, waktu, dan keterangan seleksi (K-46, [modul 7](07-seleksi.md#halaman-peserta))
   - `accepted`: "Selamat! Kamu dinyatakan diterima. Tim kami akan menghubungimu lewat WhatsApp."
   - `rejected`: "Mohon maaf, pendaftaran kamu belum dapat kami terima." (bahasa halus, tanpa alasan, karena alasan tidak disimpan di K-08)
 - Tanggal kirim dan nomor pendaftaran (`PG-` + 8 karakter terakhir ULID, misalnya `PG-7QX2M4KD`).

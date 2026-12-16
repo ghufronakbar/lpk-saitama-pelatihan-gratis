@@ -35,6 +35,7 @@ test('detail menampilkan data, berkas versi admin, transisi, dan riwayat', funct
             ->where('documents.0.file.url', fn (string $url) => str_starts_with($url, "/dashboard/pendaftar/{$application->ulid}/berkas/ktp?v="))
             ->where('transitions', [
                 ['value' => 'in_review', 'label' => 'Sedang Diproses'],
+                ['value' => 'selection', 'label' => 'Seleksi'],
                 ['value' => 'accepted', 'label' => 'Diterima'],
                 ['value' => 'rejected', 'label' => 'Tidak Lolos'],
             ])

@@ -27,7 +27,7 @@ Sebuah website tempat calon peserta **mendaftar program Pelatihan Bahasa Jepang 
    - **Fisik:** tinggi, berat, dan beberapa pertanyaan kesehatan (tato/tindik, skoliosis, mata, riwayat penyakit, dll.)
    - **Berkas:** foto/scan KTP, KK, Akta Kelahiran, BPJS, Ijazah (JPG/PNG/PDF), ditambah nomor kartu BPJS Kesehatan (13 digit)
    - **Periksa & Kirim:** cek ulang semua data, centang pernyataan, lalu kirim
-4. **Ruang tunggu:** setelah dikirim, data **terkunci** dan peserta melihat status pendaftarannya (Menunggu Verifikasi, Sedang Diproses, Diterima, atau Tidak Lolos).
+4. **Ruang tunggu:** setelah dikirim, data **terkunci** dan peserta melihat status pendaftarannya (Menunggu Verifikasi, Sedang Diproses, Seleksi, Diterima, atau Tidak Lolos). Saat statusnya Seleksi, peserta juga melihat **tempat, tanggal, waktu, dan keterangan** seleksinya.
 
 Kalau sinyal putus, HP mati, atau peserta pindah ke HP lain, **isian tidak hilang**. Peserta cukup login lagi dan melanjutkan.
 
@@ -37,9 +37,10 @@ Kalau sinyal putus, HP mati, atau peserta pindah ke HP lain, **isian tidak hilan
 - Melihat **daftar pendaftar**, mencari (nama, NIK, nomor), dan memfilter (status, pendidikan, jenis kelamin, tanggal).
 - Membuka **detail** pendaftar beserta semua berkasnya.
 - **Mengubah status** pendaftar. Setiap perubahan tercatat (siapa dan kapan).
+- **Mengatur seleksi**: menambah tempat dan jadwal seleksi (misalnya "Magelang, 25 Desember 2026", dengan waktu dan keterangan jika perlu), lalu memilih jadwal itu saat mengubah status peserta menjadi Seleksi. Jumlah peserta per jadwal terlihat di menu Seleksi, dan daftarnya bisa diunduh ke Excel. Seleksi tidak wajib: peserta tetap bisa langsung diterima. Website **belum mengirim pemberitahuan otomatis**, jadi peserta perlu dikabari lewat WhatsApp.
 - **Mengelola referral**: membuat kode untuk perekrut, sekolah, atau kampanye, membagikan tautannya, lalu melihat berapa orang yang membuat akun, mengirim formulir, dan diterima dari tiap kode. Kode yang sudah tidak dipakai bisa dinonaktifkan, tetapi **minimal satu kode harus tetap aktif** supaya pendaftaran bisa berjalan. Jika peserta salah mengisi kode, admin bisa memperbaikinya di halaman detail.
 - **Menghubungi** pendaftar lewat tombol WhatsApp.
-- **Mengunduh Excel** sesuai filter. NIK tetap utuh 16 digit, nomor WhatsApp dan BPJS tetap diawali 0, dan setiap baris punya link "Buka" ke berkas peserta. Desa, kecamatan, kabupaten/kota, dan provinsi ada di kolom terpisah, jadi tim bisa langsung menghitung jumlah pendaftar per daerah dengan filter atau pivot Excel. Kode dan nama referral juga punya kolom sendiri.
+- **Mengunduh Excel** sesuai filter. NIK tetap utuh 16 digit, nomor WhatsApp dan BPJS tetap diawali 0, dan setiap baris punya link "Buka" ke berkas peserta. Desa, kecamatan, kabupaten/kota, dan provinsi ada di kolom terpisah, jadi tim bisa langsung menghitung jumlah pendaftar per daerah dengan filter atau pivot Excel. Kode dan nama referral, serta tempat dan jadwal seleksi, juga punya kolom sendiri.
 - Melihat **peringatan otomatis** di halaman detail, misalnya NIK yang tidak cocok dengan tanggal lahir, untuk dicek ulang dengan KTP.
 
 Untuk tahap ini admin **tidak mengubah isi data peserta**. Admin hanya mengubah status. Pendaftar yang belum menekan "Kirim" tidak bisa dikirimkan oleh admin; mereka diingatkan lewat WhatsApp.
