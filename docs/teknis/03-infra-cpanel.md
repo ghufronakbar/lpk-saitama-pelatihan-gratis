@@ -70,19 +70,30 @@ LPK_WHATSAPP=082189948297
 
 ### 1. Struktur folder
 
-Kode aplikasi diletakkan **di luar** `public_html`. Hanya folder `public/` yang menjadi document root:
+Kode aplikasi diletakkan **di luar** `public_html`. Di dalam `public_html` hanya ada satu symlink ke folder `public/`:
 
 ```
 /home/<cpuser>/
 ├── pelatihangratis/            ← root aplikasi Laravel (berisi .env, app/, storage/, vendor/ …)
-│   └── public/                 ← DOCUMENT ROOT subdomain
+│   └── public/                 ← isi yang boleh diakses web
 └── public_html/                ← website utama ptsaitama.com (tidak disentuh)
+    └── pelatihangratis/
+        └── public → /home/<cpuser>/pelatihangratis/public   ← DOCUMENT ROOT subdomain (symlink)
 ```
 
-### 2. Subdomain
-cPanel → **Domains** (atau **Subdomains** di versi lama) → buat `pelatihangratis.ptsaitama.com` dengan document root `/home/<cpuser>/pelatihangratis/public`.
+> **Jangan memindahkan kode ke dalam `public_html`.** Folder itu adalah document root ptsaitama.com, sehingga berkas KTP peserta di `storage/` bisa terbuka lewat `ptsaitama.com/pelatihangratis/...` (K-39). Server memang memblokir `.env` dan `*.log` (403), tetapi tidak memblokir gambar dan PDF.
 
-> Jika DNS ptsaitama.com tidak dikelola di cPanel yang sama, tambahkan record `A`/`CNAME` untuk `pelatihangratis` di pengelola DNS.
+### 2. Subdomain
+Hosting ini memaksa document root berada di dalam `public_html`: isian `pelatihangratis/public` otomatis menjadi `public_html/pelatihangratis/public`. Karena itu folder tersebut diganti symlink. Yang dijalankan pada 2026-12-15:
+
+```bash
+uapi SubDomain addsubdomain domain=pelatihangratis rootdomain=ptsaitama.com dir=pelatihangratis/public
+mkdir -p ~/pelatihangratis
+mv ~/public_html/pelatihangratis/public ~/pelatihangratis/public
+ln -s ~/pelatihangratis/public ~/public_html/pelatihangratis/public
+```
+
+Zona DNS dikelola cPanel yang sama, jadi record subdomain dibuat otomatis (aktif dalam ±2 menit).
 
 ### 3. PHP
 - **MultiPHP Manager**: set subdomain ke **PHP 8.4** (`ea-php84`).
@@ -90,13 +101,13 @@ cPanel → **Domains** (atau **Subdomains** di versi lama) → buat `pelatihangr
 - **MultiPHP INI Editor**: `upload_max_filesize=10M`, `post_max_size=12M`, `memory_limit=256M`, `max_execution_time=60`.
 
 ### 4. Database
-cPanel → **MySQL Databases**: buat DB `<cpuser>_pelatihan` dan user `<cpuser>_pelatihan` dengan password kuat, lalu beri **ALL PRIVILEGES** ke DB tersebut. Gunakan collation `utf8mb4_unicode_ci`.
+cPanel → **MySQL Databases**: buat DB `<cpuser>_pelatihan` dan user `<cpuser>_pelatihan` dengan password kuat, lalu beri **ALL PRIVILEGES** ke DB tersebut. Default server adalah `latin1`, jadi ubah: `ALTER DATABASE ... CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`.
 
 ### 5. Email pengirim
 cPanel → **Email Accounts**: buat `no-reply@ptsaitama.com` (Q-04). Data SMTP ada di "Connect Devices".
 
 ### 6. SSL
-cPanel → **SSL/TLS Status** → jalankan **AutoSSL** untuk subdomain. Pastikan sertifikat aktif sebelum go-live.
+cPanel → **SSL/TLS Status** → jalankan **AutoSSL** untuk subdomain. Pastikan sertifikat aktif sebelum go-live. Lalu nyalakan **Force HTTPS Redirect** di cPanel → **Domains**, karena cookie login hanya dikirim lewat https (`SESSION_SECURE_COOKIE=true`).
 
 ### 7. `.env` production
 
@@ -106,7 +117,7 @@ Templatnya ada di [`.env.production.example`](../../.env.production.example). Sa
 ssh -t saitama nano pelatihangratis/.env
 ```
 
-- Rahasia (password DB, admin, SMTP) hanya ada di server, tidak di git dan tidak dikirim lewat chat.
+- Rahasia (password DB, admin, SMTP) tidak masuk git. Salinan `.env` server disimpan di laptop pengelola sebagai `.env.production` (diabaikan git). Jika `.env` server diubah, perbarui salinannya: `scp saitama:pelatihangratis/.env .env.production`.
 - Nilai yang memuat spasi atau `#` harus diapit tanda kutip.
 - Selama `MAIL_MAILER=log`, email lupa kata sandi **tidak terkirim**. Nilai SMTP-nya tertulis sebagai komentar di templat.
 - Setelah mengubah `.env`, jalankan `/usr/local/bin/ea-php84 artisan optimize` di server, karena konfigurasi di-cache.
@@ -115,8 +126,10 @@ ssh -t saitama nano pelatihangratis/.env
 cPanel → **Cron Jobs** → sekali sehari pukul 02:00 (`0 2 * * *`):
 
 ```bash
-cd ~/pelatihangratis && /usr/local/bin/ea-php84 artisan app:prune-orphan-documents >> /dev/null 2>&1; /usr/local/bin/ea-php84 artisan auth:clear-resets >> /dev/null 2>&1
+cd ~/pelatihangratis && { /usr/local/bin/ea-php84 artisan app:prune-orphan-documents; /usr/local/bin/ea-php84 artisan auth:clear-resets; } >> storage/logs/cron.log 2>&1
 ```
+
+Terpasang sejak 2026-12-15. Hasilnya bisa dilihat di `storage/logs/cron.log`. Akun cPanel ini juga memuat cron milik situs lain, jadi jangan menimpa seluruh crontab.
 
 | Perintah | Fungsi |
 |---|---|
@@ -199,7 +212,8 @@ Riwayat deploy dicatat di `~/pelatihangratis/.deploy/history.log`.
 - [ ] Dropdown alamat menampilkan 38 provinsi (data wilayah sudah di-seed)
 - [ ] Register, autosave, upload, dan kirim berjalan
 - [ ] Admin bisa login, melihat detail, membuka berkas, dan export
-- [ ] `https://pelatihangratis.ptsaitama.com/.env` menghasilkan 404 (bukti document root sudah benar)
+- [ ] `/.env` dan `/composer.json` menghasilkan 403 atau 404, baik di subdomain maupun lewat `https://ptsaitama.com/pelatihangratis/...` (bukti document root sudah benar)
+- [ ] `http://` dialihkan ke `https://`
 - [ ] Log `storage/logs/laravel-*.log` tidak berisi error baru
 
 ## Kapasitas disk

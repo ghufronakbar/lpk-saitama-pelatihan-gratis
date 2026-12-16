@@ -178,7 +178,7 @@ Permintaan pemilik project setelah Revisi 1: admin mengelola referral (nama + ko
 
 - [ ] Setup cPanel: subdomain + document root, PHP 8.4 + ekstensi + INI, DB, email, AutoSSL, cron
 - [x] Akses SSH cPanel dan `deploy.sh` (arsip lewat SSH)
-- [ ] Deploy pertama, `migrate --force`, `db:seed --force` (data wilayah + admin)
+- [x] Deploy pertama, `migrate --force`, `db:seed --force` (data wilayah + admin), 2026-12-15
 - [ ] Checklist pasca-deploy (termasuk `/.env` → 404)
 - [ ] Cek preview link di WhatsApp dan Facebook Sharing Debugger (judul, deskripsi, gambar OG)
 - [ ] Semua `TODO-KONTEN` sudah diganti dan kebijakan privasi sudah disetujui tim LPK
