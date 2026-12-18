@@ -24,6 +24,14 @@ composer test
 npm run check && npm run types:check
 ```
 
+Pastikan tidak ada celah keamanan yang sudah diketahui di paket. Kedua perintah harus berakhir tanpa temuan:
+
+```bash
+composer audit --locked && npm audit
+```
+
+Jika ada temuan, jalankan `composer update` (atau `npm audit fix`), lalu ulangi tes. Paket abandoned yang muncul dari `laravel-lang` hanya dipakai saat pengembangan dan tidak ikut ke server.
+
 Coba juga perubahannya di browser (`composer run dev`). Tes otomatis memakai SQLite, jadi migrasi wajib dicoba juga di MySQL lokal.
 
 ### 2. Cek migrasi baru

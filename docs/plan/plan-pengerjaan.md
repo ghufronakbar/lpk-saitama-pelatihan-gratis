@@ -204,7 +204,8 @@ Permintaan pemilik project 2026-12-16: membersihkan data percobaan di production
 
 - [ ] Jalankan seluruh checklist keamanan
 - [ ] Middleware `SecurityHeaders` + CSP (mulai dengan report-only)
-- [ ] `composer audit`, `npm audit`
+- [x] `composer audit`, `npm audit` (2026-12-18): 35 celah di Symfony 8.2.1, Guzzle 8.7.0, dan paket terkait. Ditutup dengan pembaruan kecil ke Symfony 8.2.2, Guzzle 8.8.1, dan Laravel 13.48.0. npm bersih
+- [ ] Deploy pembaruan paket di atas ke production
 - [ ] Uji lintas perangkat: Android Chrome (HP kelas bawah), iPhone Safari, desktop Chrome/Firefox
 - [ ] Uji koneksi lambat (DevTools throttling "Slow 4G") untuk autosave dan upload
 - [ ] Aksesibilitas: label, fokus, kontras, navigasi keyboard
