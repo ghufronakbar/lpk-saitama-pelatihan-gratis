@@ -42,18 +42,25 @@ Legalitas yang tercantum di CP: SK pendirian LPK (2013), SK LPK terdaftar (2016)
 - Ada berita penghargaan sebagai **LPK Mitra IM Japan Terbaik** di beranda (HP).
 - KitaLulus menyebut juga ada program **kuliah ke Jepang** (KL).
 - **Program Pelatihan Bahasa Jepang Gratis tidak disebut** di situs mana pun. Seluruh detail program (durasi, jadwal, lokasi, kuota, syarat, benefit, apa yang terjadi setelah pelatihan) harus diminta dari tim LPK (Q-06).
+- Pembaruan 2026-12-19: poster resmi LPK di Canva memuat benefit, persyaratan fisik dan pendidikan, persyaratan administrasi, dan mulai gelombang 1 (Januari 2027). Isinya sudah dipakai di landing (K-51). Durasi, lokasi kelas, dan kuota masih belum ada.
 
 ## Mitra yang tampil di banner
 PT Saitama (Juara Mendunia), Kementerian Ketenagakerjaan RI, dan IM Japan.
 
-> Logo Kemnaker dan IM Japan adalah milik lembaga masing-masing. Tampilkan hanya sebagai mitra, sesuai yang sudah dipakai LPK di banner resminya, dan tanpa mengubah logonya.
+Poster resmi terbaru (Canva, Desember 2026) menambah **KP2MI** di baris atas, lalu **LPK Saitama Magelang** ("Spesialis dan Mitra Terbaik IM Japan No. 1 di Indonesia") dan **LPK Ayaka Jossei Center** ("LPK SO Resmi dan Terakreditasi") di baris bawah. Landing mengikuti poster ini (K-51).
+
+> Logo Kemnaker, KP2MI, dan IM Japan adalah milik lembaga masing-masing. Tampilkan hanya sebagai mitra, sesuai yang sudah dipakai LPK di banner resminya, dan tanpa mengubah logonya.
 
 ## Aset gambar yang tersedia
 
 | Aset | URL |
 |---|---|
 | Logo LPK Saitama (kecil) | https://ptsaitama.com/wp-content/uploads/2025/08/Logo-LPK-Saitama-kecil.png |
-| Logo gabungan PT Saitama + LPK + Ayaka | https://ptsaitama.com/wp-content/uploads/2025/07/pt-saitama-lpk-saitama-ayaka-josei-center-scaled.png |
+| Logo PT Saitama putih, horizontal (meski nama filenya "lpk-saitama-ayaka", isinya hanya logo PT Saitama) | https://ptsaitama.com/wp-content/uploads/2025/07/pt-saitama-lpk-saitama-ayaka-josei-center-scaled.png |
+| Logo PT Saitama berwarna, vertikal | https://alfasaitama.com/wp-content/uploads/2025/10/logo-pt-saitama-scaled.png |
+| Logo LPK Ayaka Jossei Center | https://ptsaitama.com/wp-content/uploads/2026/07/Ayaka-Jossei-Center-924x1024.png |
+| Logo KP2MI | https://commons.wikimedia.org/wiki/File:Logo_Kementerian_Pelindungan_Pekerja_Migran_Indonesia_-_BP2MI_v1_(2024).svg (juga https://kp2mi.go.id/assets/dist/img/logo-kp2mi.png, kecil) |
+| Logo IM Japan | https://www.imm.or.jp/common/img/logo.png |
 | Banner lebar | https://ptsaitama.com/wp-content/uploads/2025/07/pt-saitama-lpk-saitama-ayaka-josei-center-1024x280.png |
 | Foto company profile | https://ptsaitama.com/wp-content/uploads/2025/08/PT-Saitama-Magelang-LPK-Terbaik-scaled.jpg, …/PT-Saitama-Magang-Jepang-scaled.jpg, …/PT-Saitama-Maju-scaled.jpg |
 

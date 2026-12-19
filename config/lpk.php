@@ -36,7 +36,7 @@ return [
     */
     'meta' => [
         'title' => 'Pelatihan Bahasa Jepang Gratis - LPK Saitama Magelang',
-        'description' => 'Daftar online Program Pelatihan Bahasa Jepang Gratis dari LPK Saitama Magelang, mitra IM Japan sejak 2013. Buat akun, isi formulir, upload berkas, semua dari HP.',
+        'description' => 'Pelatihan Bahasa Jepang Gratis setara N5 dari LPK Saitama Magelang. Gelombang 1 dimulai Januari 2027. Tempat tinggal, makan, dan uang saku disediakan. Daftar dari HP.',
         'image' => 'og-image.jpg',
         'image_alt' => 'Program Pelatihan Bahasa Jepang Gratis - LPK Saitama Magelang',
     ],

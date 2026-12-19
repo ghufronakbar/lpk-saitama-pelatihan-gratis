@@ -1,13 +1,22 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     BookOpenText,
+    BusFront,
+    Cake,
     ClipboardList,
+    Cookie,
     FileUp,
-    Gift,
-    GraduationCap,
-    Plane,
+    Glasses,
+    HandCoins,
+    House,
+    PencilLine,
+    Ruler,
+    ScrollText,
     SendHorizontal,
+    ShieldCheck,
     UserPlus,
+    UtensilsCrossed,
+    Weight,
 } from 'lucide-react';
 
 /*
@@ -26,7 +35,8 @@ import {
 export type NavSection = { id: string; label: string; longLabel: string };
 
 export const navSections: NavSection[] = [
-    { id: 'keunggulan', label: 'Program', longLabel: 'Keunggulan program' },
+    { id: 'keunggulan', label: 'Benefit', longLabel: 'Benefit pelatihan' },
+    { id: 'persyaratan', label: 'Syarat', longLabel: 'Persyaratan peserta' },
     { id: 'alur', label: 'Alur', longLabel: 'Alur pendaftaran' },
     { id: 'berkas', label: 'Berkas', longLabel: 'Berkas yang disiapkan' },
     { id: 'tentang', label: 'Tentang', longLabel: 'Tentang LPK Saitama' },
@@ -35,27 +45,82 @@ export const navSections: NavSection[] = [
 
 type Feature = { icon: LucideIcon; title: string; body: string };
 
-// TODO-KONTEN: benefit program (Q-06).
-export const benefits: Feature[] = [
+/** Jadwal gelombang yang sedang dibuka. Ganti di sini saat gelombang berikutnya. */
+export const intake = {
+    label: 'Gelombang 1 dimulai',
+    date: 'Bulan Januari 2027',
+};
+
+/** Ringkasan program, dari poster resmi LPK. */
+export const programSummary =
+    'Pelatihan bahasa Jepang setara N5, budaya, dan pengenalan karier kerja ke Jepang';
+
+/**
+ * Benefit pelatihan, sesuai poster resmi LPK. Teks tampil sebagai
+ * `lead` + `strong` (disorot) + `tail`. Item `featured` tampil paling menonjol.
+ */
+export type Benefit = {
+    icon: LucideIcon;
+    lead: string;
+    strong: string;
+    tail?: string;
+    featured?: boolean;
+};
+
+export const benefits: Benefit[] = [
+    { icon: House, lead: 'Disediakan', strong: 'tempat tinggal' },
+    { icon: UtensilsCrossed, lead: 'Makan', strong: '3x sehari' },
+    { icon: Cookie, lead: 'Snack', strong: '2x sehari' },
+    { icon: BookOpenText, lead: 'Modul dan buku', strong: 'gratis' },
+    { icon: PencilLine, lead: 'Alat tulis', strong: 'gratis' },
+    { icon: BusFront, lead: 'Mendapat', strong: 'uang transport' },
     {
-        icon: Gift,
-        title: 'Gratis, tanpa biaya',
-        body: 'Tidak ada biaya pendaftaran maupun biaya pelatihan bahasa Jepang dalam program ini.',
+        icon: HandCoins,
+        lead: 'Mendapat',
+        strong: 'uang saku',
+        tail: 'pelatihan',
+        featured: true,
+    },
+];
+
+/** Persyaratan calon peserta, sesuai poster resmi LPK. */
+export const educationRequirement = 'SMA sederajat (SMA, SMK, atau MA)';
+
+/** `both` dipakai jika syarat laki-laki dan perempuan sama. */
+export type PhysicalRequirement = {
+    icon: LucideIcon;
+    label: string;
+} & ({ male: string; female: string } | { both: string });
+
+export const physicalRequirements: PhysicalRequirement[] = [
+    { icon: Cake, label: 'Usia', both: '18–28 tahun' },
+    {
+        icon: Ruler,
+        label: 'Tinggi badan',
+        male: 'Minimal 160 cm (toleransi 2 cm)',
+        female: 'Minimal 155 cm (toleransi 3 cm)',
     },
     {
-        icon: BookOpenText,
-        title: 'Belajar dari dasar',
-        body: 'Mulai dari hiragana dan katakana sampai percakapan sehari-hari. Belum bisa bahasa Jepang? Tidak masalah.',
+        icon: Weight,
+        label: 'Berat badan',
+        male: 'Minimal 50 kg (toleransi 5 kg)',
+        female: 'Minimal 40 kg (toleransi 5 kg)',
     },
     {
-        icon: GraduationCap,
-        title: 'Pengajar berpengalaman',
-        body: 'Dibimbing tim LPK Saitama yang sudah menyiapkan peserta ke Jepang sejak 2013.',
+        icon: ShieldCheck,
+        label: 'Tato & tindik',
+        male: 'Tidak bertato dan tidak bertindik',
+        female: 'Tidak bertato dan tidak bertindik. Hanya boleh tindik anting telinga yang wajar',
     },
     {
-        icon: Plane,
-        title: 'Langkah awal ke Jepang',
-        body: 'Bahasa adalah bekal pertama untuk magang ke Jepang. LPK Saitama adalah mitra resmi IM Japan.',
+        icon: Glasses,
+        label: 'Penglihatan',
+        both: 'Boleh berkacamata, maksimal minus 3, dan bebas buta warna',
+    },
+    {
+        icon: ScrollText,
+        label: 'Catatan kriminal',
+        both: 'Tidak memiliki catatan kriminal',
     },
 ];
 
@@ -102,6 +167,15 @@ export const photoTips = [
     'Tulisan terbaca jelas, tidak buram atau miring.',
 ];
 
+/** Fotokopi yang dibawa saat proses rekrutmen (poster resmi LPK). */
+export const recruitmentCopies = [
+    'KTP',
+    'Kartu Keluarga (KK)',
+    'Kartu BPJS Kesehatan',
+    'Ijazah SMA/SMK/MA',
+    'Transkrip nilai terakhir',
+];
+
 /** Batas berkas — samakan dengan validasi server (K-05, K-06). */
 export const documentRules = 'JPG, PNG, atau PDF · maks. 5 MB per berkas';
 
@@ -117,11 +191,15 @@ export const aboutStats = (since: number) => [
 export const faqs: { q: string; a: string }[] = [
     {
         q: 'Apakah program ini benar-benar gratis?',
-        a: 'Ya. Pendaftaran dan pelatihan bahasa Jepang dalam program ini tidak dipungut biaya. Waspadai pihak mana pun yang meminta uang atas nama program ini, dan konfirmasikan ke admin lewat WhatsApp resmi di halaman ini.',
+        a: 'Ya. Pendaftaran dan pelatihan bahasa Jepang dalam program ini tidak dipungut biaya. Selama pelatihan, peserta juga mendapat tempat tinggal, makan 3x sehari, modul, uang transport, dan uang saku. Waspadai pihak mana pun yang meminta uang atas nama program ini, dan konfirmasikan ke admin lewat WhatsApp resmi di halaman ini.',
     },
     {
         q: 'Siapa yang bisa mendaftar?',
-        a: 'Warga negara Indonesia yang ingin belajar bahasa Jepang dan memiliki dokumen kependudukan lengkap (KTP, KK, akta kelahiran). Ketentuan detail akan diinformasikan tim LPK setelah pendaftaranmu diperiksa.',
+        a: 'Lulusan SMA sederajat (SMA, SMK, atau MA) berusia 18–28 tahun yang memenuhi persyaratan fisik di bagian Persyaratan, serta memiliki dokumen kependudukan lengkap (KTP, KK, akta kelahiran).',
+    },
+    {
+        q: 'Kapan pelatihan dimulai?',
+        a: 'Gelombang 1 dimulai bulan Januari 2027. Jadwal dan lokasi kelas yang pasti diinformasikan tim LPK setelah pendaftaranmu diverifikasi.',
     },
     {
         q: 'Berapa lama mengisi formulirnya?',

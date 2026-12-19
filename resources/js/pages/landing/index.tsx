@@ -1,13 +1,19 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
+    CalendarDays,
     Camera,
     CircleCheck,
     ExternalLink,
     FileCheck2,
+    GraduationCap,
+    Mars,
     Plus,
+    Printer,
     Save,
+    Venus,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import PartnerLogos from '@/components/landing/partner-logos';
 import PrimaryCta from '@/components/landing/primary-cta';
 import Reveal from '@/components/landing/reveal';
 import {
@@ -15,11 +21,17 @@ import {
     benefits,
     documentRules,
     documents,
+    educationRequirement,
     faqs,
+    intake,
     photoTips,
+    physicalRequirements,
+    programSummary,
+    recruitmentCopies,
     steps,
     whatsAppGreeting,
 } from '@/content/landing';
+import type { Benefit, PhysicalRequirement } from '@/content/landing';
 import PublicLayout from '@/layouts/public-layout';
 import { whatsAppUrl } from '@/lib/phone';
 import { cn } from '@/lib/utils';
@@ -27,7 +39,6 @@ import { login } from '@/routes';
 import type { Contact } from '@/types';
 import castle from '../../../images/landing/castle.webp';
 import pagoda from '../../../images/landing/pagoda.webp';
-import partners from '../../../images/landing/partners.webp';
 import peserta1280 from '../../../images/landing/peserta-1280.webp';
 import peserta768 from '../../../images/landing/peserta-768.webp';
 import tim1280 from '../../../images/landing/tim-1280.webp';
@@ -41,6 +52,7 @@ export default function Landing({ contact, since }: Props) {
             <Head title="Pelatihan Bahasa Jepang Gratis" />
             <Hero since={since} />
             <Benefits />
+            <Requirements />
             <Steps />
             <Documents />
             <About since={since} contact={contact} />
@@ -65,18 +77,12 @@ function Hero({ since }: { since: number }) {
                 className="absolute inset-0 -z-10 bg-[radial-gradient(var(--color-navy-100)_1.2px,transparent_1.2px)] [mask-image:linear-gradient(to_bottom,black,transparent_80%)] [background-size:22px_22px] dark:bg-[radial-gradient(var(--color-navy-800)_1.2px,transparent_1.2px)]"
             />
 
-            <div className="relative mx-auto max-w-5xl px-6 pt-10 pb-52 text-center sm:px-12 sm:pt-14 sm:pb-64 lg:pb-60">
-                <img
-                    src={partners}
-                    alt="PT Saitama Juara Mendunia, Kementerian Ketenagakerjaan Republik Indonesia, dan IM Japan"
-                    width={637}
-                    height={88}
-                    className="mx-auto h-8 w-auto rounded-full bg-white px-3 py-1 shadow-sm ring-1 ring-navy-100 sm:h-11 sm:px-4 dark:ring-0"
-                />
+            <div className="relative mx-auto max-w-5xl px-6 pt-8 pb-52 text-center sm:px-12 sm:pt-12 sm:pb-64 lg:pb-60">
+                <PartnerLogos />
 
                 <p className="mt-8 inline-flex items-center gap-2 rounded-full bg-navy-50 px-3.5 py-1.5 text-xs font-bold text-navy-700 sm:text-sm dark:bg-navy-900 dark:text-navy-100">
                     <span className="size-2 animate-pulse rounded-full bg-momiji-500" />
-                    LPK Saitama Magelang · Pendaftaran dibuka
+                    Pendaftaran dibuka
                 </p>
 
                 <h1 className="mt-6 font-extrabold tracking-tight uppercase">
@@ -100,12 +106,24 @@ function Hero({ since }: { since: number }) {
                 </p>
 
                 <p className="mx-auto mt-3 max-w-2xl text-base text-pretty text-muted-foreground sm:text-lg">
-                    Belajar bahasa Jepang bersama{' '}
+                    {programSummary} bersama{' '}
                     <strong className="text-foreground">
                         LPK Saitama Magelang
                     </strong>
                     , mitra IM Japan sejak {since}. Daftar online langsung dari
                     HP, tanpa biaya.
+                </p>
+
+                <p className="mt-7 inline-flex items-center gap-3 rounded-xl border-l-8 border-sun-400 bg-navy-800 py-3 pr-5 pl-4 text-left text-white shadow-md dark:bg-navy-800">
+                    <CalendarDays className="size-7 shrink-0 text-sun-400" />
+                    <span className="leading-tight">
+                        <span className="block text-sm text-navy-100">
+                            {intake.label}
+                        </span>
+                        <strong className="block text-lg font-extrabold sm:text-xl">
+                            {intake.date}
+                        </strong>
+                    </span>
                 </p>
 
                 <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -161,6 +179,8 @@ type SectionProps = {
     eyebrow: string;
     title: string;
     intro?: ReactNode;
+    /** `navy`: latar navy penuh untuk section yang perlu paling menonjol. */
+    tone?: 'default' | 'navy';
     className?: string;
     children: ReactNode;
 };
@@ -170,22 +190,43 @@ function Section({
     eyebrow,
     title,
     intro,
+    tone = 'default',
     className,
     children,
 }: SectionProps) {
+    const navy = tone === 'navy';
+
     return (
         <section
             id={id}
-            className={cn('scroll-mt-16 py-16 sm:py-24', className)}
+            className={cn(
+                'scroll-mt-16 py-16 sm:py-24',
+                navy && 'bg-navy-800 text-white dark:bg-navy-900',
+                className,
+            )}
         >
             <div className="mx-auto max-w-6xl px-6 sm:px-10">
                 <Reveal className="mx-auto max-w-2xl text-center">
-                    <Eyebrow>{eyebrow}</Eyebrow>
-                    <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-balance text-navy-800 sm:text-4xl dark:text-white">
+                    <Eyebrow onNavy={navy}>{eyebrow}</Eyebrow>
+                    <h2
+                        className={cn(
+                            'mt-2 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl',
+                            navy
+                                ? 'text-white'
+                                : 'text-navy-800 dark:text-white',
+                        )}
+                    >
                         {title}
                     </h2>
                     {intro && (
-                        <p className="mt-4 text-pretty text-muted-foreground">
+                        <p
+                            className={cn(
+                                'mt-4 text-pretty',
+                                navy
+                                    ? 'text-navy-100'
+                                    : 'text-muted-foreground',
+                            )}
+                        >
                             {intro}
                         </p>
                     )}
@@ -196,9 +237,20 @@ function Section({
     );
 }
 
-function Eyebrow({ children }: { children: ReactNode }) {
+function Eyebrow({
+    children,
+    onNavy = false,
+}: {
+    children: ReactNode;
+    onNavy?: boolean;
+}) {
     return (
-        <p className="text-sm font-bold tracking-[0.2em] text-momiji-500 uppercase dark:text-sun-400">
+        <p
+            className={cn(
+                'text-sm font-bold tracking-[0.2em] uppercase',
+                onNavy ? 'text-sun-400' : 'text-momiji-500 dark:text-sun-400',
+            )}
+        >
             {children}
         </p>
     );
@@ -208,30 +260,160 @@ function Benefits() {
     return (
         <Section
             id="keunggulan"
-            eyebrow="Kenapa ikut?"
-            title="Belajar bahasa Jepang tanpa biaya, dari dasar"
-            intro="Program ini dirancang untuk kamu yang ingin mulai belajar bahasa Jepang dengan serius bersama lembaga yang sudah berpengalaman."
+            eyebrow="Benefit pelatihan"
+            title="Gratis, dan semua kebutuhanmu disediakan"
+            intro={`${programSummary}. Selama pelatihan, kamu mendapat:`}
+            tone="navy"
         >
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {benefits.map((benefit, index) => (
-                    <li key={benefit.title}>
-                        <Reveal delay={index * 80} className="h-full">
-                            <div className="h-full rounded-2xl border bg-card p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                                <span className="grid size-12 place-items-center rounded-xl border-2 border-navy-800 bg-sun-400 text-navy-900">
-                                    <benefit.icon className="size-6" />
-                                </span>
-                                <h3 className="mt-5 text-lg font-bold text-navy-800 dark:text-white">
-                                    {benefit.title}
-                                </h3>
-                                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                                    {benefit.body}
-                                </p>
-                            </div>
+                    <li
+                        key={benefit.strong + benefit.lead}
+                        className={cn(benefit.featured && 'col-span-2')}
+                    >
+                        <Reveal delay={index * 60} className="h-full">
+                            <BenefitCard benefit={benefit} />
                         </Reveal>
                     </li>
                 ))}
             </ul>
         </Section>
+    );
+}
+
+function BenefitCard({ benefit }: { benefit: Benefit }) {
+    if (benefit.featured) {
+        return (
+            <div className="flex h-full items-center gap-4 rounded-2xl border-[3px] border-navy-950 bg-sun-400 p-5 text-navy-900 shadow-[0_6px_0_var(--color-navy-950)] sm:p-6">
+                <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-navy-800 text-sun-400">
+                    <benefit.icon className="size-7" />
+                </span>
+                <p className="text-xl font-extrabold uppercase sm:text-2xl">
+                    {benefit.lead}{' '}
+                    <mark className="rounded-md bg-momiji-500 box-decoration-clone px-1.5 text-white">
+                        {benefit.strong}
+                    </mark>{' '}
+                    {benefit.tail}
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex h-full flex-col items-start gap-3 rounded-2xl bg-white p-4 text-navy-900 shadow-sm sm:flex-row sm:items-center sm:gap-4 sm:p-5 dark:bg-navy-950 dark:text-white dark:ring-1 dark:ring-white/10">
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl border-2 border-navy-800 bg-sun-400 text-navy-900">
+                <benefit.icon className="size-6" />
+            </span>
+            <p className="leading-snug font-bold uppercase sm:text-lg">
+                {benefit.lead}{' '}
+                <mark className="rounded bg-sun-400 box-decoration-clone px-1 text-navy-900">
+                    {benefit.strong}
+                </mark>
+                {benefit.tail && ` ${benefit.tail}`}
+            </p>
+        </div>
+    );
+}
+
+function Requirements() {
+    return (
+        <Section
+            id="persyaratan"
+            eyebrow="Siapa yang bisa ikut?"
+            title="Persyaratan calon peserta"
+            intro="Pastikan kamu memenuhi persyaratan berikut sebelum mendaftar."
+        >
+            <div className="mx-auto max-w-5xl">
+                <Reveal className="flex flex-col items-start gap-4 rounded-2xl border-[3px] border-navy-800 bg-sun-400 p-5 text-navy-900 shadow-[0_6px_0_var(--color-navy-800)] sm:flex-row sm:items-center sm:p-6">
+                    <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-navy-800 text-sun-400">
+                        <GraduationCap className="size-7" />
+                    </span>
+                    <div>
+                        <p className="text-sm font-bold tracking-wider uppercase">
+                            Pendidikan terakhir
+                        </p>
+                        <p className="text-2xl font-extrabold sm:text-3xl">
+                            {educationRequirement}
+                        </p>
+                    </div>
+                </Reveal>
+
+                <Reveal className="mt-8 overflow-hidden rounded-2xl border bg-card shadow-sm">
+                    <h3 className="bg-navy-800 px-5 py-4 text-lg font-extrabold text-white uppercase sm:px-6 dark:bg-navy-900">
+                        Persyaratan fisik
+                    </h3>
+                    <div
+                        aria-hidden
+                        className="hidden grid-cols-[13rem_1fr_1fr] border-b bg-navy-50 text-sm font-bold text-navy-800 md:grid dark:bg-navy-900/60 dark:text-navy-100"
+                    >
+                        <span className="px-6 py-3">Kriteria</span>
+                        <span className="flex items-center gap-1.5 px-6 py-3">
+                            <Mars className="size-4" /> Laki-laki
+                        </span>
+                        <span className="flex items-center gap-1.5 px-6 py-3">
+                            <Venus className="size-4" /> Perempuan
+                        </span>
+                    </div>
+                    <ul className="divide-y">
+                        {physicalRequirements.map((requirement) => (
+                            <RequirementRow
+                                key={requirement.label}
+                                requirement={requirement}
+                            />
+                        ))}
+                    </ul>
+                </Reveal>
+
+                <Reveal className="mt-8 flex flex-col items-center gap-3 text-center">
+                    <p className="font-semibold text-navy-800 dark:text-white">
+                        Memenuhi persyaratan di atas? Daftar sekarang, gratis.
+                    </p>
+                    <PrimaryCta />
+                </Reveal>
+            </div>
+        </Section>
+    );
+}
+
+function RequirementRow({ requirement }: { requirement: PhysicalRequirement }) {
+    const valueClass = 'px-5 pb-4 text-sm sm:px-6 md:py-4 md:text-base';
+    const genderLabel = (icon: ReactNode, text: string) => (
+        <span className="mb-1 flex items-center gap-1 text-xs font-bold tracking-wide text-muted-foreground uppercase md:sr-only">
+            {icon}
+            {text}
+        </span>
+    );
+
+    return (
+        <li className="grid grid-cols-2 md:grid-cols-[13rem_1fr_1fr]">
+            <p className="col-span-2 flex items-center gap-2.5 px-5 pt-4 pb-2 font-bold text-navy-800 sm:px-6 md:col-span-1 md:items-start md:pb-4 dark:text-white">
+                <requirement.icon className="size-5 shrink-0 text-momiji-500 dark:text-sun-400" />
+                {requirement.label}
+            </p>
+            {'both' in requirement ? (
+                <p className={cn(valueClass, 'col-span-2')}>
+                    {genderLabel(null, 'Laki-laki & perempuan')}
+                    {requirement.both}
+                </p>
+            ) : (
+                <>
+                    <p className={valueClass}>
+                        {genderLabel(
+                            <Mars className="size-3.5" />,
+                            'Laki-laki',
+                        )}
+                        {requirement.male}
+                    </p>
+                    <p className={valueClass}>
+                        {genderLabel(
+                            <Venus className="size-3.5" />,
+                            'Perempuan',
+                        )}
+                        {requirement.female}
+                    </p>
+                </>
+            )}
+        </li>
     );
 }
 
@@ -296,7 +478,7 @@ function Documents() {
     return (
         <Section
             id="berkas"
-            eyebrow="Siapkan dulu"
+            eyebrow="Persyaratan administrasi"
             title="5 berkas yang perlu kamu foto"
             intro="Siapkan berkas berikut sebelum mulai supaya pendaftaran lebih cepat. Semua berkas wajib diupload."
         >
@@ -355,6 +537,30 @@ function Documents() {
                     </p>
                 </Reveal>
             </div>
+
+            <Reveal className="mt-6 flex flex-col gap-4 rounded-2xl border border-dashed border-navy-300 bg-navy-50/60 p-6 sm:flex-row sm:items-start dark:border-navy-700 dark:bg-navy-900/40">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-navy-100 text-navy-700 dark:bg-navy-800 dark:text-sun-400">
+                    <Printer className="size-5" />
+                </span>
+                <div>
+                    <p className="font-bold text-navy-800 dark:text-white">
+                        Bawa fotokopinya saat proses rekrutmen
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Masing-masing 1 lembar:
+                    </p>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                        {recruitmentCopies.map((item) => (
+                            <li
+                                key={item}
+                                className="rounded-full border bg-background px-3 py-1 text-sm font-medium text-navy-800 dark:text-navy-100"
+                            >
+                                {item}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </Reveal>
         </Section>
     );
 }

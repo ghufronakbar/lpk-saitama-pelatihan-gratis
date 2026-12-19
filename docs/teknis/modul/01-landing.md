@@ -23,19 +23,22 @@ Judul hero meniru gaya banner. Huruf navy tebal diberi bayangan kuning lewat uti
 
 | # | Section | Isi | CTA |
 |---|---|---|---|
-| 1 | Navbar sticky | Logo, menu anchor (Program, Alur, Berkas, Tentang, FAQ). Tombol ganti tema. Di HP: tombol menu → panel samping | **Daftar** dan Masuk (tamu), atau CTA sesuai peran |
-| 2 | Hero | Logo mitra (PT Saitama, Kemnaker, IM Japan), judul "Program Pelatihan Bahasa Jepang GRATIS", subjudul, 3 poin singkat, ilustrasi kastil & pagoda dari banner, strip kuning kiri | **Daftar Gratis Sekarang**, "Sudah punya akun? Masuk" |
-| 3 | Kenapa ikut (`#keunggulan`) | 4 kartu benefit `TODO-KONTEN` | — |
-| 4 | Alur (`#alur`) | 4 langkah: Buat akun → Isi data diri & fisik → Upload berkas → Periksa & kirim. Kotak info "progres tersimpan otomatis" | CTA navy |
-| 5 | Berkas (`#berkas`) | 5 berkas + aturan format (JPG/PNG/PDF, maks. 5 MB), kartu tips foto | — |
-| 6 | Tentang (`#tentang`) | 2 foto kegiatan, profil singkat, 4 angka `TODO-KONTEN` | Link ke ptsaitama.com |
-| 7 | FAQ (`#faq`) | 8 pertanyaan (`<details>`, tanpa JS) `TODO-KONTEN` | Link WhatsApp admin |
-| 8 | CTA penutup | Kotak kuning "Mulai langkah pertamamu ke Jepang". Kalimat "kursi terbatas" tidak dipakai sampai kuota dikonfirmasi (Q-06) | CTA navy |
-| 9 | Footer | Logo LPK + PT Saitama, alamat, link section, kebijakan privasi, WhatsApp, ptsaitama.com, lpksaitama.com, © PT Saitama Juara Mendunia | — |
+| 1 | Navbar sticky | Logo, menu anchor (Benefit, Syarat, Alur, Berkas, Tentang, FAQ). Tombol ganti tema. Di HP: tombol menu → panel samping | **Daftar** dan Masuk (tamu), atau CTA sesuai peran |
+| 2 | Hero | Kartu logo putih (`components/landing/partner-logos.tsx`): baris atas PT Saitama, KP2MI, Kemnaker, IM Japan; baris bawah LPK Saitama Magelang dan LPK Ayaka Jossei Center beserta taglinenya. Lalu label "Pendaftaran dibuka", judul "Program Pelatihan Bahasa Jepang GRATIS", ringkasan program (setara N5, budaya, pengenalan karier), kotak navy **"Gelombang 1 dimulai Bulan Januari 2027"**, 3 poin singkat, ilustrasi kastil & pagoda, strip kuning kiri | **Daftar Gratis Sekarang**, "Sudah punya akun? Masuk" |
+| 3 | Benefit (`#keunggulan`) | Latar navy penuh. 7 benefit dari poster: tempat tinggal, makan 3x sehari, snack 2x sehari, modul dan buku gratis, alat tulis gratis, uang transport, dan **uang saku pelatihan** (kartu kuning paling besar). Di HP tampil 2 kolom | — |
+| 4 | Persyaratan (`#persyaratan`) | Kartu kuning pendidikan terakhir (SMA sederajat), lalu tabel persyaratan fisik laki-laki/perempuan: usia, tinggi, berat, tato & tindik, penglihatan, catatan kriminal. Syarat yang sama untuk keduanya digabung satu sel. Di HP tiap baris jadi kartu dengan label "Laki-laki"/"Perempuan" | CTA kuning |
+| 5 | Alur (`#alur`) | 4 langkah: Buat akun → Isi data diri & fisik → Upload berkas → Periksa & kirim. Kotak info "progres tersimpan otomatis" | CTA navy |
+| 6 | Berkas (`#berkas`, eyebrow "Persyaratan administrasi") | 5 berkas + aturan format (JPG/PNG/PDF, maks. 5 MB), kartu tips foto, dan kotak "Bawa fotokopinya saat proses rekrutmen" (KTP, KK, BPJS Kesehatan, ijazah SMA/SMK/MA, transkrip nilai; masing-masing 1 lembar, dari poster) | — |
+| 7 | Tentang (`#tentang`) | 2 foto kegiatan, profil singkat, 4 angka `TODO-KONTEN` | Link ke ptsaitama.com |
+| 8 | FAQ (`#faq`) | 9 pertanyaan (`<details>`, tanpa JS), termasuk "Kapan pelatihan dimulai?". Sebagian masih `TODO-KONTEN` | Link WhatsApp admin |
+| 9 | CTA penutup | Kotak kuning "Mulai langkah pertamamu ke Jepang". Kalimat "kursi terbatas" tidak dipakai sampai kuota dikonfirmasi (Q-06) | CTA navy |
+| 10 | Footer | Logo LPK + PT Saitama, alamat, link section, kebijakan privasi, WhatsApp, ptsaitama.com, lpksaitama.com, © PT Saitama Juara Mendunia | — |
 
 Tambahan: tombol **WhatsApp melayang** di pojok kanan bawah semua halaman publik, dengan pesan pembuka otomatis.
 
 Semua teks program dikumpulkan di `resources/js/content/landing.ts`, jadi bisa diganti tanpa menyentuh tata letak. Bagian bertanda `TODO-KONTEN` wajib disetujui tim LPK sebelum go-live.
+
+Benefit, persyaratan, fotokopi rekrutmen, dan jadwal gelombang disalin dari **poster resmi LPK** di Canva (K-51). Saat gelombang berikutnya dibuka, cukup ganti `intake` di `landing.ts`.
 
 ## Perilaku CTA
 
@@ -68,7 +71,8 @@ Logika ada di `useCtaTarget()` (`resources/js/components/landing/primary-cta.tsx
 | JS yang dimuat landing (vendor React/Inertia 111 KB + app 4 KB + utils 9 KB + layout publik 6 KB + halaman 7 KB + kecil-kecil) | ± 140 KB (target < 200 KB) |
 | CSS | 17 KB |
 | Font (5 ketebalan, woff2) | ± 12 KB per ketebalan |
-| Gambar hero (kastil 39 KB + pagoda 31 KB + logo mitra 12 KB, WebP) | ± 82 KB |
+| Gambar hero (kastil 39 KB + pagoda 31 KB, WebP) | ± 70 KB |
+| Logo di hero (5 logo WebP + logo LPK yang sudah dipakai navbar), sejak 2026-12-19 | ± 67 KB |
 | Foto "Tentang" (lazy, `srcset` 768/1280) | 25–55 KB per foto |
 
 ## Aset
@@ -76,7 +80,11 @@ Logika ada di `useCtaTarget()` (`resources/js/components/landing/primary-cta.tsx
 | Aset | Sumber | File |
 |---|---|---|
 | Ilustrasi kastil & pagoda (latar transparan) | Dipotong dari `banner.png`, latar putih dibuang | `resources/images/landing/castle.webp`, `pagoda.webp` |
-| Deret logo mitra | Dipotong dari `banner.png` | `resources/images/landing/partners.webp` |
+| Logo PT Saitama (horizontal, berwarna) | Logo putih dari ptsaitama.com, tulisan diwarnai abu-abu resmi `#4C5353` seperti versi berwarnanya | `resources/images/logos/pt-saitama.webp` |
+| Logo KP2MI | Wikimedia Commons (`Logo Kementerian Pelindungan Pekerja Migran Indonesia - BP2MI v1 (2024).svg`, domain publik), tata letaknya sama dengan logo di kp2mi.go.id | `resources/images/logos/kp2mi.webp` |
+| Logo Kemnaker | Dipotong dari `banner.png` (versi horizontal 3 baris), latar putih dibuat transparan | `resources/images/logos/kemnaker.webp` |
+| Logo IM Japan | Header imm.or.jp (`/common/img/logo.png`), warna asli biru muda | `resources/images/logos/im-japan.webp` |
+| Logo LPK Ayaka Jossei Center | ptsaitama.com (`Ayaka-Jossei-Center-924x1024.png`) | `resources/images/logos/ayaka.webp` |
 | Foto peserta & tim | ptsaitama.com (company profile), dikompres ke WebP 768/1280 px | `resources/images/landing/peserta-*.webp`, `tim-*.webp` |
 | Logo LPK & logo PT Saitama putih | ptsaitama.com | `resources/images/brand/` |
 | Gambar Open Graph | Dipotong dari `banner.png` | `public/og-image.jpg` |
