@@ -25,4 +25,21 @@ final class Sanitizer
     {
         return Str::lower(trim((string) $value));
     }
+
+    /**
+     * Teks bebas beberapa baris: spasi dirapikan per baris, baris baru
+     * dipertahankan, paling banyak satu baris kosong berturut-turut.
+     * Kosong = null. Selain string dikembalikan apa adanya untuk validasi.
+     */
+    public static function multiline(mixed $value): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $lines = array_map(Str::squish(...), preg_split('/\R/u', $value) ?: []);
+        $text = trim((string) preg_replace('/\n{3,}/', "\n\n", implode("\n", $lines)));
+
+        return $text === '' ? null : $text;
+    }
 }

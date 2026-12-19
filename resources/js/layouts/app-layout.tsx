@@ -1,3 +1,4 @@
+import AnnouncementPopup from '@/components/announcement/announcement-popup';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
@@ -17,6 +18,8 @@ export default function AppLayout({
             </AppLayoutTemplate>
             {/* Toast dari flash Inertia (mis. "Profil berhasil diperbarui.") */}
             <Toaster />
+            {/* Popup pengumuman untuk peserta (K-52); kosong untuk admin. */}
+            <AnnouncementPopup />
         </TooltipProvider>
     );
 }

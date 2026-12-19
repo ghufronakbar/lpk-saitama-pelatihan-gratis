@@ -200,6 +200,16 @@ Permintaan pemilik project 2026-12-16: membersihkan data percobaan di production
 - [x] Tes otomatis dan uji di browser dengan MySQL lokal (1280 px, 1024 px, 375 px)
 - [x] Deploy ke production 2026-12-16 (`3acc60c`, tanpa migrasi)
 
+## R6: Popup pengumuman → [00-keputusan K-52](../00-keputusan.md), [modul/08](../teknis/modul/08-pengumuman.md)
+
+Permintaan pemilik project 2026-12-19: popup untuk peserta setelah login atau daftar, bisa diubah dan diaktifkan/dinonaktifkan admin. Contoh isi: penutupan pendaftaran tanggal 25, seleksi tanggal 28.
+
+- [x] Tabel `announcements` (tabel baru, tanpa backfill)
+- [x] Menu Pengumuman: judul, isi, gambar/poster, tombol CTA, aktif/nonaktif, pratinjau
+- [x] Popup peserta: muncul setelah login/daftar dan setiap isi berubah, checklist langkah untuk yang belum kirim
+- [x] Tes otomatis dan uji di browser dengan MySQL lokal (1211 px, 375 px)
+- [ ] Deploy ke production (satu migrasi, data lama tidak berubah)
+
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 
 - [ ] Jalankan seluruh checklist keamanan

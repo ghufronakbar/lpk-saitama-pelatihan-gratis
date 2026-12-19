@@ -21,6 +21,7 @@ Semua di dalam grup middleware `auth` + `role:admin`. Peserta yang membuka `/das
 | PATCH | `/dashboard/pendaftar/{ulid}/jadwal-seleksi` | `dashboard.applications.selection` | `Admin\ApplicationSelectionController`, lihat [modul 7](07-seleksi.md) |
 | GET/POST/PUT/DELETE | `/dashboard/seleksi/…` | `dashboard.selections.*` | `Admin\SelectionScheduleController`, lihat [modul 7](07-seleksi.md) |
 | GET/POST/PUT/DELETE | `/dashboard/referral/…` | `dashboard.referrals.*` | `Admin\ReferralController`, lihat [modul 6](06-referral.md) |
+| GET/POST/PATCH | `/dashboard/pengumuman/…` | `dashboard.announcement.*` | `Admin\AnnouncementController`, lihat [modul 8](08-pengumuman.md) |
 
 `Application::getRouteKeyName()` = `ulid`, jadi URL admin tidak membocorkan ID berurutan (jumlah pendaftar tidak bisa ditebak dari URL).
 
@@ -29,6 +30,7 @@ Menu:
 - **Pendaftar**
 - **Seleksi** ([modul 7](07-seleksi.md))
 - **Referral** ([modul 6](06-referral.md))
+- **Pengumuman** ([modul 8](08-pengumuman.md))
 - (backlog) Pengaturan
 
 ## Ringkasan (`/dashboard`)

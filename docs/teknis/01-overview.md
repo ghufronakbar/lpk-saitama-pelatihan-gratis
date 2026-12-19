@@ -91,6 +91,8 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 | GET | `/form/berkas/{type}` | Lihat berkas milik sendiri |
 | POST | `/form/kirim` | Kirim final: validasi semua langkah, lalu status menjadi `submitted` dan data terkunci |
 | GET | `/form/wilayah/{kode?}` | Daftar wilayah untuk dropdown alamat (provinsi, atau anak dari kode 2/4/6 digit), JSON |
+| POST | `/pengumuman/tutup` | Peserta menutup popup pengumuman (dicatat di session) |
+| GET | `/pengumuman/gambar` | Gambar popup pengumuman (juga untuk pratinjau admin) |
 | GET/PUT | `/pengaturan/password` | Ganti password |
 
 ### Admin (`auth`, `role:admin`, prefix `/dashboard`)
@@ -109,8 +111,10 @@ Peran disimpan di kolom `users.role` (enum). Middleware `role:admin` dan `role:p
 | PUT/DELETE | `/dashboard/seleksi/{id}` | Ubah atau hapus jadwal seleksi (hapus hanya jika belum dipakai) |
 | GET/POST | `/dashboard/referral` | Daftar dan tambah referral |
 | PUT/DELETE | `/dashboard/referral/{id}` | Ubah atau hapus referral (hapus hanya jika belum dipakai) |
+| GET/POST | `/dashboard/pengumuman` | Lihat dan simpan isi popup pengumuman (judul, isi, gambar, tombol) |
+| PATCH | `/dashboard/pengumuman/status` | Aktifkan atau nonaktifkan popup pengumuman |
 
-Nama route dan rinciannya ada di [modul/05](modul/05-dashboard-admin.md#route), [modul/06](modul/06-referral.md), dan [modul/07](modul/07-seleksi.md).
+Nama route dan rinciannya ada di [modul/05](modul/05-dashboard-admin.md#route), [modul/06](modul/06-referral.md), [modul/07](modul/07-seleksi.md), dan [modul/08](modul/08-pengumuman.md).
 
 ## Struktur kode
 
@@ -124,30 +128,33 @@ app/
     Controllers/
       Auth/                   PasswordResetLinkController (menggantikan milik Fortify)
       PublicPageController.php  (landing + kebijakan privasi)
+      AnnouncementPopupController.php  (gambar + tutup popup pengumuman)
       Participant/            FormController, DraftController, StepController, SubmitController,
                               DocumentController, RegionController
       Admin/                  DashboardController, ApplicationController (index/show),
                               ApplicationStatusController, ApplicationDocumentController,
                               ApplicationExportController, ApplicationReferralController,
                               ApplicationSelectionController, ReferralController,
-                              SelectionScheduleController
+                              SelectionScheduleController, AnnouncementController
     Middleware/               EnsureRole, CaptureReferralCode (?ref= ke session)
     Requests/                 Admin/UpdateStatusRequest, Admin/ReferralRequest,
-                              Admin/SelectionScheduleRequest
+                              Admin/SelectionScheduleRequest, Admin/AnnouncementRequest
   Models/                     User, Application, ApplicationDocument, ApplicationStatusLog, Referral,
-                              SelectionSchedule
+                              SelectionSchedule, Announcement
   Notifications/              ResetPasswordNotification (email lupa kata sandi)
   Policies/                   ApplicationPolicy (juga dipakai untuk berkas)
   Http/Responses/             LoginResponse, RegisterResponse (redirect per peran)
   Presenters/                 ApplicationPresenter (Application → props Inertia),
-                              AdminApplicationPresenter (baris tabel, detail, peringatan)
+                              AdminApplicationPresenter (baris tabel, detail, peringatan),
+                              AnnouncementPresenter (popup pengumuman untuk peserta)
   Support/                    PhoneNumber, Sanitizer, NikInspector,
                               ApplicationInput (rapikan input), ApplicationRules (validasi longgar/ketat),
                               ApplicationFilters (cari/filter/urut untuk tabel dan export),
                               Region (data wilayah + format nama), AddressFormatter,
                               ReferralCode (format kode referral),
                               SelectableSchedule (jadwal seleksi yang boleh dipilih)
-  Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan)
+  Services/                   DocumentStorage (validasi, encode ulang, simpan, sajikan),
+                              AnnouncementImageStorage (gambar popup pengumuman)
 database/
   migrations/                 (termasuk 4 migrasi wilayah Laravolt 2016_08_03_*)
   seeders/                    DatabaseSeeder (wilayah + admin), AdminSeeder, DemoSeeder,

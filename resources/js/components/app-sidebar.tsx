@@ -4,6 +4,7 @@ import {
     ClipboardList,
     Handshake,
     LayoutGrid,
+    Megaphone,
     UsersRound,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -19,6 +20,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard, form } from '@/routes';
+import { edit as announcementEdit } from '@/routes/dashboard/announcement';
 import { index as applicationsIndex } from '@/routes/dashboard/applications';
 import { index as referralsIndex } from '@/routes/dashboard/referrals';
 import { index as selectionsIndex } from '@/routes/dashboard/selections';
@@ -45,6 +47,11 @@ const adminNavItems: NavItem[] = [
         title: 'Referral',
         href: referralsIndex(),
         icon: Handshake,
+    },
+    {
+        title: 'Pengumuman',
+        href: announcementEdit(),
+        icon: Megaphone,
     },
 ];
 

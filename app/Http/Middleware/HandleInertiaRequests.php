@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Presenters\AnnouncementPresenter;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -46,6 +47,10 @@ class HandleInertiaRequests extends Middleware
                 'name' => config('lpk.name'),
                 'whatsapp' => config('lpk.whatsapp'),
             ],
+            // Popup pengumuman untuk peserta (K-52). Closure: dihitung hanya saat
+            // halaman dirender, dan dilewati pada partial reload yang tidak memintanya.
+            // Namanya beda dari props halaman admin `announcement` supaya tidak tertimpa.
+            'announcementPopup' => fn () => AnnouncementPresenter::forParticipant($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

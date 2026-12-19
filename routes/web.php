@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\ApplicationDocumentController;
 use App\Http\Controllers\Admin\ApplicationExportController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Admin\ApplicationStatusController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReferralController;
 use App\Http\Controllers\Admin\SelectionScheduleController;
+use App\Http\Controllers\AnnouncementPopupController;
 use App\Http\Controllers\Participant\DocumentController;
 use App\Http\Controllers\Participant\DraftController;
 use App\Http\Controllers\Participant\FormController;
@@ -38,7 +40,13 @@ Route::middleware(['auth', 'role:participant'])->group(function () {
     Route::get('form/berkas/{type}', [DocumentController::class, 'show'])->name('form.documents.show');
     Route::post('form/berkas/{type}', [DocumentController::class, 'store'])->middleware('throttle:uploads')->name('form.documents.store');
     Route::delete('form/berkas/{type}', [DocumentController::class, 'destroy'])->middleware('throttle:uploads')->name('form.documents.destroy');
+
+    // Popup pengumuman (docs/teknis/modul/08-pengumuman.md): peserta menutupnya.
+    Route::post('pengumuman/tutup', [AnnouncementPopupController::class, 'dismiss'])->middleware('throttle:60,1')->name('announcement.dismiss');
 });
+
+// Gambar popup pengumuman: peserta (selama aktif) dan admin (pratinjau).
+Route::get('pengumuman/gambar', [AnnouncementPopupController::class, 'image'])->middleware('auth')->name('announcement.image');
 
 // Area admin — /dashboard/** (docs/teknis/modul/05-dashboard-admin.md).
 Route::middleware(['auth', 'role:admin'])->prefix('dashboard')->group(function () {
@@ -69,6 +77,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard')->group(function (
         Route::post('/', [SelectionScheduleController::class, 'store'])->name('store');
         Route::put('{schedule}', [SelectionScheduleController::class, 'update'])->name('update');
         Route::delete('{schedule}', [SelectionScheduleController::class, 'destroy'])->name('destroy');
+    });
+
+    // Popup pengumuman untuk peserta (docs/teknis/modul/08-pengumuman.md).
+    // POST, bukan PUT: form ini bisa membawa file (multipart).
+    Route::name('dashboard.announcement.')->prefix('pengumuman')->group(function () {
+        Route::get('/', [AnnouncementController::class, 'edit'])->name('edit');
+        Route::post('/', [AnnouncementController::class, 'update'])->name('update');
+        Route::patch('status', [AnnouncementController::class, 'status'])->name('status');
     });
 });
 

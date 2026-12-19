@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\SelectionSchedule;
+use App\Support\Sanitizer;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -24,7 +25,7 @@ class SelectionScheduleRequest extends FormRequest
 
         $this->merge([
             'place' => is_string($place) ? Str::squish($place) : $place,
-            'description' => self::multiline($this->input('description')),
+            'description' => Sanitizer::multiline($this->input('description')),
         ]);
     }
 
@@ -112,18 +113,5 @@ class SelectionScheduleRequest extends FormRequest
         $schedule = $this->route('schedule');
 
         return $schedule instanceof SelectionSchedule ? $schedule : null;
-    }
-
-    /** Rapikan spasi per baris, baris baru dipertahankan. Kosong = null. */
-    private static function multiline(mixed $value): mixed
-    {
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        $lines = array_map(Str::squish(...), preg_split('/\R/u', $value) ?: []);
-        $text = trim((string) preg_replace('/\n{3,}/', "\n\n", implode("\n", $lines)));
-
-        return $text === '' ? null : $text;
     }
 }

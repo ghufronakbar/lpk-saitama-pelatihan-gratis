@@ -1,3 +1,4 @@
+import type { ParticipantAnnouncement } from '@/types/announcement';
 import type { Auth } from '@/types/auth';
 
 declare module 'react' {
@@ -12,6 +13,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             lpk: { name: string; whatsapp: string };
+            /** Popup pengumuman; hanya terisi untuk peserta yang belum menutupnya. */
+            announcementPopup: ParticipantAnnouncement | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

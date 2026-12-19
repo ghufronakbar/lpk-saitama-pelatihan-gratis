@@ -13,6 +13,7 @@ erDiagram
     indonesia_villages ||--o{ applications : "desa KTP / domisili (kode)"
     selection_schedules |o--o{ applications : "jadwal seleksi (opsional)"
     referrals |o--o{ users : "referral akun (wajib untuk peserta)"
+    users |o--o{ announcements : "terakhir diubah oleh (admin)"
 
     users {
         bigint id PK
@@ -39,6 +40,20 @@ erDiagram
         date date
         time time "nullable"
         string description "nullable, maks. 500, terlihat peserta"
+        timestamps
+    }
+    announcements {
+        bigint id PK
+        boolean is_active "default false"
+        string title "maks. 120"
+        text body "nullable, maks. 1000"
+        string image_path "nullable, relatif ke disk local"
+        smallint image_width "nullable"
+        smallint image_height "nullable"
+        string cta_label "nullable, maks. 40"
+        string cta_url "nullable, http/https"
+        int revision "naik setiap isi berubah atau diaktifkan"
+        bigint updated_by FK "nullable"
         timestamps
     }
     applications {
@@ -129,6 +144,12 @@ erDiagram
 - Dikelola admin di `/dashboard/seleksi` ([modul 7](modul/07-seleksi.md)). Migrasi: `2026_12_16_140000_create_selection_schedules_table` (sekaligus menambah `applications.selection_schedule_id` dan `application_status_logs.selection_label`, keduanya nullable).
 - Jadwal kembar (tempat, tanggal, dan waktu sama) dicegah di validasi, bukan dengan index unique, karena `time` boleh kosong.
 - Jadwal yang masih dipakai pendaftar tidak bisa dihapus (dicek di controller, dan dijaga foreign key `restrict`).
+
+### `announcements`
+- Popup pengumuman untuk peserta, dikelola admin di `/dashboard/pengumuman` ([modul 8](modul/08-pengumuman.md)). Migrasi: `2026_12_19_090000_create_announcements_table` (tabel baru saja).
+- Hanya **satu baris** yang dipakai (`Announcement::current()` = baris pertama).
+- `revision` naik setiap judul, isi, gambar, atau tombol berubah, dan setiap popup diaktifkan. Peserta yang sudah menutup popup dicatat di **session** (revisi terakhir yang ditutup), bukan di tabel, jadi popup muncul lagi setelah login atau setelah revisi naik.
+- `updated_by` memakai `nullOnDelete`: jika akun admin dihapus, pengumumannya tetap ada.
 
 ### `applications`
 - Satu baris per peserta. Dibuat **bersama akunnya** saat register (`CreateNewUser` → `User::ensureApplication()`, `firstOrCreate`) dengan `status = draft` dan `current_step = 1`. Admin tidak pernah punya baris ini.
