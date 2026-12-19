@@ -8,11 +8,12 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Tema LPK Saitama — warna diambil dari banner.png
- *   navy   #15406A  → oklch(0.365 0.086 251)  (navy-700)
- *   kuning #FAEF1B  → oklch(0.931 0.195 106)  (yellow-400)
- *   merah momiji (aksen hemat, mis. badge "GRATIS")
- * Lihat docs/teknis/modul/01-landing.md.
+ * Tema LPK Saitama — warna dari poster resmi (Canva "SAITAMA UMUM")
+ *   navy   #15406A  → oklch(0.365 0.086 251)  (navy-700)   warna utama
+ *   biru   #004AAD  → oklch(0.437 0.171 259)  (royal-600)  judul bagian
+ *   kuning #FAEF1B  → oklch(0.931 0.195 106)  (sun-400)
+ *   merah  #FF261F  → oklch(0.64 0.246 29)    (momiji-400) aksen kecil saja
+ * Navy dan biru dominan, merah tidak. Lihat docs/teknis/modul/01-landing.md.
  */
 @theme {
     --font-sans:
@@ -40,6 +41,13 @@
     --color-sun-500: oklch(0.86 0.18 104);
     --color-sun-600: oklch(0.74 0.155 102);
 
+    --color-royal-50: oklch(0.97 0.018 259);
+    --color-royal-100: oklch(0.93 0.04 259);
+    --color-royal-300: oklch(0.76 0.1 259);
+    --color-royal-600: oklch(0.437 0.171 259.2);
+    --color-royal-700: oklch(0.38 0.15 259.2);
+
+    --color-momiji-400: oklch(0.64 0.246 28.8);
     --color-momiji-500: oklch(0.53 0.207 22.3);
     --color-momiji-600: oklch(0.47 0.19 22.3);
 

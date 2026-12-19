@@ -67,11 +67,14 @@ function Hero({ since }: { since: number }) {
 
     return (
         <section className="relative isolate overflow-hidden bg-white dark:bg-navy-950">
-            {/* Strip kuning di sisi kiri, seperti banner resmi */}
+            {/* Pita samping poster: kuning, dengan blok navy dan sedikit merah */}
             <div
                 aria-hidden
-                className="absolute inset-y-0 left-0 w-2.5 bg-sun-400 sm:w-4 lg:w-10"
-            />
+                className="absolute inset-y-0 left-0 flex w-2.5 flex-col bg-sun-400 sm:w-4 lg:w-10"
+            >
+                <span className="mt-[42vh] h-6 bg-momiji-400 sm:h-8" />
+                <span className="h-40 bg-navy-700 sm:h-56" />
+            </div>
             <div
                 aria-hidden
                 className="absolute inset-0 -z-10 bg-[radial-gradient(var(--color-navy-100)_1.2px,transparent_1.2px)] [mask-image:linear-gradient(to_bottom,black,transparent_80%)] [background-size:22px_22px] dark:bg-[radial-gradient(var(--color-navy-800)_1.2px,transparent_1.2px)]"
@@ -100,7 +103,7 @@ function Hero({ since }: { since: number }) {
                 <p
                     lang="ja"
                     aria-hidden
-                    className="mt-6 text-sm font-semibold tracking-[0.4em] text-momiji-500 dark:text-sun-400"
+                    className="mt-6 text-sm font-semibold tracking-[0.4em] text-royal-600 dark:text-sun-400"
                 >
                     日本語を学ぼう
                 </p>
@@ -114,7 +117,7 @@ function Hero({ since }: { since: number }) {
                     HP, tanpa biaya.
                 </p>
 
-                <p className="mt-7 inline-flex items-center gap-3 rounded-xl border-l-8 border-sun-400 bg-navy-800 py-3 pr-5 pl-4 text-left text-white shadow-md dark:bg-navy-800">
+                <p className="mt-7 inline-flex items-center gap-3 rounded-xl border-l-8 border-sun-400 bg-navy-700 py-3 pr-5 pl-4 text-left text-white shadow-md dark:bg-navy-800">
                     <CalendarDays className="size-7 shrink-0 text-sun-400" />
                     <span className="leading-tight">
                         <span className="block text-sm text-navy-100">
@@ -145,7 +148,7 @@ function Hero({ since }: { since: number }) {
                         'Bisa diisi dari HP',
                     ].map((item) => (
                         <li key={item} className="flex items-center gap-1.5">
-                            <CircleCheck className="size-4 text-momiji-500 dark:text-sun-400" />
+                            <CircleCheck className="size-4 text-royal-600 dark:text-sun-400" />
                             {item}
                         </li>
                     ))}
@@ -200,8 +203,8 @@ function Section({
         <section
             id={id}
             className={cn(
-                'scroll-mt-16 py-16 sm:py-24',
-                navy && 'bg-navy-800 text-white dark:bg-navy-900',
+                'scroll-mt-20 py-16 sm:py-24',
+                navy && 'bg-navy-700 text-white dark:bg-navy-900',
                 className,
             )}
         >
@@ -213,11 +216,12 @@ function Section({
                             'mt-2 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl',
                             navy
                                 ? 'text-white'
-                                : 'text-navy-800 dark:text-white',
+                                : 'text-royal-600 dark:text-white',
                         )}
                     >
                         {title}
                     </h2>
+                    <TitleRule onNavy={navy} className="mx-auto" />
                     {intro && (
                         <p
                             className={cn(
@@ -237,6 +241,7 @@ function Section({
     );
 }
 
+/** Label bagian: kotak navy berhuruf putih, seperti "BENEFIT PELATIHAN" di poster. */
 function Eyebrow({
     children,
     onNavy = false,
@@ -247,12 +252,35 @@ function Eyebrow({
     return (
         <p
             className={cn(
-                'text-sm font-bold tracking-[0.2em] uppercase',
-                onNavy ? 'text-sun-400' : 'text-momiji-500 dark:text-sun-400',
+                'inline-block rounded-sm px-3 py-1.5 text-xs font-bold tracking-[0.18em] uppercase sm:text-sm',
+                onNavy
+                    ? 'bg-sun-400 text-navy-900'
+                    : 'bg-navy-700 text-white dark:bg-sun-400 dark:text-navy-900',
             )}
         >
             {children}
         </p>
+    );
+}
+
+/** Garis bawah judul: kuning panjang dan biru pendek, seperti pemisah di poster. */
+function TitleRule({
+    onNavy = false,
+    className,
+}: {
+    onNavy?: boolean;
+    className?: string;
+}) {
+    return (
+        <span aria-hidden className={cn('mt-4 flex h-1.5 w-28', className)}>
+            <span className="flex-[3] bg-sun-400" />
+            <span
+                className={cn(
+                    'flex-1',
+                    onNavy ? 'bg-white' : 'bg-royal-600 dark:bg-white',
+                )}
+            />
+        </span>
     );
 }
 
@@ -339,12 +367,12 @@ function Requirements() {
                 </Reveal>
 
                 <Reveal className="mt-8 overflow-hidden rounded-2xl border bg-card shadow-sm">
-                    <h3 className="bg-navy-800 px-5 py-4 text-lg font-extrabold text-white uppercase sm:px-6 dark:bg-navy-900">
+                    <h3 className="border-b-4 border-sun-400 bg-royal-600 px-5 py-4 text-lg font-extrabold text-white uppercase sm:px-6 dark:bg-royal-700">
                         Persyaratan fisik
                     </h3>
                     <div
                         aria-hidden
-                        className="hidden grid-cols-[13rem_1fr_1fr] border-b bg-navy-50 text-sm font-bold text-navy-800 md:grid dark:bg-navy-900/60 dark:text-navy-100"
+                        className="hidden grid-cols-[13rem_1fr_1fr] border-b bg-royal-50 text-sm font-bold text-royal-700 md:grid dark:bg-navy-900/60 dark:text-navy-100"
                     >
                         <span className="px-6 py-3">Kriteria</span>
                         <span className="flex items-center gap-1.5 px-6 py-3">
@@ -387,7 +415,7 @@ function RequirementRow({ requirement }: { requirement: PhysicalRequirement }) {
     return (
         <li className="grid grid-cols-2 md:grid-cols-[13rem_1fr_1fr]">
             <p className="col-span-2 flex items-center gap-2.5 px-5 pt-4 pb-2 font-bold text-navy-800 sm:px-6 md:col-span-1 md:items-start md:pb-4 dark:text-white">
-                <requirement.icon className="size-5 shrink-0 text-momiji-500 dark:text-sun-400" />
+                <requirement.icon className="size-5 shrink-0 text-royal-600 dark:text-sun-400" />
                 {requirement.label}
             </p>
             {'both' in requirement ? (
@@ -439,7 +467,7 @@ function Steps() {
                             <span className="relative grid size-14 place-items-center rounded-full border-4 border-navy-50 bg-navy-700 text-white shadow-md dark:border-navy-900">
                                 <step.icon className="size-6" />
                             </span>
-                            <span className="mt-4 text-xs font-bold tracking-wider text-momiji-500 uppercase dark:text-sun-400">
+                            <span className="mt-4 text-xs font-bold tracking-wider text-royal-600 uppercase dark:text-sun-400">
                                 Langkah {index + 1}
                             </span>
                             <h3 className="mt-1 text-lg font-bold text-navy-800 dark:text-white">
@@ -515,7 +543,7 @@ function Documents() {
                     </li>
                 </ul>
 
-                <Reveal className="rounded-2xl bg-navy-800 p-6 text-white sm:p-8 dark:bg-navy-900">
+                <Reveal className="rounded-2xl bg-navy-700 p-6 text-white sm:p-8 dark:bg-navy-900">
                     <span className="grid size-12 place-items-center rounded-xl bg-sun-400 text-navy-900">
                         <Camera className="size-6" />
                     </span>
@@ -569,7 +597,7 @@ function About({ since, contact }: { since: number; contact: Contact }) {
     return (
         <section
             id="tentang"
-            className="scroll-mt-16 overflow-hidden bg-navy-50/60 py-16 sm:py-24 dark:bg-navy-900/40"
+            className="scroll-mt-20 overflow-hidden bg-navy-50/60 py-16 sm:py-24 dark:bg-navy-900/40"
         >
             <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 sm:px-10 lg:grid-cols-2">
                 <Reveal className="relative mr-4 mb-8 sm:mr-8">
@@ -603,9 +631,10 @@ function About({ since, contact }: { since: number; contact: Contact }) {
 
                 <Reveal>
                     <Eyebrow>Tentang kami</Eyebrow>
-                    <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-navy-800 sm:text-4xl dark:text-white">
+                    <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-royal-600 sm:text-4xl dark:text-white">
                         LPK Saitama Magelang
                     </h2>
+                    <TitleRule />
                     {/* TODO-KONTEN: paragraf profil disetujui tim LPK (riset/05). */}
                     <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">
                         Sejak {since}, LPK Saitama di Magelang telah melatih

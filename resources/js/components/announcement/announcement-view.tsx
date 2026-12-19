@@ -53,7 +53,7 @@ export default function AnnouncementView({
 
             <div className="grid gap-5 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
                 <div className={cn('grid gap-2', !image && 'pr-6')}>
-                    <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-momiji-500 uppercase">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-royal-600 uppercase dark:text-royal-300">
                         <Megaphone className="size-3.5" aria-hidden />
                         Pengumuman
                     </p>

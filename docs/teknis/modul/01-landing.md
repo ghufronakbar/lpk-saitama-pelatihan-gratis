@@ -4,18 +4,28 @@
 
 Halaman ini meyakinkan calon peserta bahwa program ini nyata, gratis, dan dikelola lembaga yang kredibel, lalu mengarahkan mereka untuk **membuat akun**. Ukuran keberhasilan: klik "Daftar Gratis Sekarang" sampai akun terbuat.
 
-## Identitas visual (dari `banner.png`)
+## Identitas visual (dari poster resmi, Canva "SAITAMA UMUM")
+
+Navy dan biru adalah warna dominan. Merah hanya aksen kecil (K-53).
 
 | Elemen | Nilai |
 |---|---|
-| Navy utama | `#15406A` = `navy-700` (judul, tombol, teks tebal) |
-| Kuning utama | `#FAEF1B` = `sun-400` (strip samping, tombol CTA, badge "GRATIS") |
-| Merah aksen | `momiji-500` (eyebrow section, titik "Pendaftaran dibuka"), dipakai hemat |
-| Putih | Latar dominan. Mode gelap memakai `navy-950` |
+| Navy utama | `#15406A` = `navy-700` (tombol, label bagian, latar section Benefit, kotak "Gelombang 1") |
+| Biru royal | `#004AAD` = `royal-600` (judul section, kepala tabel persyaratan fisik, ikon dan label kecil) |
+| Kuning utama | `#FAEF1B` = `sun-400` (strip samping, tombol CTA, badge "GRATIS", sorotan benefit) |
+| Merah aksen | `#FF261F` = `momiji-400` hanya di pita tiga warna dan blok kecil strip samping. `momiji-500` (lebih gelap) hanya untuk titik "Pendaftaran dibuka" dan sorotan "UANG SAKU" |
+| Putih | Latar dominan. Mode gelap memakai `navy-950`, aksen kecil memakai kuning |
 | Font | **Plus Jakarta Sans** 400–800, di-host sendiri lewat `bunny()` di `vite.config.ts` (diunduh saat build, tanpa request ke CDN) |
 | Teks Jepang dekoratif | 「日本語を学ぼう」 dan 「頑張って」 memakai font bawaan perangkat (tidak mengunduh Noto Sans JP) |
 
-Skala warna ada di `resources/css/app.css` (`navy-50…950`, `sun-50…600`, `momiji-500/600`).
+Skala warna ada di `resources/css/app.css` (`navy-50…950`, `royal-50…700`, `sun-50…600`, `momiji-400…600`). Merah poster `#FF261F` tidak dipakai untuk teks kecil karena kontrasnya di atas putih hanya 3,8:1 (minimal 4,5:1).
+
+Aksen dari poster:
+
+- **Pita tiga warna** (`components/landing/brand-stripe.tsx`): navy, merah, kuning di atas header, dan urutan sebaliknya di atas footer. Navy paling lebar, merah paling sempit.
+- **Strip samping hero**: kuning, dengan blok navy dan potongan merah kecil, seperti pita samping poster.
+- **Label bagian**: kotak navy berhuruf putih seperti "BENEFIT PELATIHAN" di poster. Di atas latar navy, kotaknya kuning.
+- **Garis bawah judul**: kuning panjang dan biru pendek, seperti pemisah di poster.
 
 Judul hero meniru gaya banner. Huruf navy tebal diberi bayangan kuning lewat utility `text-banner`. Kata "GRATIS" tampil sebagai stiker kuning dengan outline navy. Huruf putih ber-outline seperti di banner sengaja **tidak** dipakai, karena teks putih di atas latar putih gagal cek kontras aksesibilitas.
 

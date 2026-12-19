@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { MapPin, Menu, MessageCircle } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import BrandStripe from '@/components/landing/brand-stripe';
 import PrimaryCta, { ctaClassName } from '@/components/landing/primary-cta';
 import WhatsAppFab from '@/components/landing/whatsapp-fab';
 import ThemeToggle from '@/components/theme-toggle';
@@ -64,6 +65,7 @@ function SiteHeader() {
 
     return (
         <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+            <BrandStripe />
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-10">
                 <Brand />
 
@@ -170,6 +172,7 @@ function SiteFooter({ contact }: { contact: Contact }) {
 
     return (
         <footer className="bg-navy-900 text-navy-100 dark:bg-black/40">
+            <BrandStripe reverse />
             <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 sm:px-10 md:grid-cols-[1.5fr_1fr_1fr]">
                 <div>
                     <div className="flex items-center gap-4">

@@ -19,7 +19,7 @@ export default function Privacy({ contact, legalName, updatedAt }: Props) {
         <PublicLayout contact={contact}>
             <Head title="Kebijakan Privasi" />
             <article className="mx-auto max-w-3xl px-6 py-14 sm:px-10 sm:py-20">
-                <p className="text-sm font-bold tracking-[0.2em] text-momiji-500 uppercase dark:text-sun-400">
+                <p className="text-sm font-bold tracking-[0.2em] text-royal-600 uppercase dark:text-sun-400">
                     Kebijakan privasi
                 </p>
                 <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-navy-800 sm:text-4xl dark:text-white">
