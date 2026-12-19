@@ -1,6 +1,6 @@
 # Modul 8: Popup pengumuman
 
-**Status:** selesai di lokal (2026-12-19), belum tayang di production. Keputusan: K-52 di [log keputusan](../../00-keputusan.md).
+**Status:** selesai, tayang di production sejak 2026-12-19 (`945d08b`). Popup belum diisi dan belum diaktifkan di production. Keputusan: K-52 di [log keputusan](../../00-keputusan.md).
 
 Kode utama:
 - Backend: `app/Models/Announcement.php`, `app/Presenters/AnnouncementPresenter.php`, `app/Http/Controllers/Admin/AnnouncementController.php`, `app/Http/Controllers/AnnouncementPopupController.php`, `app/Http/Requests/Admin/AnnouncementRequest.php`, `app/Services/AnnouncementImageStorage.php`. Props bersama ditambahkan di `app/Http/Middleware/HandleInertiaRequests.php`.

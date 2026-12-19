@@ -208,7 +208,7 @@ Permintaan pemilik project 2026-12-19: popup untuk peserta setelah login atau da
 - [x] Menu Pengumuman: judul, isi, gambar/poster, tombol CTA, aktif/nonaktif, pratinjau
 - [x] Popup peserta: muncul setelah login/daftar dan setiap isi berubah, checklist langkah untuk yang belum kirim
 - [x] Tes otomatis dan uji di browser dengan MySQL lokal (1211 px, 375 px)
-- [ ] Deploy ke production (satu migrasi, data lama tidak berubah)
+- [x] Deploy ke production 2026-12-19 (`945d08b`, satu migrasi yang hanya menambah tabel, backup database dibuat sebelumnya)
 
 ## Fase 6: QA, keamanan, polish → [teknis/04-keamanan](../teknis/04-keamanan.md)
 
